@@ -5,16 +5,17 @@
 //
 // From src/wasm/baseline/liftoff-compiler.cc, src/wasm/baseline/liftoff-compiler.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_SIZE, is64};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::lib::iterator;
-use crate::lib::algorithm::{all_of_str, min};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::lib::algorithm::{all_of, any_of, min};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, begin_const, end_const, eq_wrap_iter, reverse_iterator};
+use crate::lib::iterator::{__wrap_iter, begin_const, end_const, eq_wrap_iter, ne_2, reverse_iterator};
 use crate::lib::list::{__list_iterator, list, ne};
 use crate::lib::map::{MapIteratorMovableLabel, MapMovableLabel};
 use crate::lib::memory::{
@@ -30,14 +31,14 @@ use crate::lib::vector::vector;
 use crate::src::base::bounds::is_in_bounds_usize;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::Flags;
-use crate::src::base::iterator::reversed_ref;
+use crate::src::base::iterator::reversed_ref_2;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_3, fatal, unimplemented, unreachable};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::small_vector::SmallVectorZoneAllocator;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::{ConstVector, Vector, array_vector_const, vector_of_2};
@@ -76,13 +77,13 @@ use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::wasm_compiler_definitions::{NullCheckStrategy, WasmCallKind, get_wasm_call_descriptor};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::macros::is_aligned_usize_i32;
-use crate::src::copies::lib::algorithm::{any_of_value_type, transform_value_kind};
+use crate::src::copies::base::unique_array::unique_copy_of_u32;
+use crate::src::copies::lib::algorithm::transform_value_kind;
 use crate::src::copies::lib::memory::make_unique_debug_side_table;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::frame_constants::WasmFrameConstants;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::x64::frame_constants_x64::WasmLiftoffFrameConstants;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::gen_::intl_wasm::interface_descriptors::{
@@ -106,7 +107,7 @@ use crate::src::sandbox::trusted_pointer_tag::WASM_INTERNAL_FUNCTION_TRUSTED_POI
 use crate::src::strings::unicode::{UnicodeConfig, Utf8Variant};
 use crate::src::trap_handler::trap_handler::{TrappingInstructionData, is_trap_handler_enabled};
 use crate::src::utils::ostreams::{StdoutStream, print_collection_liftoff_var_state, print_liftoff_var_state};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::wasm_engine;
 use crate::src::wasm::baseline::liftoff_assembler::{
     CacheState, FreezeCacheState, IgnoreLocals, JumpDirection, LiftoffAssembler, LiftoffAssemblerEndianness,
@@ -152,8 +153,8 @@ use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeature, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::{MAX_MEMORY64_SIZE, V8_MAX_WASM_FUNCTION_SIZE, V8_MAX_WASM_TABLE_SIZE};
 use crate::src::wasm::wasm_module::{
-    BoundsCheckStrategy, FunctionTypeFeedback, ModuleWireBytes, TypeDefinition, WasmElemSegment, WasmFunction,
-    WasmGlobal, WasmMemory, WasmModule, WasmTable, WasmTag, declared_function_index, get_subtyping_depth,
+    BoundsCheckStrategy, FunctionTypeFeedback, ModuleWireBytes, TypeDefinition, WasmGlobal, WasmMemory, WasmModule,
+    WasmTable, WasmTag, declared_function_index, get_subtyping_depth,
 };
 use crate::src::wasm::wasm_objects::{
     FeedbackConstants, WasmArray, WasmCustomMap, WasmDispatchTable, WasmDispatchTableForImports, WasmExceptionPackage,
@@ -485,30 +486,23 @@ impl DebugSideTableBuilder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).num_locals = -1;
-        (*this).last_values = vector::<EntryValue, allocator<EntryValue>>::new();
-        (*this).entries =
-            vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::new();
-        (*this).last_ool_values = vector::<EntryValue, allocator<EntryValue>>::new();
-        list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::construct(
-            &raw mut (*this).ool_entries,
-        );
+        (*this).last_values = vector::new();
+        (*this).entries = vector::new();
+        (*this).last_ool_values = vector::new();
+        list::construct(&raw mut (*this).ool_entries);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::destroy_2(
-            &raw mut (*this).ool_entries,
-        );
-        vector::<EntryValue, allocator<EntryValue>>::destroy(&raw mut (*this).last_ool_values);
-        vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::destroy_2(
-            &raw mut (*this).entries,
-        );
-        vector::<EntryValue, allocator<EntryValue>>::destroy(&raw mut (*this).last_values);
+        list::destroy_2(&raw mut (*this).ool_entries);
+        vector::destroy(&raw mut (*this).last_ool_values);
+        vector::destroy_2(&raw mut (*this).entries);
+        vector::destroy(&raw mut (*this).last_values);
     }
 }
 
 rt::forward!(DebugSideTableBuilder as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(DebugSideTableBuilder as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(DebugSideTableBuilder as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -538,11 +532,7 @@ impl DebugSideTableBuilderEntryBuilder {
         stack_height: i32,
         changed_values: *mut vector<EntryValue, allocator<EntryValue>>,
     ) -> Self {
-        Self {
-            pc_offset,
-            stack_height,
-            changed_values: vector::<EntryValue, allocator<EntryValue>>::new_move(changed_values),
-        }
+        Self { pc_offset, stack_height, changed_values: vector::new_move(changed_values) }
     }
 
     #[inline]
@@ -551,8 +541,7 @@ impl DebugSideTableBuilderEntryBuilder {
             DebugSideTableEntry::with_stack_height(
                 (*this).pc_offset,
                 (*this).stack_height,
-                &mut rt::scoped(vector::<EntryValue, allocator<EntryValue>>::new_move(&raw mut (*this).changed_values))
-                    .0,
+                &mut rt::scoped(vector::new_move(&raw mut (*this).changed_values)).0,
             )
         };
     }
@@ -562,30 +551,27 @@ impl DebugSideTableBuilderEntryBuilder {
         this: *mut Self,
         last_values: *const vector<EntryValue, allocator<EntryValue>>,
     ) {
-        let mut dst = vector::<EntryValue, allocator<EntryValue>>::begin_mut(&raw mut (*this).changed_values);
-        let end = vector::<EntryValue, allocator<EntryValue>>::end_mut(&raw mut (*this).changed_values);
+        let mut dst = vector::begin_mut(&raw mut (*this).changed_values);
+        let end = vector::end_mut(&raw mut (*this).changed_values);
         let mut src = dst;
-        while !eq_wrap_iter::<EntryValue>(src, end) {
+        while !eq_wrap_iter(src, end) {
             'next: {
-                if (*src.arrow()).index < vector::<EntryValue, allocator<EntryValue>>::size(last_values) as i32
-                    && EntryValue::eq(
-                        src.deref(),
-                        vector::<EntryValue, allocator<EntryValue>>::index(last_values, (*src.arrow()).index as usize),
-                    )
+                if (*src.arrow()).index < vector::size(last_values) as i32
+                    && EntryValue::eq(src.deref(), vector::index(last_values, (*src.arrow()).index as usize))
                 {
                     break 'next;
                 }
-                if !eq_wrap_iter::<EntryValue>(dst, src) {
+                if !eq_wrap_iter(dst, src) {
                     *dst.deref() = *src.deref();
                 }
                 __wrap_iter::<*mut EntryValue>::inc(&raw mut dst);
             }
             __wrap_iter::<*mut EntryValue>::inc(&raw mut src);
         }
-        vector::<EntryValue, allocator<EntryValue>>::erase_wrap_iter(
+        vector::erase_wrap_iter(
             &raw mut (*this).changed_values,
-            __wrap_iter::<*const EntryValue>::from_ptr(dst),
-            __wrap_iter::<*const EntryValue>::from_ptr(end),
+            __wrap_iter::from_ptr(dst),
+            __wrap_iter::from_ptr(end),
         );
     }
 
@@ -597,14 +583,12 @@ impl DebugSideTableBuilderEntryBuilder {
         Self {
             pc_offset: (*other).pc_offset,
             stack_height: (*other).stack_height,
-            changed_values: vector::<EntryValue, allocator<EntryValue>>::new_move(&raw mut (*other).changed_values),
+            changed_values: vector::new_move(&raw mut (*other).changed_values),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<EntryValue, allocator<EntryValue>>::destroy(&raw mut (*this).changed_values);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).changed_values); }
 }
 
 impl DebugSideTableBuilder {
@@ -613,10 +597,15 @@ impl DebugSideTableBuilder {
     pub unsafe fn new_entry(this: *mut Self, mut pc_offset: i32, values: Vector<EntryValue>) {
         {
             rt::temp!(t, vector<EntryValue, allocator<EntryValue>>);
-            vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::emplace_back_ref_3::<i32, i32, vector<EntryValue, allocator<EntryValue>>, i32>(&raw mut (*this).entries, &raw mut pc_offset, &mut (values.size() as i32), {
-                Self::get_changed_stack_values(t.p(), &raw mut (*this).last_values, values);
-                t.live()
-            });
+            vector::emplace_back_ref_2::<i32, vector<EntryValue, allocator<EntryValue>>, _, _>(
+                &raw mut (*this).entries,
+                &raw mut pc_offset,
+                &mut (values.size() as i32),
+                {
+                    Self::get_changed_stack_values(t.p(), &raw mut (*this).last_values, values);
+                    t.live()
+                },
+            );
         }
     }
 
@@ -627,93 +616,68 @@ impl DebugSideTableBuilder {
         let no_pc_offset_yet: i32 = -1;
         {
             rt::temp!(t, vector<EntryValue, allocator<EntryValue>>);
-            list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::emplace_back::<
+            list::emplace_back::<
                 *const i32,
-                i32,
+                _,
                 vector<EntryValue, allocator<EntryValue>>,
-                *const i32,
+                _,
                 vector<EntryValue, allocator<EntryValue>>,
             >(&raw mut (*this).ool_entries, &raw const no_pc_offset_yet, &mut (values.size() as i32), {
                 Self::get_changed_stack_values(t.p(), &raw mut (*this).last_ool_values, values);
                 t.live()
             });
         }
-        list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::back_mut(
-            &raw mut (*this).ool_entries,
-        )
+        list::back_mut(&raw mut (*this).ool_entries)
     }
 
     #[inline]
-    pub unsafe fn set_num_locals(this: *mut Self, num_locals: i32) { (*this).num_locals = num_locals; }
+    pub unsafe fn set_num_locals(this: *mut Self, num_locals: i32) {
+        rt::dcheck!(-1 == (*this).num_locals);
+        rt::dcheck!(0 <= num_locals);
+        (*this).num_locals = num_locals;
+    }
 
     #[inline]
     pub unsafe fn generate_debug_side_table(
         this: *mut Self,
     ) -> unique_ptr<DebugSideTable, default_delete<DebugSideTable>> {
+        rt::dcheck!(0 <= (*this).num_locals);
         // Connect {entries} and {ool_entries} by removing redundant stack
         // information from the first {ool_entries} entry (based on
         // {last_values}).
-        if !vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::empty(
-            &raw const (*this).entries,
-        ) && !list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::empty(
-            &raw const (*this).ool_entries,
-        ) {
+        if !vector::empty(&raw const (*this).entries) && !list::empty(&raw const (*this).ool_entries) {
             DebugSideTableBuilderEntryBuilder::minimize_based_on_previous_stack(
-                list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::front_mut(
-                    &raw mut (*this).ool_entries,
-                ),
+                list::front_mut(&raw mut (*this).ool_entries),
                 &raw const (*this).last_values,
             );
         }
         rt::scoped!(vector<DebugSideTableEntry, allocator<DebugSideTableEntry>>, entries = vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::new());
-        vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::reserve_2(
+        vector::reserve_2(
             &raw mut entries,
-            vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::size(
-                &raw const (*this).entries,
-            )
-            .wrapping_add(list::<
-                DebugSideTableBuilderEntryBuilder,
-                allocator<DebugSideTableBuilderEntryBuilder>,
-            >::size(&raw const (*this).ool_entries)),
+            vector::size(&raw const (*this).entries).wrapping_add(list::size(&raw const (*this).ool_entries)),
         );
-        for entry in rt::each(
-            vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::begin_mut(
-                &raw mut (*this).entries,
-            )
-            .__i,
-            vector::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::end_mut(
-                &raw mut (*this).entries,
-            )
-            .__i,
-        ) {
+        for entry in
+            rt::each(vector::begin_mut(&raw mut (*this).entries).__i, vector::end_mut(&raw mut (*this).entries).__i)
+        {
             {
                 rt::temp!(t, DebugSideTableEntry);
                 DebugSideTableBuilderEntryBuilder::to_table_entry(t.p(), entry);
-                vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::push_back_move_6(
-                    &raw mut entries,
-                    t.live(),
-                );
+                vector::push_back_move_5(&raw mut entries, t.live());
             }
         }
-        let mut begin =
-            list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::begin_mut(
-                &raw mut (*this).ool_entries,
-            );
-        let end = list::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::end_mut(
-            &raw mut (*this).ool_entries,
-        );
-        while ne::<DebugSideTableBuilderEntryBuilder>(begin, end) {
+        let mut begin = list::begin_mut(&raw mut (*this).ool_entries);
+        let end = list::end_mut(&raw mut (*this).ool_entries);
+        while ne(begin, end) {
             let entry = begin.deref();
             {
                 rt::temp!(t, DebugSideTableEntry);
                 DebugSideTableBuilderEntryBuilder::to_table_entry(t.p(), entry);
-                vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::push_back_move_6(
-                    &raw mut entries,
-                    t.live(),
-                );
+                vector::push_back_move_5(&raw mut entries, t.live());
             }
-            __list_iterator::<DebugSideTableBuilderEntryBuilder>::inc(&raw mut begin);
+            __list_iterator::inc(&raw mut begin);
         }
+        // DCHECK(std::is_sorted(entries.begin(), entries.end(), [](Entry& a, Entry& b) { return a.pc_offset() <
+        //     b.pc_offset(); }));
         make_unique_debug_side_table((*this).num_locals, &raw mut entries)
     }
 
@@ -723,20 +687,15 @@ impl DebugSideTableBuilder {
         last_values: *mut vector<EntryValue, allocator<EntryValue>>,
         values: Vector<EntryValue>,
     ) {
-        *ret = vector::<EntryValue, allocator<EntryValue>>::new();
+        *ret = vector::new();
         let _changed_values = rt::guard(ret);
-        let old_stack_size = vector::<EntryValue, allocator<EntryValue>>::size(last_values) as i32;
-        vector::<EntryValue, allocator<EntryValue>>::resize(last_values, values.size());
+        let old_stack_size = vector::size(last_values) as i32;
+        vector::resize(last_values, values.size());
         let mut index: i32 = 0;
         for value in rt::each(values.begin(), values.end()) {
-            if index >= old_stack_size
-                || !EntryValue::eq(
-                    vector::<EntryValue, allocator<EntryValue>>::index_mut(last_values, index as usize),
-                    value,
-                )
-            {
-                vector::<EntryValue, allocator<EntryValue>>::push_back_copy_6(ret, value);
-                *vector::<EntryValue, allocator<EntryValue>>::index_mut(last_values, index as usize) = *value;
+            if index >= old_stack_size || !EntryValue::eq(vector::index_mut(last_values, index as usize), value) {
+                vector::push_back_copy_5(ret, value);
+                *vector::index_mut(last_values, index as usize) = *value;
             }
             index = index.wrapping_add(1);
         }
@@ -750,7 +709,7 @@ impl rt::Destroy for DebugSideTableBuilder {
 }
 
 rt::forward!(DebugSideTableBuilderEntryBuilder as NewWithZone<*mut DebugSideTableBuilderEntryBuilder, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(DebugSideTableBuilderEntryBuilder as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(DebugSideTableBuilderEntryBuilder as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub unsafe fn check_bailout_allowed(reason: LiftoffBailoutReason, detail: *const i8, env: *const CompilationEnv) {
     // Decode errors are ok.
@@ -760,7 +719,7 @@ pub unsafe fn check_bailout_allowed(reason: LiftoffBailoutReason, detail: *const
     // --liftoff-only ensures that tests actually exercise the Liftoff path
     // without bailing out. We also fail for missing CPU support, to avoid
     // running any TurboFan code under --liftoff-only.
-    if V8_FLAGS.liftoff_only.to_bool() {
+    if V8_FLAGS.liftoff_only.to_value() {
         fatal!(c"--liftoff-only: treating bailout as fatal error. Cause: %s".as_ptr(), detail);
     }
     // Missing CPU features are generally OK, except with --liftoff-only.
@@ -769,11 +728,11 @@ pub unsafe fn check_bailout_allowed(reason: LiftoffBailoutReason, detail: *const
     }
     // If --enable-testing-opcode-in-wasm is set, we are expected to bailout with
     // "testing opcode".
-    if FlagValues::ENABLE_TESTING_OPCODE_IN_WASM.to_bool() && strcmp(detail, c"testing opcode".as_ptr()) == 0 {
+    if FlagValues::ENABLE_TESTING_OPCODE_IN_WASM.to_value() && strcmp(detail, c"testing opcode".as_ptr()) == 0 {
         return;
     }
     let experimental_features =
-        WasmEnabledFeatures { base: EnumSet::<WasmEnabledFeature, i32> { bits: 127, _of: std::marker::PhantomData } };
+        WasmEnabledFeatures { base: EnumSet::<WasmEnabledFeature, i32> { bits: 127, _of: PhantomData } };
     // Bailout is allowed if any experimental feature is enabled.
     if (*env).enabled_features.base.contains_any(experimental_features.base) {
         return;
@@ -795,11 +754,13 @@ impl TempRegisterScope {
     #[inline]
     pub unsafe fn acquire(this: *mut Self, rc: RegClass) -> LiftoffRegister {
         let candidates = (*this).free_temps.bitand(get_cache_reg_list(rc));
+        rt::dcheck!(!candidates.is_empty());
         LiftoffRegList::clear(&raw mut (*this).free_temps, candidates.get_first_reg_set())
     }
 
     #[inline]
     pub unsafe fn return_(this: *mut Self, temp: LiftoffRegister) {
+        rt::dcheck!(!(*this).free_temps.has(temp));
         LiftoffRegList::set_liftoff_register(&raw mut (*this).free_temps, temp);
     }
 
@@ -846,7 +807,7 @@ impl ScopedTempRegister {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         let this = Self { reg: (*other).reg, temp_scope: (*other).temp_scope };
-        (*other).temp_scope = std::ptr::null_mut::<TempRegisterScope>();
+        (*other).temp_scope = ptr::null_mut();
         this
     }
 
@@ -858,6 +819,7 @@ impl ScopedTempRegister {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(temp_scope);
     pub unsafe fn reg(this: *const Self) -> LiftoffRegister { (*this).reg }
 
     #[inline]
@@ -865,8 +827,9 @@ impl ScopedTempRegister {
 
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
+        rt::dcheck!(!(*this).temp_scope.is_null());
         TempRegisterScope::return_((*this).temp_scope, (*this).reg);
-        (*this).temp_scope = std::ptr::null_mut::<TempRegisterScope>();
+        (*this).temp_scope = ptr::null_mut();
     }
 }
 
@@ -908,7 +871,7 @@ impl PrototypeSetupSequenceDetector {
         (*this).function_index = !0;
         (*this).global_offset = !0;
         (*this).final_call_position = 0;
-        (*this).final_call_pc = std::ptr::null::<u8>();
+        (*this).final_call_pc = ptr::null();
     }
 
     #[inline]
@@ -916,24 +879,25 @@ impl PrototypeSetupSequenceDetector {
         // Look back: we must just have gotten two i32 constants (probably via
         // i32.const, but as long as they're on the value stack we don't care
         // how they got there).
-        let start1 = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*cache_state).stack_state.base)
-            .offset(-2) as *const LiftoffVarState;
+        rt::dcheck!(2 <= CacheState::stack_height(cache_state));
+        let start1 = SmallVectorZoneAllocator::end_mut(&raw mut (*cache_state).stack_state.base).offset(-2)
+            as *const LiftoffVarState;
         if !(*start1).is_const() {
             return false;
         }
         if !matches!((*start1).kind(), ValueKind::I32) {
             return false;
         }
-        *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 0) = (*start1).i32_const() as u32;
-        let length1 = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*cache_state).stack_state.base)
-            .offset(-1) as *const LiftoffVarState;
+        *array::index_mut(&raw mut (*this).recorded_constants, 0) = (*start1).i32_const() as u32;
+        let length1 = SmallVectorZoneAllocator::end_mut(&raw mut (*cache_state).stack_state.base).offset(-1)
+            as *const LiftoffVarState;
         if !(*length1).is_const() {
             return false;
         }
         if !matches!((*length1).kind(), ValueKind::I32) {
             return false;
         }
-        *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 1) = (*length1).i32_const() as u32;
+        *array::index_mut(&raw mut (*this).recorded_constants, 1) = (*length1).i32_const() as u32;
         // Look ahead to the rest of the sequence.
         //
         // array.new_elem $array-of-externref
@@ -941,18 +905,18 @@ impl PrototypeSetupSequenceDetector {
             this,
             EXPR_ARRAY_NEW_ELEM,
             Self::ARRAY_OF_EXTERN,
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 0),
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 1),
-            array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 2),
+            *array::index_mut(&raw mut (*this).recorded_constants, 0),
+            *array::index_mut(&raw mut (*this).recorded_constants, 1),
+            array::index_mut(&raw mut (*this).recorded_constants, 2),
         ) {
             return false;
         }
         // i32.const start
         // i32.const end
-        if !Self::expect_i32_const(this, array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 3)) {
+        if !Self::expect_i32_const(this, array::index_mut(&raw mut (*this).recorded_constants, 3)) {
             return false;
         }
-        if !Self::expect_i32_const(this, array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 4)) {
+        if !Self::expect_i32_const(this, array::index_mut(&raw mut (*this).recorded_constants, 4)) {
             return false;
         }
         // array.new_elem $array-of-funcref
@@ -960,18 +924,18 @@ impl PrototypeSetupSequenceDetector {
             this,
             EXPR_ARRAY_NEW_ELEM,
             Self::ARRAY_OF_FUNC,
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 3),
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 4),
-            array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 5),
+            *array::index_mut(&raw mut (*this).recorded_constants, 3),
+            *array::index_mut(&raw mut (*this).recorded_constants, 4),
+            array::index_mut(&raw mut (*this).recorded_constants, 5),
         ) {
             return false;
         }
         // i32.const start
         // i32.const end
-        if !Self::expect_i32_const(this, array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 6)) {
+        if !Self::expect_i32_const(this, array::index_mut(&raw mut (*this).recorded_constants, 6)) {
             return false;
         }
-        if !Self::expect_i32_const(this, array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 7)) {
+        if !Self::expect_i32_const(this, array::index_mut(&raw mut (*this).recorded_constants, 7)) {
             return false;
         }
         // array.new_data $array-of-i8
@@ -979,9 +943,9 @@ impl PrototypeSetupSequenceDetector {
             this,
             EXPR_ARRAY_NEW_DATA,
             Self::ARRAY_OF_I8,
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 6),
-            *array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 7),
-            array::<u32, 9>::index_mut(&raw mut (*this).recorded_constants, 8),
+            *array::index_mut(&raw mut (*this).recorded_constants, 6),
+            *array::index_mut(&raw mut (*this).recorded_constants, 7),
+            array::index_mut(&raw mut (*this).recorded_constants, 8),
         ) {
             return false;
         }
@@ -1016,11 +980,11 @@ impl PrototypeSetupSequenceDetector {
 
     #[inline]
     pub unsafe fn recorded_constant(this: *const Self, i: i32) -> u32 {
-        *array::<u32, 9>::index(&raw const (*this).recorded_constants, i as usize)
+        *array::index(&raw const (*this).recorded_constants, i as usize)
     }
 }
 
-pub static NO_TRACE: rt::Const<*mut i8> = rt::Const::new(std::ptr::null_mut::<i8>());
+pub static NO_TRACE: rt::Const<*mut i8> = rt::Const::new(ptr::null_mut());
 
 impl PrototypeSetupSequenceDetector {
     pub const ARRAY_OF_EXTERN: CanonicalTypeIndex = TypeCanonicalizer::PREDEFINED_ARRAY_EXTERN_REF_INDEX;
@@ -1055,18 +1019,11 @@ impl PrototypeSetupSequenceDetector {
         let segment_index = Decoder::consume_u32v(this as *mut Decoder, *NO_TRACE.p());
         let element_type = (*WasmModule::array_type((*this).module, actual_type)).element_type();
         if element_type.base.is_ref() {
-            if segment_index as usize
-                >= vector::<WasmElemSegment, allocator<WasmElemSegment>>::size(
-                    &raw const (*(*this).module).elem_segments,
-                )
-            {
+            if segment_index as usize >= vector::size(&raw const (*(*this).module).elem_segments) {
                 return false;
             }
-            let segment_length = (*vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
-                &raw const (*(*this).module).elem_segments,
-                segment_index as usize,
-            ))
-            .element_count;
+            let segment_length =
+                (*vector::index(&raw const (*(*this).module).elem_segments, segment_index as usize)).element_count;
             if start > segment_length {
                 return false;
             }
@@ -1105,10 +1062,7 @@ impl PrototypeSetupSequenceDetector {
         if global_index >= (*(*this).module).num_imported_globals {
             return false;
         }
-        let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
-            &raw const (*(*this).module).globals,
-            global_index as usize,
-        );
+        let global = vector::index(&raw const (*(*this).module).globals, global_index as usize);
         if !WASM_EXTERN_REF.base.eq((*global).type_) {
             return false;
         }
@@ -1134,11 +1088,7 @@ impl PrototypeSetupSequenceDetector {
         }
         if !WasmModule::canonical_sig_id(
             (*this).module,
-            (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                &raw const (*(*this).module).functions,
-                (*this).function_index as usize,
-            ))
-            .sig_index,
+            (*vector::index(&raw const (*(*this).module).functions, (*this).function_index as usize)).sig_index,
         )
         .eq(sig)
         {
@@ -1172,7 +1122,7 @@ impl rt::Destroy for PrototypeSetupSequenceDetector {
 pub static PROTOTYPE_SETUP_SEQUENCE_DETECTOR_VTABLE: rt::Const<(rt::VTable<PrototypeSetupSequenceDetectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PrototypeSetupSequenceDetectorVtable {
             destroy: PrototypeSetupSequenceDetector::destroy,
             delete: |p0| unsafe {
@@ -1263,10 +1213,10 @@ impl LiftoffCompiler {
         unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::destroy_2::<()>(
             &raw mut (*this).frame_description,
         );
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).encountered_call_instructions);
+        vector::destroy(&raw mut (*this).encountered_call_instructions);
         UniquePtrNoValidationTagLiftoffCompiler::destroy_3(&raw mut (*this).coverage_instrumentation);
         SafepointTableBuilder::destroy(&raw mut (*this).safepoint_table_builder);
-        <UniqueArray<ValueType>>::destroy(&raw mut (*this).stack_value_types_for_debugging);
+        UniqueArray::destroy(&raw mut (*this).stack_value_types_for_debugging);
         LiftoffAssembler::destroy(&raw mut (*this).asm);
     }
 }
@@ -1299,7 +1249,7 @@ impl FastPathEndState {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
         (*this).label = MovableLabel::new(zone);
         CacheState::construct(&raw mut (*this).state, zone);
-        (*this).pc = std::ptr::null::<u8>();
+        (*this).pc = ptr::null();
     }
 }
 
@@ -1356,11 +1306,11 @@ impl LiftoffCompilerControl {
         args_5: Reachability,
     ) {
         *(this as *mut ControlBase<ValueBaseNoValidationTag>) =
-            ControlBase::<ValueBaseNoValidationTag>::new(zone, args, args_2, args_3, args_4, args_5);
-        (*this).else_state = std::ptr::null_mut::<ElseState>();
+            ControlBase::new(zone, args, args_2, args_3, args_4, args_5);
+        (*this).else_state = ptr::null_mut();
         CacheState::construct(&raw mut (*this).label_state, zone);
         (*this).label = MovableLabel::new(zone);
-        (*this).try_info = std::ptr::null_mut::<TryInfo>();
+        (*this).try_info = ptr::null_mut();
         (*this).num_exceptions = 0;
     }
 }
@@ -1375,9 +1325,9 @@ pub struct MostlySmallValueKindSig {
 impl MostlySmallValueKindSig {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, sig: *const FunctionSig) {
-        *(this as *mut Signature<ValueKind>) = Signature::<ValueKind>::new(
+        *(this as *mut Signature<ValueKind>) = Signature::new(
             FunctionSig::return_count(sig),
-            FunctionSig::parameter_count(sig),
+            FunctionSig::parameter_count_value_type(sig),
             Self::make_kinds(&raw mut (*this).inline_storage as *mut ValueKind, zone, sig),
         );
     }
@@ -1386,9 +1336,9 @@ impl MostlySmallValueKindSig {
 
     #[inline]
     pub unsafe fn make_kinds(mut storage: *mut ValueKind, zone: *mut Zone, sig: *const FunctionSig) -> *mut ValueKind {
-        let size = FunctionSig::parameter_count(sig).wrapping_add(FunctionSig::return_count(sig));
+        let size = FunctionSig::parameter_count_value_type(sig).wrapping_add(FunctionSig::return_count(sig));
         if size > Self::INLINE_STORAGE {
-            storage = Zone::allocate_array_2::<ValueKind>(zone, size);
+            storage = Zone::allocate_array::<ValueKind>(zone, size);
         }
         transform_value_kind(
             FunctionSig::all(sig).begin(),
@@ -1418,9 +1368,7 @@ pub struct SpilledRegistersForInspectionEntry {
 
 impl SpilledRegistersForInspection {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { entries: ZoneVector::<SpilledRegistersForInspectionEntry>::new(zone) }
-    }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { entries: ZoneVector::new(zone) } }
 }
 
 #[repr(C)]
@@ -1463,12 +1411,13 @@ impl LiftoffCompilerOutOfLineCode {
         safepoint_info: *mut OutOfLineSafepointInfo,
         debug_sidetable_entry_builder: *mut DebugSideTableBuilderEntryBuilder,
     ) -> *mut Self {
-        let ool = Zone::make::<Self>(zone, Self::new());
+        rt::dcheck!(0 < pos);
+        let ool = Zone::make(zone, Self::new());
         (*ool).builtin = builtin;
         (*ool).position = pos;
         (*ool).safepoint_info = safepoint_info;
         (*ool).debug_sidetable_entry_builder = debug_sidetable_entry_builder;
-        ZoneVector::<*mut Self>::push_back_copy(list, &raw const ool);
+        ZoneVector::push_back_copy(list, &raw const ool);
         ool
     }
 
@@ -1486,10 +1435,10 @@ impl LiftoffCompilerOutOfLineCode {
         debug_sidetable_entry_builder: *mut DebugSideTableBuilderEntryBuilder,
     ) -> *mut Self {
         let mut stack_guard = builtin::WasmStackGuard;
-        if V8_FLAGS.wasm_growable_stacks.to_bool() {
+        if V8_FLAGS.wasm_growable_stacks.to_value() {
             stack_guard = builtin::WasmGrowableStackGuard;
         }
-        let ool = Zone::make::<Self>(zone, Self::new());
+        let ool = Zone::make(zone, Self::new());
         (*ool).builtin = stack_guard;
         (*ool).position = pos;
         (*ool).regs_to_save = regs_to_save;
@@ -1499,7 +1448,7 @@ impl LiftoffCompilerOutOfLineCode {
         (*ool).safepoint_info = safepoint_info;
         (*ool).spilled_registers = spilled_regs;
         (*ool).debug_sidetable_entry_builder = debug_sidetable_entry_builder;
-        ZoneVector::<*mut Self>::push_back_copy(list, &raw const ool);
+        ZoneVector::push_back_copy(list, &raw const ool);
         ool
     }
 
@@ -1516,7 +1465,7 @@ impl LiftoffCompilerOutOfLineCode {
         safepoint_info: *mut OutOfLineSafepointInfo,
         debug_sidetable_entry_builder: *mut DebugSideTableBuilderEntryBuilder,
     ) -> *mut Self {
-        let ool = Zone::make::<Self>(zone, Self::new());
+        let ool = Zone::make(zone, Self::new());
         (*ool).builtin = builtin::WasmTriggerTierUp;
         (*ool).position = pos;
         (*ool).regs_to_save = regs_to_save;
@@ -1526,7 +1475,7 @@ impl LiftoffCompilerOutOfLineCode {
         (*ool).safepoint_info = safepoint_info;
         (*ool).spilled_registers = spilled_regs;
         (*ool).debug_sidetable_entry_builder = debug_sidetable_entry_builder;
-        ZoneVector::<*mut Self>::push_back_copy(list, &raw const ool);
+        ZoneVector::push_back_copy(list, &raw const ool);
         ool
     }
 }
@@ -1603,10 +1552,7 @@ impl ParameterProcessor {
             }
             if (*this).needs_gp_pair {
                 Self::next_location(this);
-                let reg2 = Self::load_to_reg(
-                    this,
-                    (*this).param_regs.bitor(LiftoffRegList::with_regs::<LiftoffRegister>(reg)),
-                );
+                let reg2 = Self::load_to_reg(this, (*this).param_regs.bitor(LiftoffRegList::with_regs(reg)));
                 reg = LiftoffRegister::for_pair(reg.gp(), reg2.gp());
             }
             LiftoffAssembler::push_register(&raw mut (*(*this).compiler).asm, (*this).kind, reg);
@@ -1616,6 +1562,7 @@ impl ParameterProcessor {
     #[inline]
     pub unsafe fn next_param(this: *mut Self) -> bool {
         if (*this).param_idx >= (*this).num_params {
+            rt::dcheck!((*this).input_idx as usize == CallDescriptor::input_count((*(*this).compiler).descriptor));
             return false;
         }
         (*this).kind = LiftoffAssembler::local_kind(&raw mut (*(*this).compiler).asm, {
@@ -1640,6 +1587,7 @@ impl ParameterProcessor {
     }
 
     #[inline]
+    // DCHECK(!location.is_any_register());
     pub unsafe fn current_register(this: *mut Self) -> LiftoffRegister {
         LiftoffRegister::from_external_code((*this).rc, (*this).reg_kind, (*this).location.as_register())
     }
@@ -1649,6 +1597,7 @@ impl ParameterProcessor {
         if !(*this).location.is_register() {
             return;
         }
+        rt::dcheck!(!(*this).param_regs.has(Self::current_register(this)));
         LiftoffRegList::set_liftoff_register(&raw mut (*this).param_regs, Self::current_register(this));
     }
 
@@ -1656,11 +1605,13 @@ impl ParameterProcessor {
     pub unsafe fn load_to_reg(this: *mut Self, pinned: LiftoffRegList) -> LiftoffRegister {
         if (*this).location.is_register() {
             let reg = Self::current_register(this);
+            rt::dcheck!(CacheState::is_free(LiftoffAssembler::cache_state_mut(&raw mut (*(*this).compiler).asm), reg));
             // Unpin the register, to avoid depending on the set of allocatable
             // registers being larger than the set of parameter registers.
             LiftoffRegList::clear(&raw mut (*this).param_regs, reg);
             return reg;
         }
+        rt::dcheck!((*this).location.is_caller_frame_slot());
         let reg = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*(*this).compiler).asm, (*this).rc, pinned);
         LiftoffAssembler::load_caller_frame_slot(
             &raw mut (*(*this).compiler).asm,
@@ -1740,14 +1691,17 @@ impl TraceFunctionExit {
         // are not handled yet.
         let num_returns = FunctionSig::return_count((*decoder).base.sig);
         // Put the parameter in its place.
+        // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+        // DCHECK_EQ(1, descriptor.get_register_parameter_count());
         let param_reg = StaticCallInterfaceDescriptor::<WasmTraceExitDescriptor>::get_register_parameter(0);
         if num_returns == 1 {
-            let return_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+            let return_slot = SmallVectorZoneAllocator::back_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut((*this).asm)).stack_state.base,
             );
             if (*return_slot).is_const() {
                 LiftoffAssembler::spill((*this).asm, return_slot);
             }
+            rt::dcheck!((*return_slot).is_stack());
             LiftoffAssembler::load_spill_address(
                 (*this).asm,
                 param_reg,
@@ -1840,10 +1794,11 @@ impl TypeCheck {
         (*this).tmp = NO_REG;
         (*this).no_match = no_match;
         (*this).no_match_trap = no_match_trap;
-        (*this).trap = optional::<OolTrapLabel>::new();
+        (*this).trap = optional::new();
         (*this).null_succeeds = null_succeeds;
         // Either a non-trapping no_match label needs to be provided or a builtin
         // to trap with in case the type check fails.
+        rt::dcheck!(no_match.is_null() != (no_match_trap == builtin::NoBuiltinId));
     }
 
     /// After {Initialize}.
@@ -1897,9 +1852,9 @@ impl LiftoffCompilerOutOfLineCode {
             cached_instance_data: NO_REG,
             cached_mem_start: NO_REG,
             cached_mem_index: -1,
-            safepoint_info: std::ptr::null_mut::<OutOfLineSafepointInfo>(),
-            spilled_registers: std::ptr::null_mut::<SpilledRegistersForInspection>(),
-            debug_sidetable_entry_builder: std::ptr::null_mut::<DebugSideTableBuilderEntryBuilder>(),
+            safepoint_info: ptr::null_mut(),
+            spilled_registers: ptr::null_mut(),
+            debug_sidetable_entry_builder: ptr::null_mut(),
         }
     }
 }
@@ -1917,32 +1872,28 @@ impl LiftoffCompiler {
         coverage_data: *mut WasmFunctionCoverageData,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
-        LiftoffAssembler::construct(
-            &raw mut (*this).asm,
-            zone,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
-        );
+        LiftoffAssembler::construct(&raw mut (*this).asm, zone, unique_ptr::new_move(&raw mut buffer));
         (*this).return_label = Label::new();
         CacheState::construct(&raw mut (*this).return_label_state, zone);
         (*this).falls_through_to_implicit_return = false;
         (*this).outstanding_op = Self::NO_OUTSTANDING_OP;
-        (*this).prototype_setup_end = std::ptr::null_mut::<FastPathEndState>();
+        (*this).prototype_setup_end = ptr::null_mut();
         (*this).supported_types = Self::UNCONDITIONALLY_SUPPORTED;
         (*this).descriptor = get_lowered_call_descriptor(zone, call_descriptor);
         (*this).env = env;
         (*this).debug_sidetable_builder = debug_sidetable_builder;
-        (*this).stack_value_types_for_debugging = <UniqueArray<ValueType>>::new();
+        (*this).stack_value_types_for_debugging = UniqueArray::new();
         (*this).for_debugging = (*options).for_debugging;
         (*this).bailout_reason = LiftoffBailoutReason::NoReason;
         (*this).func_index = (*options).func_index;
-        (*this).out_of_line_code = ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::new(zone);
-        (*this).out_of_line_code_without_safepoints = ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::new(zone);
+        (*this).out_of_line_code = ZoneVector::new(zone);
+        (*this).out_of_line_code_without_safepoints = ZoneVector::new(zone);
         SourcePositionTableBuilder::construct(
             &raw mut (*this).source_position_table_builder,
             zone,
             RecordingMode::RECORD_SOURCE_POSITIONS,
         );
-        (*this).trapping_instructions = ZoneVector::<TrappingInstructionData>::new(zone);
+        (*this).trapping_instructions = ZoneVector::new(zone);
         (*this).zone = zone;
         SafepointTableBuilder::construct(&raw mut (*this).safepoint_table_builder, (*this).zone);
         (*this).pc_offset_stack_frame_construction = 0;
@@ -1952,37 +1903,43 @@ impl LiftoffCompiler {
         (*this).next_dead_breakpoint_ptr = (*options).dead_breakpoints.begin();
         (*this).next_dead_breakpoint_end = (*options).dead_breakpoints.end();
         (*this).did_function_entry_break_checks = false;
-        (*this).handlers = ZoneVector::<LiftoffCompilerHandlerInfo>::new(zone);
+        (*this).handlers = ZoneVector::new(zone);
         (*this).handler_table_offset = Assembler::NO_HANDLER_TABLE;
         (*this).num_exceptions = 0;
-        (*this).encountered_call_instructions = vector::<u32, allocator<u32>>::new();
+        (*this).encountered_call_instructions = vector::new();
         (*this).max_steps = (*options).max_steps;
         (*this).deopt_info_bytecode_offset = (*options).deopt_info_bytecode_offset;
         (*this).deopt_location_kind = (*options).deopt_location_kind;
-        (*this).frame_description =
-            unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::new();
+        (*this).frame_description = unique_ptr::new();
         (*this).null_check_strategy =
             if is_trap_handler_enabled() { NullCheckStrategy::TrapHandler } else { NullCheckStrategy::Explicit };
         // We often see huge numbers of traps per function, so pre-reserve some
         // space in that vector. 128 entries is enough for ~94% of functions on
         // modern modules, as of 2022-06-03.
-        ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::reserve(
-            &raw mut (*this).out_of_line_code_without_safepoints,
-            128,
-        );
+        ZoneVector::reserve(&raw mut (*this).out_of_line_code_without_safepoints, 128);
         // OOL code *with* safepoints is only used for stack checks (at function
         // entry and in loops) and tierup checks (at function exit).
-        ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::reserve(&raw mut (*this).out_of_line_code, 4);
+        ZoneVector::reserve(&raw mut (*this).out_of_line_code, 4);
         // If there are no breakpoints, both pointers should be nullptr.
-        if V8_FLAGS.wasm_code_coverage.to_bool() {
+        rt::dcheck!(
+            !((*this).next_breakpoint_ptr == (*this).next_breakpoint_end)
+                || ((*this).next_breakpoint_ptr.is_null() && (*this).next_breakpoint_end.is_null())
+        );
+        rt::dcheck!(
+            !((*this).next_dead_breakpoint_ptr == (*this).next_dead_breakpoint_end)
+                || ((*this).next_dead_breakpoint_ptr.is_null() && (*this).next_dead_breakpoint_end.is_null())
+        );
+        rt::dcheck!(
+            !matches!((*this).for_debugging, ForDebugging::NotForDebugging)
+                || (*this).debug_sidetable_builder.is_null()
+        );
+        if V8_FLAGS.wasm_code_coverage.to_value() {
+            rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
             UniquePtrNoValidationTagLiftoffCompiler::assign_move_unique_ptr_2(
                 &raw mut (*this).coverage_instrumentation,
-                &mut rt::scoped(make_unique::<
-                    WasmCoverageInstrumentation<WasmFullDecoderLiftoffCompiler>,
-                    UniquePtrNoValidationTagLiftoffCompiler,
-                >(WasmCoverageInstrumentation::<WasmFullDecoderLiftoffCompiler>::new(
-                    coverage_data,
-                )))
+                &mut rt::scoped(make_unique::<_, UniquePtrNoValidationTagLiftoffCompiler>(
+                    WasmCoverageInstrumentation::<WasmFullDecoderLiftoffCompiler>::new(coverage_data),
+                ))
                 .0,
             );
         }
@@ -2000,7 +1957,7 @@ impl LiftoffCompiler {
     pub unsafe fn get_code(this: *mut Self, desc: *mut CodeDesc) {
         Assembler::get_code_with_safepoint_table_builder(
             &raw mut (*this).asm.base,
-            std::ptr::null_mut::<LocalIsolate>(),
+            ptr::null_mut(),
             desc,
             &raw mut (*this).safepoint_table_builder as *mut SafepointTableBuilderBase,
             (*this).handler_table_offset,
@@ -2016,9 +1973,7 @@ impl LiftoffCompiler {
     pub unsafe fn release_frame_descriptions(
         this: *mut Self,
     ) -> unique_ptr<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>> {
-        unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::new_move(
-            &raw mut (*this).frame_description,
-        )
+        unique_ptr::new_move(&raw mut (*this).frame_description)
     }
 
     #[inline]
@@ -2031,15 +1986,10 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn get_trapping_instructions_data(ret: *mut UniqueArray<u8>, this: *const Self) {
-        unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(
+        unique_copy_of(
             ret,
-            ConstVector::<u8>::cast_vector_2::<TrappingInstructionData>(vector_of_2::<
-                *const ZoneVector<TrappingInstructionData>,
-                ConstVector<TrappingInstructionData>,
-                *const TrappingInstructionData,
-                ZoneVector<TrappingInstructionData>,
-            >(
-                &raw const (*this).trapping_instructions
+            ConstVector::<u8>::cast(vector_of_2::<_, ConstVector<TrappingInstructionData>, _>(
+                &raw const (*this).trapping_instructions,
             )),
         );
     }
@@ -2061,14 +2011,15 @@ impl LiftoffCompiler {
         reason: LiftoffBailoutReason,
         detail: *const i8,
     ) {
+        rt::dcheck!(!matches!(reason, LiftoffBailoutReason::NoReason));
         if Self::did_bailout(this) {
             return;
         }
         (*this).bailout_reason = reason;
-        if FlagValues::TRACE_LIFTOFF.to_bool() {
-            print_f(c"[liftoff] unsupported: %s\n".as_ptr(), rt::va!(detail));
+        if FlagValues::TRACE_LIFTOFF.to_value() {
+            printf(c"[liftoff] unsupported: %s\n".as_ptr(), rt::va!(detail));
         }
-        Decoder::errorf_u32_str(
+        Decoder::errorf_u32_with_arg(
             decoder as *mut Decoder,
             Decoder::pc_offset(decoder as *const Decoder),
             c"unsupported liftoff operation: %s".as_ptr(),
@@ -2111,6 +2062,7 @@ impl LiftoffCompiler {
         kind: ValueKind,
         context: *const i8,
     ) -> bool {
+        // DCHECK(!supported_types.contains(kind));
         // Lazily update {supported_types}; then check again.
         if CpuFeatures::supports_simd128() {
             <EnumSet<ValueKind>>::add(&raw mut (*this).supported_types, ValueKind::S128);
@@ -2128,33 +2080,29 @@ impl LiftoffCompiler {
             }
         }
         rt::local!(buffer, array<i8, 128>);
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 128>, 128>(buffer),
-            c"%s %s".as_ptr(),
-            rt::va!(name(kind), context),
-        );
-        Self::unsupported(this, decoder, bailout_reason, array::<i8, 128>::data_mut(buffer));
+        snprintf(<span<i8>>::from_array_mut::<128, _>(buffer), c"%s %s".as_ptr(), rt::va!(name(kind), context));
+        Self::unsupported(this, decoder, bailout_reason, array::data_mut(buffer));
         false
     }
 
     #[inline]
     pub unsafe fn start_function(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler) {
-        if FlagValues::TRACE_LIFTOFF.to_bool() && !FlagValues::TRACE_WASM_DECODER.to_bool() {
+        if FlagValues::TRACE_LIFTOFF.to_value() && !FlagValues::TRACE_WASM_DECODER.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl::<StdoutStream, 80>(
+                shl::<StdoutStream, _>(
                     t.live(),
                     rt::literal(b"hint: add --trace-wasm-decoder to also see the wasm instructions being decoded\n\0"),
                 );
             }
         }
-        let num_locals = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::num_locals(
+        let num_locals = WasmDecoder::num_locals(
             decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
         ) as i32;
         LiftoffAssembler::set_num_locals(&raw mut (*this).asm, num_locals as u32);
         for i in 0..num_locals {
-            let kind = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::local_type(
+            let kind = WasmDecoder::local_type(
                 decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 i as u32,
             )
@@ -2166,27 +2114,32 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn stack_check(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, position: i32) {
-        if !V8_FLAGS.wasm_stack_checks.to_bool() {
+        if !V8_FLAGS.wasm_stack_checks.to_value() {
             return;
         }
         let mut regs_to_save = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).used_registers;
         // The cached instance data and memory start will be reloaded separately.
         if (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data.base.ne(NO_REG.base) {
+            rt::dcheck!(
+                regs_to_save
+                    .has_register((*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data)
+            );
             LiftoffRegList::clear_register(
                 &raw mut regs_to_save,
                 (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data,
             );
         }
         if (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start.base.ne(NO_REG.base) {
+            rt::dcheck!(
+                regs_to_save.has_register((*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start)
+            );
             LiftoffRegList::clear_register(
                 &raw mut regs_to_save,
                 (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start,
             );
         }
-        let mut spilled_regs: *mut SpilledRegistersForInspection =
-            std::ptr::null_mut::<SpilledRegistersForInspection>();
-        let safepoint_info =
-            Zone::make::<OutOfLineSafepointInfo>((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
+        let mut spilled_regs: *mut SpilledRegistersForInspection = ptr::null_mut();
+        let safepoint_info = Zone::make((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
         CacheState::get_tagged_slots_for_ool_code(
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
             &raw mut (*safepoint_info).slots,
@@ -2232,15 +2185,15 @@ impl LiftoffCompiler {
         }
         budget_used = budget_used.wrapping_add(Self::TIER_UP_COST_FOR_CHECK);
         // We never want to blow the entire budget at once.
-        let max_budget_use = (V8_FLAGS.wasm_tiering_budget.to_i32() / 4).max(1);
+        let max_budget_use = (V8_FLAGS.wasm_tiering_budget.to_value() / 4).max(1);
         if budget_used > max_budget_use {
             budget_used = max_budget_use;
         }
         // We should always decrement the budget, and we don't expect integer
         // overflows in the budget calculation.
-        let spilled_regs: *mut SpilledRegistersForInspection = std::ptr::null_mut::<SpilledRegistersForInspection>();
-        let safepoint_info =
-            Zone::make::<OutOfLineSafepointInfo>((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
+        rt::dcheck!(1 <= budget_used);
+        let spilled_regs: *mut SpilledRegistersForInspection = ptr::null_mut();
+        let safepoint_info = Zone::make((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
         CacheState::get_tagged_slots_for_ool_code(
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
             &raw mut (*safepoint_info).slots,
@@ -2250,12 +2203,19 @@ impl LiftoffCompiler {
         let mut regs_to_save = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).used_registers;
         // The cached instance data and memory start will be reloaded separately.
         if (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data.base.ne(NO_REG.base) {
+            rt::dcheck!(
+                regs_to_save
+                    .has_register((*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data)
+            );
             LiftoffRegList::clear_register(
                 &raw mut regs_to_save,
                 (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data,
             );
         }
         if (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start.base.ne(NO_REG.base) {
+            rt::dcheck!(
+                regs_to_save.has_register((*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start)
+            );
             LiftoffRegList::clear_register(
                 &raw mut regs_to_save,
                 (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start,
@@ -2291,6 +2251,7 @@ impl LiftoffCompiler {
         num_params: u32,
     ) -> bool {
         let actual_locals = LiftoffAssembler::num_locals(&raw const (*this).asm).wrapping_sub(num_params) as i32;
+        rt::dcheck!(0 <= actual_locals);
         let num_cache_registers: i32 = 10;
         // If we have many locals, we put them on the stack initially. This avoids
         // having to spill them on merge points. Use of these initial values should
@@ -2325,10 +2286,10 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn dynamic_tiering(this: *mut Self) -> bool {
-        V8_FLAGS.wasm_dynamic_tiering.to_bool()
+        V8_FLAGS.wasm_dynamic_tiering.to_value()
             && matches!((*this).for_debugging, ForDebugging::NotForDebugging)
-            && (V8_FLAGS.wasm_tier_up_filter.to_i32() == -1
-                || V8_FLAGS.wasm_tier_up_filter.to_i32() == (*this).func_index)
+            && (V8_FLAGS.wasm_tier_up_filter.to_value() == -1
+                || V8_FLAGS.wasm_tier_up_filter.to_value() == (*this).func_index)
     }
 
     #[inline]
@@ -2350,11 +2311,12 @@ impl LiftoffCompiler {
             i += 1;
         }
         // Parameter 0 is the instance data.
-        let num_params = FunctionSig::parameter_count((*decoder).base.sig) as u32;
+        let num_params = FunctionSig::parameter_count_value_type((*decoder).base.sig) as u32;
         MacroAssembler::code_entry(&raw mut (*this).asm as *mut MacroAssembler);
-        if V8_FLAGS.wasm_inlining.to_bool() {
+        if V8_FLAGS.wasm_inlining.to_value() {
             let declared_func_index =
                 (*this).func_index.wrapping_sub((*(*(*this).env).module).num_imported_functions as i32);
+            rt::dcheck!(declared_func_index >= 0);
             LiftoffAssembler::call_frame_setup_stub(&raw mut (*this).asm, declared_func_index);
         } else {
             MacroAssembler::enter_frame(&raw mut (*this).asm as *mut MacroAssembler, StackFrame::WASM);
@@ -2372,6 +2334,8 @@ impl LiftoffCompiler {
         }
         // Input 0 is the call target, the trusted instance data is at 1.
         // Check that {WASM_IMPLICIT_ARG_REGISTER} matches our call descriptor.
+        // DCHECK_EQ(WASM_IMPLICIT_ARG_REGISTER,
+        //     Register::from_code(descriptor->get_input_location(kInstanceDataParameterIndex) .as_register()));
         CacheState::set_instance_cache_register(
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
             WASM_IMPLICIT_ARG_REGISTER,
@@ -2413,7 +2377,7 @@ impl LiftoffCompiler {
                     if type_.base.is_ref() {
                         LiftoffAssembler::spill_i32_liftoff_register(
                             &raw mut (*this).asm,
-                            (*SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+                            (*SmallVectorZoneAllocator::index_mut(
                                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                                 local_index as usize,
                             ))
@@ -2434,10 +2398,15 @@ impl LiftoffCompiler {
             while param_idx < LiftoffAssembler::num_locals(&raw const (*this).asm) {
                 let kind = LiftoffAssembler::local_kind(&raw mut (*this).asm, param_idx);
                 // Anything which is not i32, i64, f32, or f64 requires spilling.
+                rt::dcheck!(matches!(kind, ValueKind::I32 | ValueKind::I64 | ValueKind::F32 | ValueKind::F64));
                 LiftoffAssembler::push_constant(&raw mut (*this).asm, kind, 0);
                 param_idx += 1;
             }
         }
+        rt::dcheck!(
+            LiftoffAssembler::num_locals(&raw const (*this).asm)
+                == CacheState::stack_height(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm))
+        );
         if !(*this).debug_sidetable_builder.is_null() {
             DebugSideTableBuilder::set_num_locals(
                 (*this).debug_sidetable_builder,
@@ -2449,6 +2418,7 @@ impl LiftoffCompiler {
             if !(*this).max_steps.is_null() {
                 // Generate the single OOL code to jump to if {max_steps} have been
                 // executed.
+                // DCHECK_EQ(0, out_of_line_code_without_safepoints.size());
                 // This trap is never intercepted (e.g. by a debugger), so we do not
                 // need safepoint information (which would be difficult to compute if
                 // the OOL code is shared).
@@ -2457,8 +2427,8 @@ impl LiftoffCompiler {
                     &raw mut (*this).out_of_line_code_without_safepoints,
                     builtin::ThrowWasmTrapUnreachable,
                     WasmFullDecoderLiftoffCompiler::position(decoder),
-                    std::ptr::null_mut::<OutOfLineSafepointInfo>(),
-                    std::ptr::null_mut::<DebugSideTableBuilderEntryBuilder>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
                 // Subtract 16 steps for the function call itself (including the
                 // function prologue), plus 1 for each local (including parameters). Do
@@ -2467,16 +2437,17 @@ impl LiftoffCompiler {
                 Self::check_max_steps(
                     this,
                     decoder,
-                    VariantRegister::from_arg_0::<i32, i32>(
+                    VariantRegister::from_arg_0::<_, i32>(
                         16u32.wrapping_add(LiftoffAssembler::num_locals(&raw const (*this).asm)) as i32,
                     ),
                     LiftoffRegList::new(),
                 );
             }
+            // DCHECK(!max_steps);
         }
         // If debug code is enabled, assert that the first parameter is a
         // WasmTrustedInstanceData.
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             let mut pinned = LiftoffRegList::new();
             let scratch = LiftoffRegList::set_liftoff_register(
                 &raw mut pinned,
@@ -2495,7 +2466,7 @@ impl LiftoffCompiler {
                 NO_REG,
                 offset_of!(Map, instance_type) - HEAP_OBJECT_TAG as usize,
                 LoadType::new(LoadTypeValue::I32Load16U),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
                 false,
                 false,
@@ -2516,14 +2487,14 @@ impl LiftoffCompiler {
         // The function-prologue stack check is associated with position 0, which
         // is never a position of any instruction in the function.
         Self::stack_check(this, decoder, 0);
-        if V8_FLAGS.trace_wasm.to_bool() {
+        if V8_FLAGS.trace_wasm.to_value() {
             Self::trace_function_entry(this, decoder);
         }
         if Self::enable_compilation_hints_infrastructure(this) {
             let _mutex = rt::scoped(MutexGuard::new(
                 &raw mut (*((*decoder).base.module as *mut WasmModule)).compilation_hints_mutex,
             ));
-            UnorderedMapU32Vector::emplace_u32_vector(
+            UnorderedMapU32Vector::emplace_move::<*const i32, vector<u32, allocator<u32>>>(
                 &raw mut (*((*decoder).base.module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
                 &raw const (*this).func_index,
                 &mut rt::scoped(vector::<u32, allocator<u32>>::new()).0,
@@ -2542,12 +2513,11 @@ impl LiftoffCompiler {
         }
         if !(*ool).spilled_registers.is_null() {
             for entry in rt::each(
-                ZoneVector::<SpilledRegistersForInspectionEntry>::begin_mut(
-                    &raw mut (*(*ool).spilled_registers).entries,
-                ),
-                ZoneVector::<SpilledRegistersForInspectionEntry>::end_mut(&raw mut (*(*ool).spilled_registers).entries),
+                ZoneVector::begin_mut(&raw mut (*(*ool).spilled_registers).entries),
+                ZoneVector::end_mut(&raw mut (*(*ool).spilled_registers).entries),
             ) {
                 // We should not push and spill the same register.
+                rt::dcheck!(!(*ool).regs_to_save.has((*entry).reg));
                 LiftoffAssembler::spill_i32_liftoff_register(
                     &raw mut (*this).asm,
                     (*entry).offset,
@@ -2557,6 +2527,8 @@ impl LiftoffCompiler {
             }
         }
         if (*ool).builtin == builtin::WasmGrowableStackGuard {
+            // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+            // DCHECK_EQ(3, descriptor.get_register_parameter_count());
             let param_reg0 =
                 StaticCallInterfaceDescriptor::<WasmGrowableStackGuardDescriptor>::get_register_parameter(0);
             let param_reg1 =
@@ -2585,6 +2557,8 @@ impl LiftoffCompiler {
                 ),
             );
         } else if (*ool).builtin == builtin::WasmStackGuard {
+            // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+            // DCHECK_EQ(1, descriptor.get_register_parameter_count());
             let param_reg = StaticCallInterfaceDescriptor::<WasmStackGuardDescriptor>::get_register_parameter(0);
             LiftoffAssembler::load_constant(
                 &raw mut (*this).asm,
@@ -2601,10 +2575,7 @@ impl LiftoffCompiler {
             let mut message = Self::get_message_template_for_builtin(builtin);
             if message.to_bool() {
                 builtin = builtin::WasmTrapHandlerThrowTrap;
-                LiftoffAssembler::prepare_debug_trap(
-                    &raw mut (*this).asm,
-                    *optional::<MessageTemplate>::deref_mut(&raw mut message),
-                );
+                LiftoffAssembler::prepare_debug_trap(&raw mut (*this).asm, *optional::deref_mut(&raw mut message));
             }
         }
         SourcePositionTableBuilder::add_position(
@@ -2640,10 +2611,10 @@ impl LiftoffCompiler {
                 let range = LiftoffRegList::get_gp_list(&raw mut (*(*ool).safepoint_info).spills);
                 let mut begin = range.begin();
                 let end = range.end();
-                while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-                    let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+                while RegListBaseIterator::ne(&raw mut begin, end) {
+                    let reg = RegListBaseIterator::deref(&raw mut begin);
                     SafepointTableBuilderSafepoint::define_tagged_register(safepoint, reg.base.code() as i32);
-                    RegListBaseIterator::<Register>::inc(&raw mut begin);
+                    RegListBaseIterator::inc(&raw mut begin);
                 }
             }
             let total_frame_size = LiftoffAssembler::get_total_frame_size(&raw const (*this).asm);
@@ -2662,12 +2633,14 @@ impl LiftoffCompiler {
                 index,
             );
         }
+        rt::dcheck!((*this).debug_sidetable_builder.is_null() == (*ool).debug_sidetable_entry_builder.is_null());
         if !(*ool).debug_sidetable_entry_builder.is_null() {
             DebugSideTableBuilderEntryBuilder::set_pc_offset(
                 (*ool).debug_sidetable_entry_builder,
                 pc_offset_after_call,
             );
         }
+        rt::dcheck!((*ool).continuation.is_bound() == (is_stack_check || is_tierup));
         if is_stack_check {
             Self::maybe_osr(this);
         }
@@ -2676,13 +2649,10 @@ impl LiftoffCompiler {
         }
         if is_stack_check || is_tierup {
             if !(*ool).spilled_registers.is_null() {
+                rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
                 for entry in rt::each(
-                    ZoneVector::<SpilledRegistersForInspectionEntry>::begin_mut(
-                        &raw mut (*(*ool).spilled_registers).entries,
-                    ),
-                    ZoneVector::<SpilledRegistersForInspectionEntry>::end_mut(
-                        &raw mut (*(*ool).spilled_registers).entries,
-                    ),
+                    ZoneVector::begin_mut(&raw mut (*(*ool).spilled_registers).entries),
+                    ZoneVector::end_mut(&raw mut (*(*ool).spilled_registers).entries),
                 ) {
                     LiftoffAssembler::fill(&raw mut (*this).asm, (*entry).reg, (*entry).offset, (*entry).kind);
                 }
@@ -2704,6 +2674,7 @@ impl LiftoffCompiler {
         if Self::did_assembler_bailout(this, decoder) {
             return;
         }
+        // DCHECK_EQ(decoder->control_depth(), 0);
         let has_returns = !(*this).return_label.is_unused();
         if (*this).falls_through_to_implicit_return && has_returns {
             let num_returns = FunctionSig::return_count((*decoder).base.sig) as u32;
@@ -2726,32 +2697,31 @@ impl LiftoffCompiler {
         }
         LiftoffAssembler::align_frame_size(&raw mut (*this).asm);
         for ool in rt::values(
-            ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::begin_mut(&raw mut (*this).out_of_line_code),
-            ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::end_mut(&raw mut (*this).out_of_line_code),
+            ZoneVector::begin_mut(&raw mut (*this).out_of_line_code),
+            ZoneVector::end_mut(&raw mut (*this).out_of_line_code),
         ) {
             // For correctness and security, it's not a big deal if we put an OOL
             // entry into the wrong list, but memory efficiency would suffer.
+            rt::dcheck!(!(*ool).safepoint_info.is_null());
             Self::generate_out_of_line_code(this, ool);
         }
         // Group all OOL blocks without safepoint information at the end, so that
         // their empty safepoint table entries can be deduplicated.
         for ool in rt::values(
-            ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::begin_mut(
-                &raw mut (*this).out_of_line_code_without_safepoints,
-            ),
-            ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::end_mut(
-                &raw mut (*this).out_of_line_code_without_safepoints,
-            ),
+            ZoneVector::begin_mut(&raw mut (*this).out_of_line_code_without_safepoints),
+            ZoneVector::end_mut(&raw mut (*this).out_of_line_code_without_safepoints),
         ) {
             // For correctness and security, it's not a big deal if we put an OOL
             // entry into the wrong list, but memory efficiency would suffer.
+            rt::dcheck!((*ool).safepoint_info.is_null());
             Self::generate_out_of_line_code(this, ool);
         }
+        // DCHECK_EQ(frame_size, __ get_total_frame_size());
         LiftoffAssembler::patch_prepare_stack_frame(
             &raw mut (*this).asm,
             (*this).pc_offset_stack_frame_construction as i32,
             &raw mut (*this).safepoint_table_builder,
-            V8_FLAGS.wasm_inlining.to_bool(),
+            V8_FLAGS.wasm_inlining.to_value(),
             CallDescriptor::parameter_slot_count((*this).descriptor),
             CallDescriptor::return_slot_count((*this).descriptor),
         );
@@ -2761,12 +2731,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_total_frame_slot_count_for_gc(&raw const (*this).asm),
         );
         // Emit the handler table.
-        if !ZoneVector::<LiftoffCompilerHandlerInfo>::empty(&raw const (*this).handlers) {
+        if !ZoneVector::empty(&raw const (*this).handlers) {
             (*this).handler_table_offset =
                 HandlerTable::emit_return_table_start(&raw mut (*this).asm as *mut Assembler);
             for handler in rt::each(
-                ZoneVector::<LiftoffCompilerHandlerInfo>::begin_mut(&raw mut (*this).handlers),
-                ZoneVector::<LiftoffCompilerHandlerInfo>::end_mut(&raw mut (*this).handlers),
+                ZoneVector::begin_mut(&raw mut (*this).handlers),
+                ZoneVector::end_mut(&raw mut (*this).handlers),
             ) {
                 HandlerTable::emit_return_entry(
                     &raw mut (*this).asm as *mut Assembler,
@@ -2777,9 +2747,9 @@ impl LiftoffCompiler {
         }
         // The previous calls may have also generated a bailout.
         Self::did_assembler_bailout(this, decoder);
-        if V8_FLAGS.wasm_inlining.to_bool()
-            && !vector::<u32, allocator<u32>>::empty(&raw const (*this).encountered_call_instructions)
-        {
+        rt::dcheck!((*this).num_exceptions == 0);
+        rt::dcheck!((*this).next_dead_breakpoint_ptr.is_null());
+        if V8_FLAGS.wasm_inlining.to_value() && !vector::empty(&raw const (*this).encountered_call_instructions) {
             // Update the call targets stored in the WasmModule.
             let type_feedback = &raw mut (*((*(*this).env).module as *mut WasmModule)).type_feedback;
             let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*type_feedback).mutex));
@@ -2790,15 +2760,13 @@ impl LiftoffCompiler {
             (*function_feedback)
                 .set_liftoff_frame_size(LiftoffAssembler::get_total_frame_size(&raw const (*this).asm) as u32);
             let call_targets = &raw mut (*function_feedback).call_targets;
-            if <UniqueArray<u32>>::empty(call_targets) {
+            if UniqueArray::empty(call_targets) {
                 {
                     rt::temp!(t, UniqueArray<u32>);
-                    unique_copy_of::<u32, *const vector<u32, allocator<u32>>, vector<u32, allocator<u32>>>(
-                        t.p(),
-                        &raw const (*this).encountered_call_instructions,
-                    );
-                    <UniqueArray<u32>>::assign(call_targets, t.live());
+                    unique_copy_of_u32(t.p(), &raw const (*this).encountered_call_instructions);
+                    UniqueArray::assign(call_targets, t.live());
                 }
+                // DCHECK_EQ(call_targets, base::vector_of(encountered_call_instructions));
             }
         }
         if (*this).frame_description.to_bool() {
@@ -2859,13 +2827,7 @@ impl LiftoffCompiler {
             return;
         }
         LiftoffRegList::set_liftoff_register(&raw mut pinned, steps_reg);
-        let steps_done =
-            VariantRegister::from_arg::<pair<Register, ValueKind>, pair<Register, ValueKind>>(make_pair::<
-                Register,
-                ValueKind,
-            >(
-                steps_reg.gp(), kind
-            ));
+        let steps_done = VariantRegister::from_arg::<pair<Register, ValueKind>, _>(make_pair(steps_reg.gp(), kind));
         Self::check_max_steps(this, decoder, steps_done, pinned);
     }
 
@@ -2884,7 +2846,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::peek_to_register(&raw mut (*this).asm, stack_idx, pinned),
         );
-        let kind = (*SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let kind = (*SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset((-1 - stack_idx) as isize))
@@ -2901,9 +2863,9 @@ impl LiftoffCompiler {
         steps_done: VariantRegister,
         pinned: LiftoffRegList,
     ) {
-        let ool = *ZoneVector::<*mut LiftoffCompilerOutOfLineCode>::front_mut(
-            &raw mut (*this).out_of_line_code_without_safepoints,
-        );
+        rt::dcheck!(!(*this).max_steps.is_null());
+        let ool = *ZoneVector::front_mut(&raw mut (*this).out_of_line_code_without_safepoints);
+        rt::dcheck!(builtin::ThrowWasmTrapUnreachable == (*ool).builtin);
         LiftoffAssembler::decrement_max_steps(
             &raw mut (*this).asm,
             (*this).max_steps,
@@ -2919,10 +2881,11 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         opcode: WasmOpcode,
     ) {
+        rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
         // If OSR is triggered during a builtin call, it must be consumed by
         // {maybe_osr} before the next instruction.
         LiftoffAssembler::assert_osr_empty(&raw mut (*this).asm);
-        if V8_FLAGS.wasm_code_coverage.to_bool() && opcode != EXPR_LOOP {
+        if V8_FLAGS.wasm_code_coverage.to_value() && opcode != EXPR_LOOP {
             // Coverage instrumention for 'loop' instructions is emitted in Loop().
             Self::emit_coverage_instrumentation_if_reachable(this, decoder, opcode);
         }
@@ -2933,7 +2896,7 @@ impl LiftoffCompiler {
         {
             rt::temp!(t, UniqueArray<ValueType>);
             Self::get_stack_value_types_for_debugging(t.p(), this, decoder);
-            <UniqueArray<ValueType>>::assign(&raw mut (*this).stack_value_types_for_debugging, t.live());
+            UniqueArray::assign(&raw mut (*this).stack_value_types_for_debugging, t.live());
         }
         if !(*this).max_steps.is_null() {
             let full_opcode: WasmOpcode = if WasmOpcodes::is_prefix_opcode(opcode) {
@@ -2948,7 +2911,7 @@ impl LiftoffCompiler {
             Self::check_max_steps(
                 this,
                 decoder,
-                VariantRegister::from_arg_0::<i32, i32>(get_opcode_cost(full_opcode)),
+                VariantRegister::from_arg_0::<_, i32>(get_opcode_cost(full_opcode)),
                 LiftoffRegList::new(),
             );
         }
@@ -2959,6 +2922,7 @@ impl LiftoffCompiler {
         if !(*this).next_breakpoint_ptr.is_null() {
             if *(*this).next_breakpoint_ptr == 0 {
                 // A single breakpoint at offset 0 indicates stepping.
+                rt::dcheck!((*this).next_breakpoint_ptr.add(1) == (*this).next_breakpoint_end);
                 has_breakpoint = true;
             } else {
                 while (*this).next_breakpoint_ptr != (*this).next_breakpoint_end
@@ -2968,8 +2932,8 @@ impl LiftoffCompiler {
                     (*this).next_breakpoint_ptr = (*this).next_breakpoint_ptr.add(1);
                 }
                 if (*this).next_breakpoint_ptr == (*this).next_breakpoint_end {
-                    (*this).next_breakpoint_end = std::ptr::null::<i32>();
-                    (*this).next_breakpoint_ptr = std::ptr::null::<i32>();
+                    (*this).next_breakpoint_end = ptr::null();
+                    (*this).next_breakpoint_ptr = ptr::null();
                 } else if *(*this).next_breakpoint_ptr == WasmFullDecoderLiftoffCompiler::position(decoder) {
                     has_breakpoint = true;
                 }
@@ -3001,7 +2965,7 @@ impl LiftoffCompiler {
                 NO_REG,
                 0,
                 LoadType::new(LoadTypeValue::I32Load8U),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
                 false,
                 false,
@@ -3045,12 +3009,14 @@ impl LiftoffCompiler {
         }
         let mut has_dead_breakpoint = false;
         if !(*this).next_dead_breakpoint_ptr.is_null() {
+            // DCHECK_LE(decoder->position(), *next_dead_breakpoint_ptr);
             if *(*this).next_dead_breakpoint_ptr == WasmFullDecoderLiftoffCompiler::position(decoder) {
+                rt::dcheck!(!has_breakpoint);
                 has_dead_breakpoint = true;
                 (*this).next_dead_breakpoint_ptr = (*this).next_dead_breakpoint_ptr.add(1);
                 if (*this).next_dead_breakpoint_ptr == (*this).next_dead_breakpoint_end {
-                    (*this).next_dead_breakpoint_end = std::ptr::null::<i32>();
-                    (*this).next_dead_breakpoint_ptr = std::ptr::null::<i32>();
+                    (*this).next_dead_breakpoint_end = ptr::null();
+                    (*this).next_dead_breakpoint_ptr = ptr::null();
                 }
             }
         }
@@ -3074,7 +3040,7 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         opcode: WasmOpcode,
     ) {
-        WasmCoverageInstrumentation::<WasmFullDecoderLiftoffCompiler>::emit_coverage_instrumentation_if_reachable(
+        WasmCoverageInstrumentation::emit_coverage_instrumentation_if_reachable(
             (*this).coverage_instrumentation.arrow(),
             decoder,
             opcode,
@@ -3088,12 +3054,13 @@ impl LiftoffCompiler {
     pub unsafe fn next_instruction(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, opcode: WasmOpcode) {
         Self::trace_cache_state(this, decoder);
         if !Self::has_outstanding_op(this)
-            && ControlBase::<ValueBaseNoValidationTag>::reachable(
-                WasmFullDecoderLiftoffCompiler::control_at(decoder, 0) as *const ControlBase<ValueBaseNoValidationTag>,
+            && ControlBase::reachable(
+                WasmFullDecoderLiftoffCompiler::control_at(decoder, 0) as *const ControlBase<ValueBaseNoValidationTag>
             )
         {
             // Decoder stack and liftoff stack have to be in sync if current code
             // path is reachable.
+            // DCHECK_EQ(decoder->stack_size() + __ num_locals() + num_exceptions, __ cache_state()->stack_state.size());
         }
         // Add a single check, so that the fast path can be inlined while
         // {emit_debugging_info} stays outlined.
@@ -3104,6 +3071,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn emit_breakpoint(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler) {
+        rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
         SourcePositionTableBuilder::add_position(
             &raw mut (*this).source_position_table_builder,
             AssemblerBase::pc_offset(&raw const (*this).asm.base.base) as usize,
@@ -3166,7 +3134,7 @@ impl LiftoffCompiler {
         // Save the current cache state for the merge when jumping to this loop.
         CacheState::split(&raw mut (*loop_).label_state, LiftoffAssembler::cache_state_mut(&raw mut (*this).asm));
         Self::push_control(this, loop_);
-        if V8_FLAGS.wasm_code_coverage.to_bool() {
+        if V8_FLAGS.wasm_code_coverage.to_value() {
             Self::emit_coverage_instrumentation_if_reachable(this, decoder, EXPR_LOOP);
         }
         if !Self::dynamic_tiering(this) {
@@ -3194,23 +3162,19 @@ impl LiftoffCompiler {
         exception: *const LiftoffVarState,
         root_index: RootIndex,
     ) -> LiftoffRegister {
+        rt::dcheck!(matches!(root_index, RootIndex::KwasmExceptionTagSymbol | RootIndex::KwasmExceptionValuesSymbol));
         let mut pinned = LiftoffRegList::new();
         let tag_symbol_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_exception_symbol(this, tag_symbol_reg.gp(), pinned, root_index);
-        let tag_symbol = LiftoffVarState::with_r(ValueKind::Ref, tag_symbol_reg, 0);
+        let tag_symbol = LiftoffVarState::with_value(ValueKind::Ref, tag_symbol_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::Ref,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmGetOwnProperty,
@@ -3230,6 +3194,7 @@ impl LiftoffCompiler {
         block: *mut LiftoffCompilerControl,
         values: Vector<ValueBaseNoValidationTag>,
     ) {
+        // DCHECK(block->is_try_catch());
         LiftoffAssembler::emit_jump(&raw mut (*this).asm, MovableLabel::get(&raw mut (*block).label));
         // This is the last use of this label. Reuse the field for the label of the
         // next catch block, and jump there if the tag does not match.
@@ -3240,9 +3205,10 @@ impl LiftoffCompiler {
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
             &raw const (*(*block).try_info).catch_state,
         );
+        // DCHECK_EQ(__ cache_state()->stack_state.back().kind(), Ref);
         let caught_tag = Self::get_exception_property(
             this,
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+            SmallVectorZoneAllocator::back_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             ),
             RootIndex::KwasmExceptionTagSymbol,
@@ -3277,10 +3243,10 @@ impl LiftoffCompiler {
                 (*imm).base.index as i32,
             )
             .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
-        if FunctionSig::parameter_count((*(*imm).tag).sig) == 1
+        if FunctionSig::parameter_count_value_type((*(*imm).tag).sig) == 1
             && WASM_EXTERN_REF.base.eq(FunctionSig::get_param((*(*imm).tag).sig, 0))
         {
             // Check for the special case where the tag is WebAssembly.JSTag and the
@@ -3323,7 +3289,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 NO_REG,
                 Context::slot_offset(ContextField::WASM_JS_TAG_INDEX as i32),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
             LiftoffAssembler::load_tagged_pointer(
@@ -3332,7 +3298,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 NO_REG,
                 (offset_of!(WasmTagObject, tag) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
             {
@@ -3368,7 +3334,7 @@ impl LiftoffCompiler {
                 Self::get_exception_values(
                     this,
                     decoder,
-                    SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                    SmallVectorZoneAllocator::back_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     ),
                     (*imm).tag,
@@ -3431,7 +3397,7 @@ impl LiftoffCompiler {
             Self::get_exception_values(
                 this,
                 decoder,
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                SmallVectorZoneAllocator::back_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 ),
                 (*imm).tag,
@@ -3451,7 +3417,7 @@ impl LiftoffCompiler {
     ) {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 1, 1>);
-            FixedSizeSignature0::<ValueKind>::params(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::params_with_param_type(&raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmRethrow,
@@ -3469,7 +3435,9 @@ impl LiftoffCompiler {
         depth: u32,
         block: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK_EQ(block, decoder->control_at(0));
         let target = WasmFullDecoderLiftoffCompiler::control_at(decoder, depth);
+        // DCHECK(block->is_incomplete_try());
         Assembler::bind(&raw mut (*this).asm.base, &raw mut (*(*block).try_info).catch_label);
         if (*(*block).try_info).catch_reached {
             CacheState::steal(
@@ -3481,12 +3449,13 @@ impl LiftoffCompiler {
                 Self::rethrow(
                     this,
                     decoder,
-                    SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                    SmallVectorZoneAllocator::back_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     ),
                 );
                 Self::maybe_osr(this);
             } else {
+                // DCHECK(target->is_incomplete_try());
                 if (*(*target).try_info).catch_reached {
                     LiftoffAssembler::merge_stack_with(
                         &raw mut (*this).asm,
@@ -3522,7 +3491,7 @@ impl LiftoffCompiler {
         try_block: *mut LiftoffCompilerControl,
     ) {
         let index = CacheState::stack_height(&raw const (*(*try_block).try_info).catch_state).wrapping_sub(1) as i32;
-        let exception = SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+        let exception = SmallVectorZoneAllocator::index_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             index as usize,
         );
@@ -3538,6 +3507,8 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         block: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK(block->is_try_catchall() || block->is_try_catch());
+        // DCHECK_EQ(decoder->control_at(0), block);
         Assembler::bind(&raw mut (*this).asm.base, &raw mut (*(*block).try_info).catch_label);
         CacheState::split(
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
@@ -3567,6 +3538,7 @@ impl LiftoffCompiler {
         catch_case: *const CatchCase,
         values: Vector<ValueBaseNoValidationTag>,
     ) {
+        // DCHECK(block->is_try_table());
         // This is the last use of this label. Reuse the field for the label of the
         // next catch block, and jump there if the tag does not match.
         Assembler::bind(&raw mut (*this).asm.base, &raw mut (*(*block).try_info).catch_label);
@@ -3585,9 +3557,10 @@ impl LiftoffCompiler {
             Self::br_or_ret(this, decoder, (*catch_case).br_imm.depth);
             return;
         }
+        // DCHECK_EQ(__ cache_state()->stack_state.back().kind(), Ref);
         let caught_tag = Self::get_exception_property(
             this,
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+            SmallVectorZoneAllocator::back_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             ),
             RootIndex::KwasmExceptionTagSymbol,
@@ -3622,13 +3595,13 @@ impl LiftoffCompiler {
                 (*catch_case).maybe_tag.tag_imm.base.index as i32,
             )
             .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
-        let exn = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let exn = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
-        if FunctionSig::parameter_count((*(*catch_case).maybe_tag.tag_imm.tag).sig) == 1
+        if FunctionSig::parameter_count_value_type((*(*catch_case).maybe_tag.tag_imm.tag).sig) == 1
             && WASM_EXTERN_REF.base.eq(FunctionSig::get_param((*(*catch_case).maybe_tag.tag_imm.tag).sig, 0))
         {
             // Check for the special case where the tag is WebAssembly.JSTag and the
@@ -3671,7 +3644,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 NO_REG,
                 Context::slot_offset(ContextField::WASM_JS_TAG_INDEX as i32),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
             LiftoffAssembler::load_tagged_pointer(
@@ -3680,7 +3653,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 NO_REG,
                 (offset_of!(WasmTagObject, tag) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
             {
@@ -3716,7 +3689,7 @@ impl LiftoffCompiler {
                 Self::get_exception_values(
                     this,
                     decoder,
-                    SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                    SmallVectorZoneAllocator::back_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     ),
                     (*catch_case).maybe_tag.tag_imm.tag,
@@ -3780,7 +3753,7 @@ impl LiftoffCompiler {
             Self::get_exception_values(
                 this,
                 decoder,
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                SmallVectorZoneAllocator::back_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 ),
                 (*catch_case).maybe_tag.tag_imm.tag,
@@ -3788,6 +3761,7 @@ impl LiftoffCompiler {
         }
         if (*catch_case).kind == CATCH_REF {
             // Append the exception on the operand stack.
+            rt::dcheck!(exn.is_stack());
             let rc = reg_class_for(ValueKind::RefNull);
             let reg = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, rc, pinned);
             LiftoffAssembler::fill(&raw mut (*this).asm, reg, exn.offset(), ValueKind::RefNull);
@@ -3803,7 +3777,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
                 &raw mut (*(*block).try_info).catch_state,
             );
-            Self::throw_ref(this, decoder, std::ptr::null_mut::<ValueBaseNoValidationTag>());
+            Self::throw_ref(this, decoder, ptr::null_mut());
         }
     }
 
@@ -3817,7 +3791,7 @@ impl LiftoffCompiler {
         let exn = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 1, 1>);
-            FixedSizeSignature0::<ValueKind>::params(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::params_with_param_type(&raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmThrowRef,
@@ -3843,7 +3817,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -3869,7 +3843,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -3893,7 +3867,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -3931,7 +3905,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -3955,7 +3929,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -3979,7 +3953,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -4009,7 +3983,7 @@ impl LiftoffCompiler {
     ) {
         // Use UNIMPLEMENTED under --liftoff-only to avoid spurious fuzzer reports.
         // Otherwise, bail out to Turboshaft.
-        if V8_FLAGS.liftoff_only.to_bool() {
+        if V8_FLAGS.liftoff_only.to_value() {
             unimplemented!();
         } else {
             Self::unsupported(
@@ -4030,6 +4004,7 @@ impl LiftoffCompiler {
         false_dst: *mut Label,
         will_freeze: *mut optional<FreezeCacheState>,
     ) {
+        // DCHECK(!will_freeze.has_value());
         let mut cond: Condition = if Self::test_and_reset_outstanding_op(this, EXPR_I32_EQZ) {
             Condition::NOT_ZERO_
         } else {
@@ -4046,20 +4021,20 @@ impl LiftoffCompiler {
                 ValueKind::I32,
                 value,
                 NO_REG,
-                *optional::<FreezeCacheState>::deref_mut(will_freeze),
+                *optional::deref_mut(will_freeze),
             );
             return;
         }
         // Binary comparison of i32 values.
         cond = negate(get_compare_condition((*this).outstanding_op));
         (*this).outstanding_op = Self::NO_OUTSTANDING_OP;
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         if rhs_slot.is_const() {
             // Compare to a constant.
             let rhs_imm = rhs_slot.i32_const();
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -4071,18 +4046,18 @@ impl LiftoffCompiler {
                 false_dst,
                 lhs,
                 rhs_imm,
-                *optional::<FreezeCacheState>::deref_mut(will_freeze),
+                *optional::deref_mut(will_freeze),
             );
             return;
         }
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new()).gp();
-        let lhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let lhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         if lhs_slot.is_const() {
             // Compare a constant to an arbitrary value.
             let lhs_imm = lhs_slot.i32_const();
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -4094,13 +4069,12 @@ impl LiftoffCompiler {
                 false_dst,
                 rhs,
                 lhs_imm,
-                *optional::<FreezeCacheState>::deref_mut(will_freeze),
+                *optional::deref_mut(will_freeze),
             );
             return;
         }
         // Compare two arbitrary values.
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<Register>(rhs)).gp();
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs)).gp();
         optional::<FreezeCacheState>::emplace_liftoff_assembler(will_freeze, &raw mut (*this).asm);
         LiftoffAssembler::emit_cond_jump(
             &raw mut (*this).asm,
@@ -4109,7 +4083,7 @@ impl LiftoffCompiler {
             ValueKind::I32,
             lhs,
             rhs,
-            *optional::<FreezeCacheState>::deref_mut(will_freeze),
+            *optional::deref_mut(will_freeze),
         );
     }
 
@@ -4120,6 +4094,8 @@ impl LiftoffCompiler {
         cond: *const ValueBaseNoValidationTag,
         if_block: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK_EQ(if_block, decoder->control_at(0));
+        // DCHECK(if_block->is_if());
         // Allocate the else state.
         (*if_block).else_state = Zone::make_zone::<ElseState>((*this).zone, (*this).zone);
         // Test the condition on the value stack, jump to else if zero.
@@ -4130,7 +4106,7 @@ impl LiftoffCompiler {
             MovableLabel::get(&raw mut (*(*if_block).else_state).label),
             &raw mut frozen,
         );
-        OptionalDestructBaseTrue::<FreezeCacheState>::reset(&raw mut frozen.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut frozen.base.base.base.base.base.base);
         // Store the state (after popping the value) for executing the else branch.
         CacheState::split(
             &raw mut (*(*if_block).else_state).state,
@@ -4145,12 +4121,12 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         c: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK_IMPLIES(c->is_try_catchall(), !c->end_merge.reached);
         if (*c).base.end_merge.reached {
             LiftoffAssembler::merge_stack_with(
                 &raw mut (*this).asm,
                 &raw mut (*c).label_state,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(c as *mut ControlBase<ValueBaseNoValidationTag>))
-                    .arity,
+                (*ControlBase::br_merge(c as *mut ControlBase<ValueBaseNoValidationTag>)).arity,
                 JumpDirection::ForwardJump,
             );
         } else {
@@ -4178,9 +4154,10 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         c: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK(c->is_onearmed_if());
         if (*c).base.end_merge.reached {
             // Someone already merged to the end of the if. Merge both arms into that.
-            if ControlBase::<ValueBaseNoValidationTag>::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
+            if ControlBase::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
                 // Merge the if state into the end state.
                 LiftoffAssembler::merge_full_stack_with(&raw mut (*this).asm, &raw mut (*c).label_state);
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm, MovableLabel::get(&raw mut (*c).label));
@@ -4194,11 +4171,11 @@ impl LiftoffCompiler {
             );
             LiftoffAssembler::merge_full_stack_with(&raw mut (*this).asm, &raw mut (*c).label_state);
             CacheState::steal(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm), &raw mut (*c).label_state);
-        } else if ControlBase::<ValueBaseNoValidationTag>::reachable(c as *const ControlBase<ValueBaseNoValidationTag>)
-        {
+        } else if ControlBase::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
             // No merge yet at the end of the if, but we need to create a merge for
             // the both arms of this if. Thus init the merge point from the current
             // state, then merge the else state into that.
+            rt::dcheck!((*c).base.start_merge.arity == (*c).base.end_merge.arity);
             {
                 rt::local!(
                     CacheState,
@@ -4238,11 +4215,10 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         c: *mut LiftoffCompilerControl,
     ) {
+        // DCHECK(c->is_try_catch() || c->is_try_catchall() || c->is_try_table());
         if !(*c).base.end_merge.reached {
             if (*(*c).try_info).catch_reached
-                && !ControlBase::<ValueBaseNoValidationTag>::is_try_table(
-                    c as *mut ControlBase<ValueBaseNoValidationTag>,
-                )
+                && !ControlBase::is_try_table(c as *mut ControlBase<ValueBaseNoValidationTag>)
             {
                 // Drop the implicit exception ref.
                 LiftoffAssembler::drop_exception_value_at_offset(
@@ -4254,21 +4230,17 @@ impl LiftoffCompiler {
             }
             // Else we did not enter the catch state, continue with the current state.
         } else {
-            if ControlBase::<ValueBaseNoValidationTag>::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
+            if ControlBase::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
                 LiftoffAssembler::merge_stack_with(
                     &raw mut (*this).asm,
                     &raw mut (*c).label_state,
-                    (*ControlBase::<ValueBaseNoValidationTag>::br_merge(
-                        c as *mut ControlBase<ValueBaseNoValidationTag>,
-                    ))
-                    .arity,
+                    (*ControlBase::br_merge(c as *mut ControlBase<ValueBaseNoValidationTag>)).arity,
                     JumpDirection::ForwardJump,
                 );
             }
             CacheState::steal(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm), &raw mut (*c).label_state);
         }
-        if (*(*c).try_info).catch_reached
-            && !ControlBase::<ValueBaseNoValidationTag>::is_try_table(c as *mut ControlBase<ValueBaseNoValidationTag>)
+        if (*(*c).try_info).catch_reached && !ControlBase::is_try_table(c as *mut ControlBase<ValueBaseNoValidationTag>)
         {
             (*this).num_exceptions = (*this).num_exceptions.wrapping_sub(1);
         }
@@ -4280,25 +4252,22 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         c: *mut LiftoffCompilerControl,
     ) {
-        if ControlBase::<ValueBaseNoValidationTag>::is_loop(c as *const ControlBase<ValueBaseNoValidationTag>) {
+        if ControlBase::is_loop(c as *const ControlBase<ValueBaseNoValidationTag>) {
             // A loop just falls through.
             return;
         }
-        if ControlBase::<ValueBaseNoValidationTag>::is_onearmed_if(c as *const ControlBase<ValueBaseNoValidationTag>) {
+        if ControlBase::is_onearmed_if(c as *const ControlBase<ValueBaseNoValidationTag>) {
             // Special handling for one-armed ifs.
             Self::finish_one_armed_if(this, decoder, c);
-        } else if ControlBase::<ValueBaseNoValidationTag>::is_try_catch(
-            c as *const ControlBase<ValueBaseNoValidationTag>,
-        ) || ControlBase::<ValueBaseNoValidationTag>::is_try_catchall(
-            c as *const ControlBase<ValueBaseNoValidationTag>,
-        ) || ControlBase::<ValueBaseNoValidationTag>::is_try_table(
-            c as *mut ControlBase<ValueBaseNoValidationTag>,
-        ) {
+        } else if ControlBase::is_try_catch(c as *const ControlBase<ValueBaseNoValidationTag>)
+            || ControlBase::is_try_catchall(c as *const ControlBase<ValueBaseNoValidationTag>)
+            || ControlBase::is_try_table(c as *mut ControlBase<ValueBaseNoValidationTag>)
+        {
             Self::finish_try(this, decoder, c);
         } else if (*c).base.end_merge.reached {
             // There is a merge already. Merge our state into that, then continue with
             // that state.
-            if ControlBase::<ValueBaseNoValidationTag>::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
+            if ControlBase::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
                 LiftoffAssembler::merge_full_stack_with(&raw mut (*this).asm, &raw mut (*c).label_state);
             }
             CacheState::steal(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm), &raw mut (*c).label_state);
@@ -4389,7 +4358,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn emit_un_op_void_closure<const N: u8, const RESULT_KIND: u8>(
+    pub unsafe fn emit_un_op_void_closure<const RESULT_KIND: u8, const N: u8>(
         this: *mut Self,
         fn_: impl Fn(LiftoffRegister, LiftoffRegister) + Copy,
     ) {
@@ -4425,12 +4394,12 @@ impl LiftoffCompiler {
         } else {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, result_rc, LiftoffRegList::new())
         };
-        Self::call_emit_fn_member_member_3(this, fn_, dst, src);
+        Self::call_emit_fn_member_with_2_args_3(this, fn_, dst, src);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::from_raw(SRC_KIND), dst);
     }
 
     #[inline]
-    pub unsafe fn emit_un_op<const N: u8, const M: u8, const RESULT_KIND: u8>(this: *mut Self, fn_: rt::MemberFn) {
+    pub unsafe fn emit_un_op<const RESULT_KIND: u8, const N: u8, const M: u8>(this: *mut Self, fn_: rt::MemberFn) {
         let src_rc = RegClass::from_raw(N);
         let result_rc = RegClass::from_raw(M);
         let src = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
@@ -4444,7 +4413,7 @@ impl LiftoffCompiler {
         } else {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, result_rc, LiftoffRegList::new())
         };
-        Self::call_emit_fn_member_member_4(this, fn_, dst, src);
+        Self::call_emit_fn_member_with_2_args_4(this, fn_, dst, src);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::from_raw(RESULT_KIND), dst);
     }
 
@@ -4468,15 +4437,15 @@ impl LiftoffCompiler {
                 &raw const dst,
                 ValueKind::Void,
                 ValueKind::from_raw(KIND),
-                initializer_list::of(&[LiftoffVarState::with_r(ValueKind::from_raw(KIND), src, 0)]),
+                initializer_list::of(&[LiftoffVarState::with_value(ValueKind::from_raw(KIND), src, 0)]),
                 ext_ref,
             );
         };
-        Self::emit_un_op_void_closure::<{ RegClass::FpReg as u8 }, KIND>(this, emit_with_c_fallback);
+        Self::emit_un_op_void_closure::<KIND, { RegClass::FpReg as u8 }>(this, emit_with_c_fallback);
     }
 
     #[inline]
-    pub unsafe fn emit_type_conversion<const N: u8, const M: u8, const K: bool, const DST_KIND: u8>(
+    pub unsafe fn emit_type_conversion<const DST_KIND: u8, const N: u8, const M: u8, const K: bool>(
         this: *mut Self,
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         opcode: WasmOpcode,
@@ -4498,7 +4467,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(K as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -4509,23 +4478,22 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(K as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
             unreachable!();
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::from_raw(DST_KIND), dst);
     }
 
     #[inline]
     pub unsafe fn emit_bin_op_member<const SRC_KIND: u8>(this: *mut Self, fn_: rt::MemberFn) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -4540,15 +4508,14 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
         };
-        Self::call_emit_fn_member_liftoff_register_liftoff_register_2(this, fn_, dst, lhs, rhs);
+        Self::call_emit_fn_member_with_3_args_2(this, fn_, dst, lhs, rhs);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::from_raw(SRC_KIND), dst);
     }
 
     #[inline]
     pub unsafe fn emit_bin_op_member_emit_fn_with_first_arg(this: *mut Self, fn_: EmitFnWithFirstArg) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -4573,8 +4540,7 @@ impl LiftoffCompiler {
         fn_: impl Fn(LiftoffRegister, LiftoffRegister, LiftoffRegister) + Copy,
     ) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -4596,8 +4562,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn emit_bin_op_member_emit_fn_with_first_arg_2(this: *mut Self, fn_: EmitFnWithFirstArg) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -4617,10 +4582,9 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn emit_bin_op<const N: u8, const M: u8, const SRC_KIND: u8>(this: *mut Self, fn_: rt::MemberFn) {
+    pub unsafe fn emit_bin_op<const SRC_KIND: u8, const N: u8, const M: u8>(this: *mut Self, fn_: rt::MemberFn) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if RegClass::from_raw(N) == RegClass::from_raw(M) {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -4635,16 +4599,18 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
         };
-        Self::call_emit_fn_member_liftoff_register_liftoff_register_3(this, fn_, dst, lhs, rhs);
+        Self::call_emit_fn_member_with_3_args_3(this, fn_, dst, lhs, rhs);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::from_raw(SRC_KIND), dst);
     }
 
     #[inline]
     pub unsafe fn emit_i32_cmp_op<const OPCODE: u32>(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler) {
+        // DCHECK(decoder->lookahead(0, opcode));
         if (Decoder::lookahead(decoder as *mut Decoder, 1, EXPR_BR_IF as u8)
             || Decoder::lookahead(decoder as *mut Decoder, 1, EXPR_IF as u8))
             && matches!((*this).for_debugging, ForDebugging::NotForDebugging)
         {
+            // DCHECK(!has_outstanding_op());
             (*this).outstanding_op = OPCODE;
             return;
         }
@@ -4684,7 +4650,7 @@ impl LiftoffCompiler {
                 &raw const dst,
                 ValueKind::Void,
                 ValueKind::S128,
-                initializer_list::of(&[LiftoffVarState::with_r(ValueKind::S128, src, 0)]),
+                initializer_list::of(&[LiftoffVarState::with_value(ValueKind::S128, src, 0)]),
                 rt::known(ext_ref)(),
             );
         }
@@ -4698,8 +4664,7 @@ impl LiftoffCompiler {
         ext_ref: Option<unsafe fn() -> ExternalReference>,
     ) {
         let src2 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let src1 =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(src2));
+        let src1 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(src2));
         let dst = LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
             &raw mut (*this).asm,
             EMIT_SIMD_FLOAT_BIN_OP_WITH_C_FALLBACK_RC,
@@ -4719,8 +4684,8 @@ impl LiftoffCompiler {
                 ValueKind::Void,
                 ValueKind::S128,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::S128, src1, 0),
-                    LiftoffVarState::with_r(ValueKind::S128, src2, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src1, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src2, 0),
                 ]),
                 rt::known(ext_ref)(),
             );
@@ -4756,7 +4721,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn emit_simd_extract_lane_op<const N: u8, const RESULT_KIND: u8>(
+    pub unsafe fn emit_simd_extract_lane_op<const RESULT_KIND: u8, const N: u8>(
         this: *mut Self,
         fn_: impl Fn(LiftoffRegister, LiftoffRegister, u8) + Copy,
         imm: *const SimdLaneImmediate,
@@ -4792,7 +4757,7 @@ impl LiftoffCompiler {
         // Does not work for arm
         let src2 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
         let src1: LiftoffRegister = if SRC1_RC == RegClass::from_raw(N) || PIN_SRC2 {
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(src2))
+            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(src2))
         } else {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new())
         };
@@ -4801,7 +4766,7 @@ impl LiftoffCompiler {
                 &raw mut (*this).asm,
                 EMIT_SIMD_REPLACE_LANE_OP_RESULT_RC,
                 initializer_list::of(&[src1]),
-                LiftoffRegList::with_regs::<LiftoffRegister>(src2),
+                LiftoffRegList::with_regs(src2),
             )
         } else {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
@@ -4826,16 +4791,10 @@ impl LiftoffCompiler {
     ) {
         fn_.get::<unsafe fn(*mut LiftoffAssembler, i32, u8, u8, u8), _>(&raw mut (*this).asm)(
             fn_.adjust(&raw mut (*this).asm),
-            Self::convert_assembler_arg::<Condition>(this, args) as i32,
-            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_2))),
-            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_3))),
-            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_4))),
+            Self::convert_assembler_arg(this, args) as i32,
+            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg(this, args_2))),
+            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg(this, args_3))),
+            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg(this, args_4))),
         );
     }
 
@@ -4850,16 +4809,10 @@ impl LiftoffCompiler {
     ) {
         fn_.get::<unsafe fn(*mut LiftoffAssembler, i32, u8, u8, u8), _>(&raw mut (*this).asm)(
             fn_.adjust(&raw mut (*this).asm),
-            Self::convert_assembler_arg::<Condition>(this, args) as i32,
-            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_2))),
-            rt::same_bytes(AssemblerRegisterConverter::to_xmm_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_3))),
-            rt::same_bytes(AssemblerRegisterConverter::to_xmm_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_4))),
+            Self::convert_assembler_arg(this, args) as i32,
+            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg(this, args_2))),
+            rt::same_bytes(AssemblerRegisterConverter::to_xmm_register(&mut Self::convert_assembler_arg(this, args_3))),
+            rt::same_bytes(AssemblerRegisterConverter::to_xmm_register(&mut Self::convert_assembler_arg(this, args_4))),
         );
     }
 
@@ -4874,21 +4827,19 @@ impl LiftoffCompiler {
     ) {
         fn_.get::<unsafe fn(*mut LiftoffAssembler, i32, u8, u8, u8), _>(&raw mut (*this).asm)(
             fn_.adjust(&raw mut (*this).asm),
-            Self::convert_assembler_arg::<Condition>(this, args) as i32,
-            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_2))),
-            rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_3))),
-            rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(&mut Self::convert_assembler_arg::<
-                AssemblerRegisterConverter,
-            >(this, args_4))),
+            Self::convert_assembler_arg(this, args) as i32,
+            rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg(this, args_2))),
+            rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(&mut Self::convert_assembler_arg(
+                this, args_3,
+            ))),
+            rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(&mut Self::convert_assembler_arg(
+                this, args_4,
+            ))),
         );
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_member(
+    pub unsafe fn call_emit_fn_member_with_2_args(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -4921,12 +4872,12 @@ impl LiftoffCompiler {
             rt::same_bytes(AssemblerRegisterConverter::to_register(&mut Self::convert_assembler_arg_liftoff_register(
                 this, args_2,
             ))),
-            Self::convert_assembler_arg::<i32>(this, args_3),
+            Self::convert_assembler_arg(this, args_3),
         );
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_liftoff_register_liftoff_register(
+    pub unsafe fn call_emit_fn_member_with_3_args(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -4948,7 +4899,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_member_2(
+    pub unsafe fn call_emit_fn_member_with_2_args_2(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -4966,7 +4917,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_member_3(
+    pub unsafe fn call_emit_fn_member_with_2_args_3(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -4984,7 +4935,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_liftoff_register_liftoff_register_2(
+    pub unsafe fn call_emit_fn_member_with_3_args_2(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -5006,7 +4957,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_member_4(
+    pub unsafe fn call_emit_fn_member_with_2_args_4(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -5039,7 +4990,7 @@ impl LiftoffCompiler {
             rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(
                 &mut Self::convert_assembler_arg_liftoff_register(this, args_2),
             )),
-            Self::convert_assembler_arg::<i32>(this, args_3),
+            Self::convert_assembler_arg(this, args_3),
         );
     }
 
@@ -5059,7 +5010,7 @@ impl LiftoffCompiler {
             rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(
                 &mut Self::convert_assembler_arg_liftoff_register(this, args_2),
             )),
-            Self::convert_assembler_arg::<i32>(this, args_3) as isize,
+            Self::convert_assembler_arg(this, args_3) as isize,
         );
     }
 
@@ -5079,12 +5030,12 @@ impl LiftoffCompiler {
             rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(
                 &mut Self::convert_assembler_arg_liftoff_register(this, args_2),
             )),
-            rt::same_bytes(Self::convert_assembler_arg::<Register>(this, args_3)),
+            rt::same_bytes(Self::convert_assembler_arg(this, args_3)),
         );
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_liftoff_register_liftoff_register_3(
+    pub unsafe fn call_emit_fn_member_with_3_args_3(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -5106,7 +5057,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_liftoff_register_member(
+    pub unsafe fn call_emit_fn_member_with_4_args(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -5132,7 +5083,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn call_emit_fn_member_liftoff_register_i32(
+    pub unsafe fn call_emit_fn_member_liftoff_register(
         this: *mut Self,
         fn_: rt::MemberFn,
         args: LiftoffRegister,
@@ -5155,7 +5106,7 @@ impl LiftoffCompiler {
             rt::same_bytes(AssemblerRegisterConverter::to_liftoff_register(
                 &mut Self::convert_assembler_arg_liftoff_register(this, args_4),
             )),
-            Self::convert_assembler_arg::<i32>(this, args_5),
+            Self::convert_assembler_arg(this, args_5),
         );
     }
 
@@ -5236,7 +5187,7 @@ impl LiftoffCompiler {
         } else {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, result_rc, LiftoffRegList::new())
         };
-        Self::call_emit_fn_member_member(this, fn_, dst, src);
+        Self::call_emit_fn_member_with_2_args(this, fn_, dst, src);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I32, dst);
     }
 
@@ -5255,7 +5206,7 @@ impl LiftoffCompiler {
         } else {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, result_rc, LiftoffRegList::new())
         };
-        Self::call_emit_fn_member_member_2(this, fn_, dst, src);
+        Self::call_emit_fn_member_with_2_args_2(this, fn_, dst, src);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I32, dst);
     }
 }
@@ -5291,7 +5242,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5302,9 +5253,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5313,12 +5264,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5326,21 +5277,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5348,12 +5299,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F32, dst);
     }
 
@@ -5376,7 +5327,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5387,9 +5338,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5398,12 +5349,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5411,21 +5362,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5433,12 +5384,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F32, dst);
     }
 
@@ -5461,7 +5412,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5472,9 +5423,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5483,12 +5434,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5496,21 +5447,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::F64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5518,12 +5469,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F64, dst);
     }
 
@@ -5546,7 +5497,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5557,9 +5508,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5568,12 +5519,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5581,21 +5532,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::F64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5603,12 +5554,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F64, dst);
     }
 
@@ -5631,7 +5582,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5642,9 +5593,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5653,12 +5604,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5666,21 +5617,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5688,12 +5639,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -5716,7 +5667,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5727,9 +5678,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5738,12 +5689,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5751,21 +5702,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5773,12 +5724,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -5801,7 +5752,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5812,9 +5763,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5823,12 +5774,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5836,21 +5787,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5858,12 +5809,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -5886,7 +5837,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5897,9 +5848,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5908,12 +5859,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -5921,21 +5872,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -5943,12 +5894,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -5971,7 +5922,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -5982,9 +5933,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -5993,12 +5944,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -6006,21 +5957,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -6028,12 +5979,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -6056,7 +6007,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -6067,9 +6018,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(true as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -6078,12 +6029,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -6091,21 +6042,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -6113,12 +6064,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -6141,7 +6092,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -6152,9 +6103,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -6163,12 +6114,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -6176,21 +6127,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -6198,12 +6149,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 
@@ -6226,7 +6177,7 @@ impl LiftoffCompiler {
         };
         let mut trap = optional::<OolTrapLabel>::new();
         if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut trap,
                 &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
             );
@@ -6237,9 +6188,9 @@ impl LiftoffCompiler {
             dst,
             src,
             if !matches!(TypeConversionTrapping::from_raw(false as u8), TypeConversionTrapping::NoTrap) {
-                (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label()
+                (*optional::arrow_mut(&raw mut trap)).label()
             } else {
-                std::ptr::null_mut::<Label>()
+                ptr::null_mut()
             },
         );
         if !emitted {
@@ -6248,12 +6199,12 @@ impl LiftoffCompiler {
                 // TODO(clemensb): Resetting the OolTrapLabel here and then capturing a
                 // new one later is problematic as it will result in showing the state
                 // of the stack *after* the operation instead of before.
-                OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+                OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
                 // External references for potentially trapping conversions return int.
                 let ret_reg = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
-                    LiftoffRegList::with_regs::<LiftoffRegister>(dst),
+                    LiftoffRegList::with_regs(dst),
                 );
                 let mut dst_regs: [LiftoffRegister; 2] = [ret_reg, dst];
                 Self::generate_c_call_with_stack_buffer(
@@ -6261,21 +6212,21 @@ impl LiftoffCompiler {
                     &raw mut dst_regs as *const LiftoffRegister,
                     ValueKind::I32,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
-                optional::<OolTrapLabel>::emplace(
+                optional::emplace(
                     &raw mut trap,
                     &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFloatUnrepresentable),
                 );
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm,
                     Condition::EQUAL,
-                    (*optional::<OolTrapLabel>::arrow_mut(&raw mut trap)).label(),
+                    (*optional::arrow_mut(&raw mut trap)).label(),
                     ValueKind::I32,
                     ret_reg.gp(),
                     NO_REG,
-                    *OolTrapLabel::frozen(optional::<OolTrapLabel>::arrow_mut(&raw mut trap)),
+                    *OolTrapLabel::frozen(optional::arrow_mut(&raw mut trap)),
                 );
             } else {
                 Self::generate_c_call_with_stack_buffer(
@@ -6283,12 +6234,12 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::I64,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F64, src, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F64, src, 0)]),
                     ext_ref,
                 );
             }
         }
-        OptionalDestructBaseTrue::<OolTrapLabel>::reset(&raw mut trap.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut trap.base.base.base.base.base.base);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, dst);
     }
 }
@@ -6467,56 +6418,56 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32_CONVERT_I64 => {
-                Self::emit_type_conversion::<{ SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_CONVERT_I64,
                 );
             }
             EXPR_I32_S_CONVERT_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, true, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, true>(
                     this,
                     decoder,
                     EXPR_I32_S_CONVERT_F32,
                 );
             }
             EXPR_I32_U_CONVERT_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, true, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, true>(
                     this,
                     decoder,
                     EXPR_I32_U_CONVERT_F32,
                 );
             }
             EXPR_I32_S_CONVERT_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, true, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, true>(
                     this,
                     decoder,
                     EXPR_I32_S_CONVERT_F64,
                 );
             }
             EXPR_I32_U_CONVERT_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, true, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, true>(
                     this,
                     decoder,
                     EXPR_I32_U_CONVERT_F64,
                 );
             }
             EXPR_I32_REINTERPRET_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_REINTERPRET_F32,
                 );
             }
             EXPR_I64_S_CONVERT_I32 => {
-                Self::emit_type_conversion::<{ SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false, { ValueKind::I64 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I64 as u8 }, { SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I64_S_CONVERT_I32,
                 );
             }
             EXPR_I64_U_CONVERT_I32 => {
-                Self::emit_type_conversion::<{ SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false, { ValueKind::I64 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I64 as u8 }, { SRC_RC_NO_TRAP as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I64_U_CONVERT_I32,
@@ -6535,7 +6486,7 @@ impl LiftoffCompiler {
                 Self::emit_type_conversion_wasm_float64_to_uint64(this, decoder, EXPR_I64_U_CONVERT_F64);
             }
             EXPR_I64_REINTERPRET_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I64 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I64 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I64_REINTERPRET_F64,
@@ -6543,18 +6494,18 @@ impl LiftoffCompiler {
             }
             EXPR_F32_S_CONVERT_I32 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F32 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F32 as u8 },
                 >(this, decoder, EXPR_F32_S_CONVERT_I32);
             }
             EXPR_F32_U_CONVERT_I32 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F32 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F32 as u8 },
                 >(this, decoder, EXPR_F32_U_CONVERT_I32);
             }
             EXPR_F32_S_CONVERT_I64 => {
@@ -6564,7 +6515,7 @@ impl LiftoffCompiler {
                 Self::emit_type_conversion_wasm_uint64_to_float32(this, decoder, EXPR_F32_U_CONVERT_I64);
             }
             EXPR_F32_CONVERT_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC_NO_TRAP as u8 }, false, { ValueKind::F32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::F32 as u8 }, { SRC_RC as u8 }, { DST_RC_NO_TRAP as u8 }, false>(
                     this,
                     decoder,
                     EXPR_F32_CONVERT_F64,
@@ -6572,26 +6523,26 @@ impl LiftoffCompiler {
             }
             EXPR_F32_REINTERPRET_I32 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F32 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F32 as u8 },
                 >(this, decoder, EXPR_F32_REINTERPRET_I32);
             }
             EXPR_F64_S_CONVERT_I32 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F64 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F64 as u8 },
                 >(this, decoder, EXPR_F64_S_CONVERT_I32);
             }
             EXPR_F64_U_CONVERT_I32 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F64 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F64 as u8 },
                 >(this, decoder, EXPR_F64_U_CONVERT_I32);
             }
             EXPR_F64_S_CONVERT_I64 => {
@@ -6601,7 +6552,7 @@ impl LiftoffCompiler {
                 Self::emit_type_conversion_wasm_uint64_to_float64(this, decoder, EXPR_F64_U_CONVERT_I64);
             }
             EXPR_F64_CONVERT_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC_NO_TRAP as u8 }, false, { ValueKind::F64 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::F64 as u8 }, { SRC_RC as u8 }, { DST_RC_NO_TRAP as u8 }, false>(
                     this,
                     decoder,
                     EXPR_F64_CONVERT_F32,
@@ -6609,10 +6560,10 @@ impl LiftoffCompiler {
             }
             EXPR_F64_REINTERPRET_I64 => {
                 Self::emit_type_conversion::<
+                    { ValueKind::F64 as u8 },
                     { SRC_RC_NO_TRAP as u8 },
                     { DST_RC_NO_TRAP as u8 },
                     false,
-                    { ValueKind::F64 as u8 },
                 >(this, decoder, EXPR_F64_REINTERPRET_I64);
             }
             EXPR_I32_S_EXTEND_I8 => {
@@ -6632,7 +6583,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64_S_EXTEND_I8 => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64_signextend_i8_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -6640,7 +6591,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64_S_EXTEND_I16 => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64_signextend_i16_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -6648,7 +6599,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64_S_EXTEND_I32 => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64_signextend_i32_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -6656,40 +6607,40 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64_CLZ => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(LiftoffAssembler::emit_i64_clz_plain as unsafe fn(*mut LiftoffAssembler, u8, u8)),
                 );
             }
             EXPR_I64_CTZ => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(LiftoffAssembler::emit_i64_ctz_plain as unsafe fn(*mut LiftoffAssembler, u8, u8)),
                 );
             }
             EXPR_I32_S_CONVERT_SAT_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_S_CONVERT_SAT_F32,
                 );
             }
             EXPR_I32_U_CONVERT_SAT_F32 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_U_CONVERT_SAT_F32,
                 );
             }
             EXPR_I32_S_CONVERT_SAT_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_S_CONVERT_SAT_F64,
                 );
             }
             EXPR_I32_U_CONVERT_SAT_F64 => {
-                Self::emit_type_conversion::<{ SRC_RC as u8 }, { DST_RC as u8 }, false, { ValueKind::I32 as u8 }>(
+                Self::emit_type_conversion::<{ ValueKind::I32 as u8 }, { SRC_RC as u8 }, { DST_RC as u8 }, false>(
                     this,
                     decoder,
                     EXPR_I32_U_CONVERT_SAT_F64,
@@ -6708,10 +6659,12 @@ impl LiftoffCompiler {
                 Self::emit_type_conversion_wasm_float64_to_uint64_sat(this, decoder, EXPR_I64_U_CONVERT_SAT_F64);
             }
             EXPR_I32_EQZ => 'switch: {
+                rt::dcheck!(Decoder::lookahead(decoder as *mut Decoder, 0, EXPR_I32_EQZ as u8));
                 if (Decoder::lookahead(decoder as *mut Decoder, 1, EXPR_BR_IF as u8)
                     || Decoder::lookahead(decoder as *mut Decoder, 1, EXPR_IF as u8))
                     && matches!((*this).for_debugging, ForDebugging::NotForDebugging)
                 {
+                    rt::dcheck!(!Self::has_outstanding_op(this));
                     (*this).outstanding_op = EXPR_I32_EQZ;
                     break 'switch;
                 }
@@ -6728,7 +6681,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32_POPCNT => {
-                Self::emit_un_op_void_closure::<{ RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op_void_closure::<{ ValueKind::I32 as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     move |dst: LiftoffRegister, src: LiftoffRegister| {
                         if LiftoffAssembler::emit_i32_popcnt(&raw mut (*this).asm, dst.gp(), src.gp()) {
@@ -6737,7 +6690,7 @@ impl LiftoffCompiler {
                         let result = Self::generate_c_call(
                             this,
                             ValueKind::I32,
-                            initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I32, src, 0)]),
+                            initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I32, src, 0)]),
                             ExternalReference::wasm_word32_popcnt(),
                         );
                         if !result.eq(dst) {
@@ -6747,7 +6700,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64_POPCNT => {
-                Self::emit_un_op_void_closure::<{ RegClass::GpReg as u8 }, { ValueKind::I64 as u8 }>(
+                Self::emit_un_op_void_closure::<{ ValueKind::I64 as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     move |dst: LiftoffRegister, src: LiftoffRegister| {
                         if LiftoffAssembler::emit_i64_popcnt(&raw mut (*this).asm, dst, src) {
@@ -6757,7 +6710,7 @@ impl LiftoffCompiler {
                         let result = Self::generate_c_call(
                             this,
                             ValueKind::I32,
-                            initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I64, src, 0)]),
+                            initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I64, src, 0)]),
                             ExternalReference::wasm_word64_popcnt(),
                         );
                         // Now zero-extend the result to i64.
@@ -6766,7 +6719,7 @@ impl LiftoffCompiler {
                             EXPR_I64_U_CONVERT_I32,
                             dst,
                             result,
-                            std::ptr::null_mut::<Label>(),
+                            ptr::null_mut(),
                         );
                     },
                 );
@@ -6777,7 +6730,7 @@ impl LiftoffCompiler {
                 Self::emit_is_null(this, opcode, (*value).type_);
             }
             EXPR_ANY_CONVERT_EXTERN => {
-                let input_state = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                let input_state = *SmallVectorZoneAllocator::back_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 );
                 let is_shared = (*value).type_.base.is_shared();
@@ -6786,18 +6739,14 @@ impl LiftoffCompiler {
                     let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
                     Self::call_builtin(
                         this,
-                        if *SharedFlag::to_bool(&raw const is_shared) {
+                        if *SharedFlag::to_ref(&raw const is_shared) {
                             builtin::WasmAnyConvertExternShared
                         } else {
                             builtin::WasmAnyConvertExtern
                         },
                         {
-                            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::RefNull);
-                            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
-                                &raw mut t_2,
-                                &raw mut t,
-                                ValueKind::RefNull,
-                            );
+                            FixedSizeSignature0::returns(&raw mut t, ValueKind::RefNull);
+                            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::RefNull);
                             &raw mut t_2
                         } as *const Signature<ValueKind>,
                         initializer_list::of(&[input_state]),
@@ -6813,14 +6762,14 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_EXTERN_CONVERT_ANY => {
-                let input_state = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+                let input_state = *SmallVectorZoneAllocator::back_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 );
                 {
                     let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
                     let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::RefNull);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::RefNull);
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::RefNull);
+                    FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::RefNull);
                     Self::call_builtin(
                         this,
                         builtin::WasmExternConvertAny,
@@ -6844,12 +6793,12 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn emit_bin_op_imm_i32(this: *mut Self, fn_: rt::MemberFn, fn_imm: rt::MemberFn) {
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -6857,7 +6806,7 @@ impl LiftoffCompiler {
             let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
             // Either reuse {lhs} for {dst}, or choose a register (pair) which does
             // not overlap, for easier code generation.
-            let pinned = LiftoffRegList::with_regs::<LiftoffRegister>(lhs);
+            let pinned = LiftoffRegList::with_regs(lhs);
             let dst: LiftoffRegister = if EMIT_BIN_OP_IMM_SRC_RC == RESULT_RC {
                 LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                     &raw mut (*this).asm,
@@ -6882,12 +6831,12 @@ impl LiftoffCompiler {
         fn_: impl Fn(LiftoffRegister, LiftoffRegister, LiftoffRegister) + Copy,
         fn_imm: rt::MemberFn,
     ) {
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -6895,7 +6844,7 @@ impl LiftoffCompiler {
             let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
             // Either reuse {lhs} for {dst}, or choose a register (pair) which does
             // not overlap, for easier code generation.
-            let pinned = LiftoffRegList::with_regs::<LiftoffRegister>(lhs);
+            let pinned = LiftoffRegList::with_regs(lhs);
             let dst: LiftoffRegister = if EMIT_BIN_OP_IMM_SRC_RC == RESULT_RC {
                 LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                     &raw mut (*this).asm,
@@ -6916,12 +6865,12 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn emit_bin_op_imm_i64_member(this: *mut Self, fn_: rt::MemberFn, fn_imm: rt::MemberFn) {
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -6929,7 +6878,7 @@ impl LiftoffCompiler {
             let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
             // Either reuse {lhs} for {dst}, or choose a register (pair) which does
             // not overlap, for easier code generation.
-            let pinned = LiftoffRegList::with_regs::<LiftoffRegister>(lhs);
+            let pinned = LiftoffRegList::with_regs(lhs);
             let dst: LiftoffRegister = if EMIT_BIN_OP_IMM_SRC_RC == RESULT_RC {
                 LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                     &raw mut (*this).asm,
@@ -6945,21 +6894,21 @@ impl LiftoffCompiler {
         } else {
             // The RHS was not an immediate.
             Self::emit_bin_op::<
+                { ValueKind::I64 as u8 },
                 { EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS as u8 },
                 { EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS as u8 },
-                { ValueKind::I64 as u8 },
             >(this, fn_);
         }
     }
 
     #[inline]
     pub unsafe fn emit_bin_op_imm_i64_member_2(this: *mut Self, fn_: rt::MemberFn, fn_imm: rt::MemberFn) {
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -6967,7 +6916,7 @@ impl LiftoffCompiler {
             let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
             // Either reuse {lhs} for {dst}, or choose a register (pair) which does
             // not overlap, for easier code generation.
-            let pinned = LiftoffRegList::with_regs::<LiftoffRegister>(lhs);
+            let pinned = LiftoffRegList::with_regs(lhs);
             let dst: LiftoffRegister = if EMIT_BIN_OP_IMM_SRC_RC == RESULT_RC {
                 LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                     &raw mut (*this).asm,
@@ -6983,9 +6932,9 @@ impl LiftoffCompiler {
         } else {
             // The RHS was not an immediate.
             Self::emit_bin_op::<
+                { ValueKind::I64 as u8 },
                 { EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS as u8 },
                 { EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS as u8 },
-                { ValueKind::I64 as u8 },
             >(this, fn_);
         }
     }
@@ -6999,8 +6948,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn emit_bin_op_i32(this: *mut Self, fn_: rt::MemberFn) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -7015,15 +6963,14 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
         };
-        Self::call_emit_fn_member_liftoff_register_liftoff_register(this, fn_, dst, lhs, rhs);
+        Self::call_emit_fn_member_with_3_args(this, fn_, dst, lhs, rhs);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I32, dst);
     }
 
     #[inline]
     pub unsafe fn emit_bin_op_i64(this: *mut Self, fn_: EmitFnWithFirstArg) {
         let rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -7045,8 +6992,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn emit_bin_op_s128(this: *mut Self, fn_: rt::MemberFn) {
         let mut rhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let mut lhs =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(rhs));
+        let mut lhs = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(rhs));
         let dst: LiftoffRegister = if EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS == EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -7061,8 +7007,8 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
         };
-        swap_mut::<LiftoffRegister>(&raw mut lhs, &raw mut rhs);
-        Self::call_emit_fn_member_liftoff_register_liftoff_register_3(this, fn_, dst, lhs, rhs);
+        swap_mut(&raw mut lhs, &raw mut rhs);
+        Self::call_emit_fn_member_with_3_args_3(this, fn_, dst, lhs, rhs);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, dst);
     }
 }
@@ -7081,8 +7027,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn emit_i8x16_swizzle(this: *mut Self, relaxed: bool) {
         let mask = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let src =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(mask));
+        let src = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(mask));
         let dst: LiftoffRegister = if CpuFeatures::is_supported(CpuFeature::AVX) {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
@@ -7094,14 +7039,14 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_unused_register_reg_class(
                 &raw mut (*this).asm,
                 EMIT_I8X16_SWIZZLE_RESULT_RC,
-                LiftoffRegList::with_regs::<LiftoffRegister>(mask),
+                LiftoffRegList::with_regs(mask),
             )
         } else {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
                 EMIT_I8X16_SWIZZLE_RESULT_RC,
                 initializer_list::of(&[src]),
-                LiftoffRegList::with_regs::<LiftoffRegister>(mask),
+                LiftoffRegList::with_regs(mask),
             )
         };
         if relaxed {
@@ -7129,8 +7074,8 @@ impl LiftoffCompiler {
                     this,
                     ValueKind::I32,
                     initializer_list::of(&[
-                        LiftoffVarState::with_r(ValueKind::I32, input, 0),
-                        LiftoffVarState::with_r(ValueKind::I32, shift, 0),
+                        LiftoffVarState::with_value(ValueKind::I32, input, 0),
+                        LiftoffVarState::with_value(ValueKind::I32, shift, 0),
                     ]),
                     ExternalReference::wasm_word32_rol(),
                 );
@@ -7154,8 +7099,8 @@ impl LiftoffCompiler {
                     this,
                     ValueKind::I32,
                     initializer_list::of(&[
-                        LiftoffVarState::with_r(ValueKind::I32, input, 0),
-                        LiftoffVarState::with_r(ValueKind::I32, shift, 0),
+                        LiftoffVarState::with_value(ValueKind::I32, input, 0),
+                        LiftoffVarState::with_value(ValueKind::I32, shift, 0),
                     ]),
                     ExternalReference::wasm_word32_ror(),
                 );
@@ -7299,9 +7244,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::I64 as u8 },
                     { EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS as u8 },
-                    { ValueKind::I64 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -7311,9 +7256,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::I64 as u8 },
                     { EMIT_BIN_OP_SRC_RC_NO_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_NO_SWAP_LHS_RHS as u8 },
-                    { ValueKind::I64 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -7923,12 +7868,12 @@ impl LiftoffCompiler {
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister| {
                         LiftoffAssembler::spill_div_registers(&raw mut (*this).asm);
                         let mut div_by_zero = optional::<OolTrapLabel>::new();
-                        optional::<OolTrapLabel>::emplace(
+                        optional::emplace(
                             &raw mut div_by_zero,
                             &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapDivByZero),
                         );
                         let mut div_unrepresentable = optional::<OolTrapLabel>::new();
-                        optional::<OolTrapLabel>::emplace(
+                        optional::emplace(
                             &raw mut div_unrepresentable,
                             &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapDivUnrepresentable),
                         );
@@ -7937,8 +7882,8 @@ impl LiftoffCompiler {
                             dst,
                             lhs,
                             rhs,
-                            (*optional::<OolTrapLabel>::arrow_mut(&raw mut div_by_zero)).label(),
-                            (*optional::<OolTrapLabel>::arrow_mut(&raw mut div_unrepresentable)).label(),
+                            (*optional::arrow_mut(&raw mut div_by_zero)).label(),
+                            (*optional::arrow_mut(&raw mut div_unrepresentable)).label(),
                         ) {
                             unreachable!();
                         }
@@ -7951,7 +7896,7 @@ impl LiftoffCompiler {
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister| {
                         LiftoffAssembler::spill_div_registers(&raw mut (*this).asm);
                         let mut div_by_zero = optional::<OolTrapLabel>::new();
-                        optional::<OolTrapLabel>::emplace(
+                        optional::emplace(
                             &raw mut div_by_zero,
                             &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapDivByZero),
                         );
@@ -7960,7 +7905,7 @@ impl LiftoffCompiler {
                             dst,
                             lhs,
                             rhs,
-                            (*optional::<OolTrapLabel>::arrow_mut(&raw mut div_by_zero)).label(),
+                            (*optional::arrow_mut(&raw mut div_by_zero)).label(),
                         ) {
                             unreachable!();
                         }
@@ -7973,7 +7918,7 @@ impl LiftoffCompiler {
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister| {
                         LiftoffAssembler::spill_div_registers(&raw mut (*this).asm);
                         let mut rem_by_zero = optional::<OolTrapLabel>::new();
-                        optional::<OolTrapLabel>::emplace(
+                        optional::emplace(
                             &raw mut rem_by_zero,
                             &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapRemByZero),
                         );
@@ -7982,7 +7927,7 @@ impl LiftoffCompiler {
                             dst,
                             lhs,
                             rhs,
-                            (*optional::<OolTrapLabel>::arrow_mut(&raw mut rem_by_zero)).label(),
+                            (*optional::arrow_mut(&raw mut rem_by_zero)).label(),
                         ) {
                             unreachable!();
                         }
@@ -7995,7 +7940,7 @@ impl LiftoffCompiler {
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister| {
                         LiftoffAssembler::spill_div_registers(&raw mut (*this).asm);
                         let mut rem_by_zero = optional::<OolTrapLabel>::new();
-                        optional::<OolTrapLabel>::emplace(
+                        optional::emplace(
                             &raw mut rem_by_zero,
                             &mut Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapRemByZero),
                         );
@@ -8004,7 +7949,7 @@ impl LiftoffCompiler {
                             dst,
                             lhs,
                             rhs,
-                            (*optional::<OolTrapLabel>::arrow_mut(&raw mut rem_by_zero)).label(),
+                            (*optional::arrow_mut(&raw mut rem_by_zero)).label(),
                         ) {
                             unreachable!();
                         }
@@ -8089,26 +8034,26 @@ impl LiftoffCompiler {
         // get_unused_register reuses `try_first` registers without checking the
         // pinned mask, which would cause a register collision if the physical
         // register is in both lists.
-        let dest_low: LiftoffRegister = if LiftoffRegList::with_regs_2::<LiftoffRegister>(ah, bh, bl).has(al) {
+        let dest_low: LiftoffRegister = if LiftoffRegList::with_regs_2(ah, bh, bl).has(al) {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
                 WIDE_OP4_RC,
-                initializer_list::<LiftoffRegister>::new(),
-                LiftoffRegList::with_regs_2::<LiftoffRegister>(ah, bh, bl),
+                initializer_list::new(),
+                LiftoffRegList::with_regs_2(ah, bh, bl),
             )
         } else {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
                 WIDE_OP4_RC,
                 initializer_list::of(&[al]),
-                LiftoffRegList::with_regs_2::<LiftoffRegister>(ah, bh, bl),
+                LiftoffRegList::with_regs_2(ah, bh, bl),
             )
         };
         let dest_high = LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
             &raw mut (*this).asm,
             WIDE_OP4_RC,
             initializer_list::of(&[ah]),
-            LiftoffRegList::with_regs_3::<LiftoffRegister>(dest_low, bh),
+            LiftoffRegList::with_regs_3(dest_low, bh),
         );
         match opcode {
             EXPR_I64_ADD128 => {
@@ -8197,7 +8142,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
         value: f32,
     ) {
-        LiftoffAssembler::push_constant(&raw mut (*this).asm, ValueKind::F32, bit_cast::<f32, i32>(&raw const value));
+        LiftoffAssembler::push_constant(&raw mut (*this).asm, ValueKind::F32, bit_cast::<i32, _>(&raw const value));
     }
 
     #[inline]
@@ -8207,7 +8152,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
         value: f64,
     ) {
-        let value_bits = bit_cast::<f64, isize>(&raw const value);
+        let value_bits = bit_cast::<isize, _>(&raw const value);
         let value_i32 = value_bits as i32;
         if value_i32 as isize == value_bits {
             LiftoffAssembler::push_constant(&raw mut (*this).asm, ValueKind::F64, value_i32);
@@ -8261,19 +8206,14 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::I32,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmRefFunc,
                 &raw mut t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(instance_data), 0),
+                    LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(instance_data), 0),
                     LiftoffVarState::with_offset(ValueKind::I32, function_index as i32, 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
@@ -8290,6 +8230,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         // The decoder only calls this function if the type is nullable.
+        rt::dcheck!((*arg).type_.base.is_nullable());
         let mut pinned = LiftoffRegList::new();
         let obj = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
@@ -8309,7 +8250,7 @@ impl LiftoffCompiler {
             // (2) the object might be a Smi or
             // (3) the object might be a JS object.
             Self::maybe_emit_null_check(this, decoder, obj.gp(), pinned, (*arg).type_);
-        } else if !V8_FLAGS.wasm_skip_null_checks.to_bool() {
+        } else if !V8_FLAGS.wasm_skip_null_checks.to_value() {
             // Otherwise, load the word after the map word.
             const { assert!(WasmStruct::HEADER_SIZE > TAGGED_SIZE) };
             const { assert!(WasmCustomMap::HEADER_SIZE > TAGGED_SIZE) };
@@ -8359,6 +8300,7 @@ impl LiftoffCompiler {
         // If we are at the end of the function body, we can just fall through to
         // the epilogue instead of emitting a redundant branch.
         if Decoder::pc(decoder as *const Decoder).add(1) == Decoder::end(decoder as *const Decoder) {
+            // DCHECK_EQ(1, decoder->control_depth());
             (*this).falls_through_to_implicit_return = true;
             return;
         }
@@ -8368,19 +8310,19 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn return_impl(this: *mut Self, mut decoder: *mut WasmFullDecoderLiftoffCompiler) {
         rt::object!(trace_exit = OptionalTraceFunctionExit::construct());
-        if V8_FLAGS.trace_wasm.to_bool() {
-            OptionalTraceFunctionExit::emplace_0_2::<
+        if V8_FLAGS.trace_wasm.to_value() {
+            OptionalTraceFunctionExit::emplace_with_2_args_2::<
+                *mut *mut WasmFullDecoderLiftoffCompiler,
                 *mut Self,
                 *mut WasmFullDecoderLiftoffCompiler,
                 Self,
-                *mut *mut WasmFullDecoderLiftoffCompiler,
             >(trace_exit, &mut { this }, &raw mut decoder);
         }
         // A function returning an uninhabitable type can't ever actually reach
         // a {ret} instruction (it can only return by throwing or trapping). So
         // if we do get here, there must have been a bug. Crash to flush it out.
         let returns = FunctionSig::returns((*decoder).base.sig);
-        if any_of_value_type(returns.begin(), returns.end(), |type_: ValueType| type_.base.is_uninhabited()) {
+        if any_of(returns.begin(), returns.end(), |type_: ValueType| type_.base.is_uninhabited()) {
             MacroAssembler::abort(&raw mut (*this).asm as *mut MacroAssembler, AbortReason::UninhabitableType);
             return;
         }
@@ -8411,16 +8353,16 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
         imm: IndexImmediate,
     ) {
-        let local_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+        let local_slot = *SmallVectorZoneAllocator::index_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             imm.index as usize,
         );
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::emplace_back_i32(
+        SmallVectorZoneAllocator::emplace_back_i32(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             &mut local_slot.kind(),
             &mut LiftoffAssembler::next_spill_offset(&raw mut (*this).asm, local_slot.kind()),
         );
-        let slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         if local_slot.is_reg() {
@@ -8429,6 +8371,7 @@ impl LiftoffCompiler {
         } else if local_slot.is_const() {
             LiftoffVarState::make_constant(slot, local_slot.i32_const());
         } else {
+            rt::dcheck!(local_slot.is_stack());
             let rc = reg_class_for(local_slot.kind());
             let reg = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, rc, LiftoffRegList::new());
             CacheState::inc_used(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm), reg);
@@ -8440,7 +8383,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn local_set_from_stack_slot(this: *mut Self, dst_slot: *mut LiftoffVarState, local_index: u32) {
         let state = LiftoffAssembler::cache_state_mut(&raw mut (*this).asm);
-        let src_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*state).stack_state.base);
+        let src_slot = SmallVectorZoneAllocator::back_mut(&raw mut (*state).stack_state.base);
         let kind = (*dst_slot).kind();
         if (*dst_slot).is_reg() {
             let slot_reg = (*dst_slot).reg();
@@ -8451,21 +8394,19 @@ impl LiftoffCompiler {
             CacheState::dec_used(state, slot_reg);
             LiftoffVarState::make_stack(dst_slot);
         }
+        // DCHECK(CompatibleStackSlotTypes(kind, __ local_kind(local_index)));
         let rc = reg_class_for(kind);
         let dst_reg = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, rc, LiftoffRegList::new());
         LiftoffAssembler::fill(&raw mut (*this).asm, dst_reg, (*src_slot).offset(), kind);
-        *dst_slot = LiftoffVarState::with_r(kind, dst_reg, (*dst_slot).offset());
+        *dst_slot = LiftoffVarState::with_value(kind, dst_reg, (*dst_slot).offset());
         CacheState::inc_used(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm), dst_reg);
     }
 
     #[inline]
     pub unsafe fn local_set(this: *mut Self, local_index: u32, is_tee: bool) {
         let state = LiftoffAssembler::cache_state_mut(&raw mut (*this).asm);
-        let source_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*state).stack_state.base);
-        let target_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-            &raw mut (*state).stack_state.base,
-            local_index as usize,
-        );
+        let source_slot = SmallVectorZoneAllocator::back_mut(&raw mut (*state).stack_state.base);
+        let target_slot = SmallVectorZoneAllocator::index_mut(&raw mut (*state).stack_state.base, local_index as usize);
         match (*source_slot).loc() {
             LiftoffVarStateLocation::Register => {
                 if (*target_slot).is_reg() {
@@ -8487,7 +8428,7 @@ impl LiftoffCompiler {
             }
         }
         if !is_tee {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -8523,6 +8464,8 @@ impl LiftoffCompiler {
         offset: *mut i32,
         pinned: LiftoffRegList,
     ) {
+        rt::dcheck!(!(*global).mutability || !(*global).imported);
+        rt::dcheck!(!(*global).type_.base.is_ref());
         const {
             assert!(
                 WasmTrustedInstanceData::UNTAGGED_GLOBALS_BUFFER_OFFSET_END as i32 + 1
@@ -8549,6 +8492,8 @@ impl LiftoffCompiler {
         offset: *mut i32,
         pinned: LiftoffRegList,
     ) {
+        rt::dcheck!(!(*global).mutability || !(*global).imported);
+        rt::dcheck!((*global).type_.base.is_ref());
         const {
             assert!(
                 WasmTrustedInstanceData::TAGGED_GLOBALS_BUFFER_OFFSET_END as i32 + 1
@@ -8601,7 +8546,7 @@ impl LiftoffCompiler {
             NO_REG,
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at((*global).mutable_imported_global_index as i32)
                 .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
         // Load the offset of the global within its buffer.
@@ -8627,7 +8572,7 @@ impl LiftoffCompiler {
             FixedUInt32Array::offset_of_element_at((*global).mutable_imported_global_index as i32)
                 .wrapping_sub(HEAP_OBJECT_TAG) as usize,
             LoadType::new(LoadTypeValue::I32Load),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
             false,
@@ -8641,10 +8586,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
         imm: *const GlobalIndexImmediate,
     ) {
-        let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
-            &raw const (*(*(*this).env).module).globals,
-            (*imm).base.index as usize,
-        );
+        let global = vector::index(&raw const (*(*(*this).env).module).globals, (*imm).base.index as usize);
         let kind = (*global).type_.base.kind();
         if !Self::check_supported_type(this, decoder, kind, c"global".as_ptr()) {
             return;
@@ -8681,7 +8623,7 @@ impl LiftoffCompiler {
                     buffer,
                     offset_reg,
                     0,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             } else {
@@ -8693,7 +8635,7 @@ impl LiftoffCompiler {
                     offset_reg,
                     offset_imm as usize,
                     type_,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                     false,
                     false,
@@ -8708,7 +8650,7 @@ impl LiftoffCompiler {
                 buffer,
                 offset_reg,
                 offset_imm,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
         } else {
@@ -8730,14 +8672,14 @@ impl LiftoffCompiler {
                 offset_reg,
                 offset_imm as usize,
                 type_,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
                 false,
                 false,
             );
         }
         LiftoffAssembler::push_register(&raw mut (*this).asm, kind, dst);
-        if V8_FLAGS.trace_wasm_globals.to_bool() {
+        if V8_FLAGS.trace_wasm_globals.to_value() {
             Self::trace_global_operation(
                 this,
                 (*imm).base.index,
@@ -8754,10 +8696,7 @@ impl LiftoffCompiler {
         p2: *const ValueBaseNoValidationTag,
         imm: *const GlobalIndexImmediate,
     ) {
-        let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
-            &raw const (*(*(*this).env).module).globals,
-            (*imm).base.index as usize,
-        );
+        let global = vector::index(&raw const (*(*(*this).env).module).globals, (*imm).base.index as usize);
         let kind = (*global).type_.base.kind();
         if !Self::check_supported_type(this, decoder, kind, c"global".as_ptr()) {
             return;
@@ -8789,7 +8728,7 @@ impl LiftoffCompiler {
                     offset_imm,
                     value.gp(),
                     pinned,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     WriteBarrierKind::FullWriteBarrier,
                 );
             } else {
@@ -8802,7 +8741,7 @@ impl LiftoffCompiler {
                     value,
                     type_,
                     pinned,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                     false,
                 );
@@ -8816,7 +8755,7 @@ impl LiftoffCompiler {
                 offset_imm,
                 value.gp(),
                 pinned,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 WriteBarrierKind::FullWriteBarrier,
             );
         } else {
@@ -8830,12 +8769,12 @@ impl LiftoffCompiler {
                 value,
                 type_,
                 pinned,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
                 false,
             );
         }
-        if V8_FLAGS.trace_wasm_globals.to_bool() {
+        if V8_FLAGS.trace_wasm_globals.to_value() {
             Self::trace_global_operation(
                 this,
                 (*imm).base.index,
@@ -8866,8 +8805,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, type_.base.kind());
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(&raw mut t_2, &raw mut t, ValueKind::I32, INT_PTR_KIND);
+            FixedSizeSignature0::returns(&raw mut t, type_.base.kind());
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::I32, INT_PTR_KIND);
             Self::call_builtin(
                 this,
                 stub,
@@ -8908,7 +8847,7 @@ impl LiftoffCompiler {
         let stub: Builtin = if is_funcref { builtin::WasmTableSetFuncRef } else { builtin::WasmTableSet };
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 3, 3>);
-            FixedSizeSignature0::<ValueKind>::params_value_kind_0(
+            FixedSizeSignature0::<ValueKind>::params_with_3_param_types(
                 &raw mut t,
                 ValueKind::I32,
                 INT_PTR_KIND,
@@ -8956,56 +8895,36 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn get_message_template_for_builtin(builtin: Builtin) -> optional<MessageTemplate> {
         match builtin {
-            builtin::ThrowWasmTrapUnreachable => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapUnreachable)
-            }
-            builtin::ThrowWasmTrapMemOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapMemOutOfBounds)
-            }
-            builtin::ThrowWasmTrapUnalignedAccess => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapUnalignedAccess)
-            }
-            builtin::ThrowWasmTrapDivByZero => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapDivByZero),
+            builtin::ThrowWasmTrapUnreachable => optional::from_value(MessageTemplate::WasmTrapUnreachable),
+            builtin::ThrowWasmTrapMemOutOfBounds => optional::from_value(MessageTemplate::WasmTrapMemOutOfBounds),
+            builtin::ThrowWasmTrapUnalignedAccess => optional::from_value(MessageTemplate::WasmTrapUnalignedAccess),
+            builtin::ThrowWasmTrapDivByZero => optional::from_value(MessageTemplate::WasmTrapDivByZero),
             builtin::ThrowWasmTrapDivUnrepresentable => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapDivUnrepresentable)
+                optional::from_value(MessageTemplate::WasmTrapDivUnrepresentable)
             }
-            builtin::ThrowWasmTrapRemByZero => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapRemByZero),
+            builtin::ThrowWasmTrapRemByZero => optional::from_value(MessageTemplate::WasmTrapRemByZero),
             builtin::ThrowWasmTrapFloatUnrepresentable => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapFloatUnrepresentable)
+                optional::from_value(MessageTemplate::WasmTrapFloatUnrepresentable)
             }
-            builtin::ThrowWasmTrapNullFunc => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapNullFunc),
-            builtin::ThrowWasmTrapFuncSigMismatch => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapFuncSigMismatch)
-            }
+            builtin::ThrowWasmTrapNullFunc => optional::from_value(MessageTemplate::WasmTrapNullFunc),
+            builtin::ThrowWasmTrapFuncSigMismatch => optional::from_value(MessageTemplate::WasmTrapFuncSigMismatch),
             builtin::ThrowWasmTrapDataSegmentOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapDataSegmentOutOfBounds)
+                optional::from_value(MessageTemplate::WasmTrapDataSegmentOutOfBounds)
             }
             builtin::ThrowWasmTrapElementSegmentOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapElementSegmentOutOfBounds)
+                optional::from_value(MessageTemplate::WasmTrapElementSegmentOutOfBounds)
             }
-            builtin::ThrowWasmTrapTableOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapTableOutOfBounds)
-            }
-            builtin::ThrowWasmTrapRethrowNull => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapRethrowNull)
-            }
-            builtin::ThrowWasmTrapNullDereference => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapNullDereference)
-            }
-            builtin::ThrowWasmTrapIllegalCast => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapIllegalCast)
-            }
-            builtin::ThrowWasmTrapArrayOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapArrayOutOfBounds)
-            }
-            builtin::ThrowWasmTrapArrayTooLarge => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapArrayTooLarge)
-            }
-            builtin::ThrowWasmTrapResume => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapResume),
-            builtin::ThrowWasmTrapSuspend => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapSuspend),
-            builtin::ThrowWasmTrapSwitch => optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapSwitch),
+            builtin::ThrowWasmTrapTableOutOfBounds => optional::from_value(MessageTemplate::WasmTrapTableOutOfBounds),
+            builtin::ThrowWasmTrapRethrowNull => optional::from_value(MessageTemplate::WasmTrapRethrowNull),
+            builtin::ThrowWasmTrapNullDereference => optional::from_value(MessageTemplate::WasmTrapNullDereference),
+            builtin::ThrowWasmTrapIllegalCast => optional::from_value(MessageTemplate::WasmTrapIllegalCast),
+            builtin::ThrowWasmTrapArrayOutOfBounds => optional::from_value(MessageTemplate::WasmTrapArrayOutOfBounds),
+            builtin::ThrowWasmTrapArrayTooLarge => optional::from_value(MessageTemplate::WasmTrapArrayTooLarge),
+            builtin::ThrowWasmTrapResume => optional::from_value(MessageTemplate::WasmTrapResume),
+            builtin::ThrowWasmTrapSuspend => optional::from_value(MessageTemplate::WasmTrapSuspend),
+            builtin::ThrowWasmTrapSwitch => optional::from_value(MessageTemplate::WasmTrapSwitch),
             builtin::ThrowWasmTrapStringOffsetOutOfBounds => {
-                optional::<MessageTemplate>::from_v(MessageTemplate::WasmTrapStringOffsetOutOfBounds)
+                optional::from_value(MessageTemplate::WasmTrapStringOffsetOutOfBounds)
             }
             _ => optional::<MessageTemplate>::new_message_template(),
         }
@@ -9088,11 +9007,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new()),
         )
         .gp();
-        let kind = (*SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let kind = (*SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1))
         .kind();
+        // DCHECK(CompatibleStackSlotTypes(kind, __ cache_state()->stack_state.end()[-2].kind()));
         let false_value = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
@@ -9138,8 +9058,8 @@ impl LiftoffCompiler {
         target: *mut LiftoffCompilerControl,
     ) {
         if Self::dynamic_tiering(this) {
-            if ControlBase::<ValueBaseNoValidationTag>::is_loop(target as *const ControlBase<ValueBaseNoValidationTag>)
-            {
+            if ControlBase::is_loop(target as *const ControlBase<ValueBaseNoValidationTag>) {
+                rt::dcheck!((*MovableLabel::get(&raw mut (*target).label)).is_bound());
                 let jump_distance = AssemblerBase::pc_offset(&raw const (*this).asm.base.base)
                     .wrapping_sub((*MovableLabel::get(&raw mut (*target).label)).pos());
                 Self::tierup_check(this, decoder, WasmFullDecoderLiftoffCompiler::position(decoder), jump_distance);
@@ -9150,19 +9070,12 @@ impl LiftoffCompiler {
                 // and found to not make a difference.
             }
         }
-        if (*ControlBase::<ValueBaseNoValidationTag>::br_merge(target as *mut ControlBase<ValueBaseNoValidationTag>))
-            .reached
-        {
+        if (*ControlBase::br_merge(target as *mut ControlBase<ValueBaseNoValidationTag>)).reached {
             LiftoffAssembler::merge_stack_with(
                 &raw mut (*this).asm,
                 &raw mut (*target).label_state,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(
-                    target as *mut ControlBase<ValueBaseNoValidationTag>,
-                ))
-                .arity,
-                if ControlBase::<ValueBaseNoValidationTag>::is_loop(
-                    target as *const ControlBase<ValueBaseNoValidationTag>,
-                ) {
+                (*ControlBase::br_merge(target as *mut ControlBase<ValueBaseNoValidationTag>)).arity,
+                if ControlBase::is_loop(target as *const ControlBase<ValueBaseNoValidationTag>) {
                     JumpDirection::BackwardJump
                 } else {
                     JumpDirection::ForwardJump
@@ -9175,10 +9088,7 @@ impl LiftoffCompiler {
                     t = LiftoffAssembler::merge_into_new_state(
                         &raw mut (*this).asm,
                         LiftoffAssembler::num_locals(&raw const (*this).asm),
-                        (*ControlBase::<ValueBaseNoValidationTag>::br_merge(
-                            target as *mut ControlBase<ValueBaseNoValidationTag>
-                        ))
-                        .arity,
+                        (*ControlBase::br_merge(target as *mut ControlBase<ValueBaseNoValidationTag>)).arity,
                         (*target).base.stack_depth.wrapping_add((*target).num_exceptions as u32),
                         IgnoreLocals::IncludeLocals
                     )
@@ -9232,9 +9142,7 @@ impl LiftoffCompiler {
         let is_return = depth == WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1);
         LiftoffAssembler::prepare_for_branch(
             &raw mut (*this).asm,
-            (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                decoder, depth,
-            )
+            (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                 as *mut ControlBase<ValueBaseNoValidationTag>))
             .arity,
             LiftoffRegList::new(),
@@ -9258,12 +9166,13 @@ impl LiftoffCompiler {
         br_targets: *mut ZoneMapLess<u32, MovableLabel>,
     ) {
         let pair { first: iterator, second: is_new_target } =
-            MapMovableLabel::emplace::<*mut u32, *mut *mut Zone, *mut u32, *mut *mut Zone>(
+            MapMovableLabel::emplace::<*mut u32, *mut *mut Zone, *mut u32, *mut *mut Zone, (), ()>(
                 br_targets as *mut MapMovableLabel,
                 &raw mut br_depth,
                 &raw mut (*this).zone,
             );
         let label = MovableLabel::get(&raw mut (*MapIteratorMovableLabel::arrow(&raw const iterator)).second);
+        rt::dcheck!(is_new_target == !(*label).is_bound());
         if is_new_target {
             Assembler::bind(&raw mut (*this).asm.base, label);
             Self::br_or_ret(this, decoder, br_depth);
@@ -9285,8 +9194,10 @@ impl LiftoffCompiler {
         br_targets: *mut ZoneMapLess<u32, MovableLabel>,
         frozen: *const FreezeCacheState,
     ) {
+        rt::dcheck!(min < max);
         // Check base case.
         if max == min.wrapping_add(1) {
+            // DCHECK_EQ(min, table_iterator->cur_index());
             Self::generate_br_case(
                 this,
                 decoder,
@@ -9330,7 +9241,7 @@ impl LiftoffCompiler {
         );
         // All targets must have the same arity (checked by validation), so
         // we can just sample any of them to find that arity.
-        let sample_depth = Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
+        let sample_depth = Decoder::read_u32v::<NoValidationTag, _>(
             decoder as *mut Decoder,
             (*imm).table,
             DecoderNoName::new(c"first depth".as_ptr()),
@@ -9338,10 +9249,7 @@ impl LiftoffCompiler {
         .first;
         LiftoffAssembler::prepare_for_branch(
             &raw mut (*this).asm,
-            (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                decoder,
-                sample_depth,
-            )
+            (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, sample_depth)
                 as *mut ControlBase<ValueBaseNoValidationTag>))
             .arity,
             pinned,
@@ -9383,11 +9291,12 @@ impl LiftoffCompiler {
             BranchTableIterator::<NoValidationTag>::next(&raw mut table_iterator),
             br_targets,
         );
+        // DCHECK(!table_iterator.has_next());
     }
 
     #[inline]
     pub unsafe fn else_(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, c: *mut LiftoffCompilerControl) {
-        if ControlBase::<ValueBaseNoValidationTag>::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
+        if ControlBase::reachable(c as *const ControlBase<ValueBaseNoValidationTag>) {
             if (*c).base.end_merge.reached {
                 LiftoffAssembler::merge_full_stack_with(&raw mut (*this).asm, &raw mut (*c).label_state);
             } else {
@@ -9413,22 +9322,22 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn get_spilled_registers_for_inspection(this: *mut Self) -> *mut SpilledRegistersForInspection {
+        rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
         // If we are generating debugging code, we really need to spill all
         // registers to make them inspectable when stopping at the trap.
-        let spilled =
-            Zone::make::<SpilledRegistersForInspection>((*this).zone, SpilledRegistersForInspection::new((*this).zone));
+        let spilled = Zone::make((*this).zone, SpilledRegistersForInspection::new((*this).zone));
         let mut i: u32 = 0;
         let e = CacheState::stack_height(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm));
         while i < e {
             'next: {
-                let slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+                let slot = SmallVectorZoneAllocator::index_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     i as usize,
                 );
                 if !(*slot).is_reg() {
                     break 'next;
                 }
-                ZoneVector::<SpilledRegistersForInspectionEntry>::push_back(
+                ZoneVector::push_back(
                     &raw mut (*spilled).entries,
                     &mut SpilledRegistersForInspectionEntry {
                         offset: (*slot).offset(),
@@ -9449,7 +9358,8 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         builtin: Builtin,
     ) -> OolTrapLabel {
-        let mut safepoint_info: *mut OutOfLineSafepointInfo = std::ptr::null_mut::<OutOfLineSafepointInfo>();
+        // DCHECK_IMPLIES(builtin == Builtin::kThrowWasmTrapMemOutOfBounds, v8_flags.wasm_bounds_checks);
+        let mut safepoint_info: *mut OutOfLineSafepointInfo = ptr::null_mut();
         let mut list = &raw mut (*this).out_of_line_code_without_safepoints;
         let mut spilling = AssumeSpilling::AssumeSpilling;
         // Execution does not return after a trap. Therefore we don't have to define
@@ -9457,11 +9367,11 @@ impl LiftoffCompiler {
         // However, if this is debug code, then we have to preserve the references
         // so that they can be inspected.
         if !matches!((*this).for_debugging, ForDebugging::NotForDebugging) {
+            // DCHECK(get_message_template_for_builtin(builtin).has_value());
             // Debug traps allow registers in the side table because the debug trap
             // builtin saves them for inspection.
             spilling = AssumeSpilling::AllowRegisters;
-            safepoint_info =
-                Zone::make::<OutOfLineSafepointInfo>((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
+            safepoint_info = Zone::make((*this).zone, OutOfLineSafepointInfo::new((*this).zone));
             CacheState::get_tagged_slots_for_ool_code(
                 LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
                 &raw mut (*safepoint_info).slots,
@@ -9498,6 +9408,7 @@ impl LiftoffCompiler {
         check_alignment: LiftoffCompilerAlignmentCheck,
     ) -> Register {
         // The decoder ensures that the access is not statically OOB.
+        rt::dcheck!(is_in_bounds_usize(offset, access_size as usize, (*memory).max_memory_size));
         let bounds_checks = (*memory).bounds_checks;
         // After bounds checking, we know that the index must be ptrsize, hence only
         // look at the lower word on 32-bit systems (the high word is bounds-checked
@@ -9510,7 +9421,7 @@ impl LiftoffCompiler {
                 access_size,
                 offset,
                 index_ptrsize,
-                pinned.bitor(LiftoffRegList::with_regs::<LiftoffRegister>(index)),
+                pinned.bitor(LiftoffRegList::with_regs(index)),
             );
         }
         // Without bounds checks (testing only), just return the ptrsize index.
@@ -9519,9 +9430,12 @@ impl LiftoffCompiler {
         }
         // We already checked that an access at `offset` is within max memory size.
         let end_offset = offset.wrapping_add(access_size as usize).wrapping_sub(1);
+        rt::dcheck!(end_offset < (*memory).max_memory_size);
         // Early return for trap handler.
         let use_trap_handler = matches!(force_check, ForceCheck::DontForceCheck)
             && matches!(bounds_checks, BoundsCheckStrategy::TrapHandler);
+        // DCHECK_IMPLIES(memory->is_memory64() && !v8_flags.wasm_memory64_trap_handling, bounds_checks ==
+        //     ExplicitBoundsChecks);
         if use_trap_handler {
             if WasmMemory::is_memory64(memory) {
                 let trap = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapMemOutOfBounds);
@@ -9537,6 +9451,7 @@ impl LiftoffCompiler {
             }
             // With trap handlers we should not have a register pair as input (we
             // would only return the lower half).
+            rt::dcheck!(index.is_gp());
             return index_ptrsize;
         }
         LiftoffRegList::set(&raw mut pinned, index_ptrsize);
@@ -9545,6 +9460,7 @@ impl LiftoffCompiler {
         if !WasmMemory::is_memory64(memory) {
             LiftoffAssembler::emit_u32_to_uintptr(&raw mut (*this).asm, index_ptrsize, index_ptrsize);
         } else if SYSTEM_POINTER_SIZE == INT32_SIZE {
+            rt::dcheck!(MAX_UINT32 as usize >= (*memory).max_memory_size);
             let trap = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapMemOutOfBounds);
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm,
@@ -9596,7 +9512,7 @@ impl LiftoffCompiler {
             );
             LiftoffAssembler::load_full_pointer(&raw mut (*this).asm, mem_size.gp(), mem_size.gp(), buffer_offset);
         }
-        if *SharedFlag::to_bool(&raw const (*memory).is_shared) {
+        if *SharedFlag::to_ref(&raw const (*memory).is_shared) {
             // mem_size holds the address of the atomic byte_length; dereference it.
             LiftoffAssembler::load_full_pointer(&raw mut (*this).asm, mem_size.gp(), mem_size.gp(), 0);
         }
@@ -9647,6 +9563,7 @@ impl LiftoffCompiler {
         index: Register,
         pinned: LiftoffRegList,
     ) {
+        rt::dcheck!(0 != access_size);
         // For access_size 1 there is no minimum alignment.
         if access_size == 1 {
             return;
@@ -9713,7 +9630,7 @@ impl LiftoffCompiler {
             data,
             StoreType::new(StoreTypeValue::I32Store),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
@@ -9729,10 +9646,12 @@ impl LiftoffCompiler {
             data,
             StoreType::new(StoreTypeValue::I32Store8),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
+        // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+        // DCHECK_EQ(1, descriptor.get_register_parameter_count());
         let param_reg = StaticCallInterfaceDescriptor::<WasmTraceGlobalDescriptor>::get_register_parameter(0);
         if info.gp().base.ne(param_reg.base) {
             LiftoffAssembler::move_(&raw mut (*this).asm, param_reg, info.gp(), INT_PTR_KIND);
@@ -9759,6 +9678,7 @@ impl LiftoffCompiler {
         offset: usize,
         position: i32,
     ) {
+        // DCHECK(v8_flags.trace_wasm_memory);
         // Before making the runtime call, spill all cache registers.
         LiftoffAssembler::spill_all_registers(&raw mut (*this).asm);
         let mut pinned = LiftoffRegList::new();
@@ -9770,10 +9690,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
-        let memory = vector::<WasmMemory, allocator<WasmMemory>>::index(
-            &raw const (*(*(*this).env).module).memories,
-            mem_index as usize,
-        );
+        let memory = vector::index(&raw const (*(*(*this).env).module).memories, mem_index as usize);
         if WasmMemory::is_memory64(memory) && !NEED_I64_REG_PAIR {
             LiftoffAssembler::load_constant(&raw mut (*this).asm, effective_offset, {
                 rt::local!(v = WasmValue::construct_from_usize(offset));
@@ -9790,6 +9707,7 @@ impl LiftoffCompiler {
         } else {
             // The offset is actually a 32-bits number when 'kNeedI64RegPair'
             // is true, so we just do 32-bits operations on it under memory64.
+            rt::dcheck!(MAX_UINT32 as usize >= offset);
             LiftoffAssembler::load_constant(&raw mut (*this).asm, effective_offset, {
                 rt::local!(v = WasmValue::construct_from_u32(offset as u32));
                 *v
@@ -9822,7 +9740,7 @@ impl LiftoffCompiler {
                     EXPR_I64_U_CONVERT_I32,
                     data,
                     effective_offset,
-                    std::ptr::null_mut::<Label>()
+                    ptr::null_mut()
                 ),
                 c"__ emit_type_conversion(kExprI64UConvertI32, data, effective_offset, nullptr)"
             );
@@ -9835,7 +9753,7 @@ impl LiftoffCompiler {
             data,
             StoreType::new(if SYSTEM_POINTER_SIZE == 8 { StoreTypeValue::I64Store } else { StoreTypeValue::I32Store }),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
@@ -9851,7 +9769,7 @@ impl LiftoffCompiler {
             data,
             StoreType::new(StoreTypeValue::I32Store),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
@@ -9867,7 +9785,7 @@ impl LiftoffCompiler {
             data,
             StoreType::new(StoreTypeValue::I32Store8),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
@@ -9883,10 +9801,12 @@ impl LiftoffCompiler {
             data,
             StoreType::new(StoreTypeValue::I32Store8),
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
         );
+        // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+        // DCHECK_EQ(1, descriptor.get_register_parameter_count());
         let param_reg = StaticCallInterfaceDescriptor::<WasmTraceMemoryDescriptor>::get_register_parameter(0);
         if info.gp().base.ne(param_reg.base) {
             LiftoffAssembler::move_(&raw mut (*this).asm, param_reg, info.gp(), INT_PTR_KIND);
@@ -9954,6 +9874,7 @@ impl LiftoffCompiler {
     pub unsafe fn get_memory_start(this: *mut Self, memory_index: i32, pinned: LiftoffRegList) -> Register {
         if memory_index == (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_index {
             let memory_start = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_start;
+            // DCHECK_NE(no_reg, memory_start);
             return memory_start;
         }
         Self::get_memory_start_slow(this, memory_index, pinned)
@@ -9963,6 +9884,7 @@ impl LiftoffCompiler {
     pub unsafe fn get_memory_start_slow(this: *mut Self, memory_index: i32, pinned: LiftoffRegList) -> Register {
         // This method should only be called if we cannot use the cached memory
         // start.
+        rt::dcheck!(memory_index != (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_mem_index);
         CacheState::clear_cached_mem_start_register(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm));
         let memory_start =
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned).gp();
@@ -9985,6 +9907,7 @@ impl LiftoffCompiler {
         index_val: *const ValueBaseNoValidationTag,
         result: *mut ValueBaseNoValidationTag,
     ) {
+        rt::dcheck!(type_.value_type().base.kind() == (*result).type_.base.kind());
         let mut needs_f16_to_f32_conv = false;
         if matches!(type_.value(), LoadTypeValue::F32LoadF16)
             && !LiftoffAssembler::supports_f16_mem_access(&raw mut (*this).asm)
@@ -10001,12 +9924,14 @@ impl LiftoffCompiler {
         let rc = reg_class_for(kind);
         // Only look at the slot, do not pop it yet (will happen in pop_to_register
         // below, if this is not a statically-in-bounds index).
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
+        rt::dcheck!((*index_val).type_.base.kind() == (*index_slot).kind());
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_slot).kind());
         if Self::index_statically_in_bounds(this, (*imm).memory, *index_slot, type_.size() as i32, &raw mut offset) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -10024,7 +9949,7 @@ impl LiftoffCompiler {
                 NO_REG,
                 offset,
                 type_,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 true,
                 i64_offset,
                 false,
@@ -10041,7 +9966,7 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I16, value, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I16, value, 0)]),
                     conv_ref,
                 );
                 LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F32, dst);
@@ -10061,7 +9986,7 @@ impl LiftoffCompiler {
                 ForceCheck::DontForceCheck,
                 LiftoffCompilerAlignmentCheck::DontCheckAlignment,
             );
-            let mut pinned = LiftoffRegList::with_regs::<Register>(index);
+            let mut pinned = LiftoffRegList::with_regs(index);
             // Load the memory start address only now to reduce register pressure
             // (important on ia32).
             let mem =
@@ -10098,7 +10023,7 @@ impl LiftoffCompiler {
                     &raw const dst,
                     ValueKind::Void,
                     ValueKind::F32,
-                    initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I16, value, 0)]),
+                    initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I16, value, 0)]),
                     conv_ref,
                 );
                 LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::F32, dst);
@@ -10106,7 +10031,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::push_register(&raw mut (*this).asm, kind, value);
             }
         }
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 false,
@@ -10151,7 +10076,7 @@ impl LiftoffCompiler {
             LiftoffCompilerAlignmentCheck::DontCheckAlignment,
         );
         let offset = (*imm).offset;
-        let pinned = LiftoffRegList::with_regs::<Register>(index);
+        let pinned = LiftoffRegList::with_regs(index);
         let addr = Self::get_memory_start(this, (*imm).mem_index as i32, pinned);
         let value = LiftoffAssembler::get_unused_register_reg_class(
             &raw mut (*this).asm,
@@ -10175,7 +10100,7 @@ impl LiftoffCompiler {
             Self::register_trapping_instruction(this, decoder, trapping_load_pc);
         }
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, value);
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             // Again load extend is different.
             let mem_rep: MachineRepresentation = if matches!(transform, LoadTransformationKind::Extend) {
                 MachineRepresentation::Word64
@@ -10226,6 +10151,7 @@ impl LiftoffCompiler {
             LiftoffCompilerAlignmentCheck::DontCheckAlignment,
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*_index).type_.base.kind());
         let offset = (*imm).offset;
         LiftoffRegList::set(&raw mut pinned, index);
         let addr = Self::get_memory_start(this, (*imm).mem_index as i32, pinned);
@@ -10251,7 +10177,7 @@ impl LiftoffCompiler {
             Self::register_trapping_instruction(this, decoder, trapping_load_pc);
         }
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, result);
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 false,
@@ -10274,6 +10200,7 @@ impl LiftoffCompiler {
         value_val: *const ValueBaseNoValidationTag,
     ) {
         let kind = type_.value_type().base.kind();
+        rt::dcheck!(kind == (*value_val).type_.base.kind());
         if !Self::check_supported_type(this, decoder, kind, c"store".as_ptr()) {
             return;
         }
@@ -10295,6 +10222,8 @@ impl LiftoffCompiler {
             type_ = StoreType::new(StoreTypeValue::I32Store16);
             // {value} was loaded into an FP register above, so it cannot alias with
             // {i16}.
+            rt::dcheck!(matches!(kind, ValueKind::F32));
+            rt::dcheck!(value.is_reg());
             let i16_ = LiftoffRegList::set_liftoff_register(
                 &raw mut pinned,
                 LiftoffAssembler::get_unused_register_reg_class(
@@ -10309,19 +10238,21 @@ impl LiftoffCompiler {
                 &raw const i16_,
                 ValueKind::Void,
                 ValueKind::I16,
-                initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, value.reg(), 0)]),
+                initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, value.reg(), 0)]),
                 conv_ref,
             );
             LiftoffVarState::make_register(&raw mut value, i16_);
         }
         let mut offset = (*imm).offset;
         let mut index = NO_REG;
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
+        rt::dcheck!((*index_val).type_.base.kind() == (*index_slot).kind());
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_val).type_.base.kind());
         if Self::index_statically_in_bounds(this, (*imm).memory, *index_slot, type_.size() as i32, &raw mut offset) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -10335,7 +10266,7 @@ impl LiftoffCompiler {
                     offset,
                     value.i32_const(),
                     type_,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     i64_offset,
                 );
             } else {
@@ -10347,14 +10278,15 @@ impl LiftoffCompiler {
                     value.reg(),
                     type_,
                     pinned,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     true,
                     i64_offset,
                 );
             }
         } else {
             let full_index = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned);
-            let force_check: ForceCheck = if V8_FLAGS.wasm_partial_oob_writes_are_noops.to_bool() || type_.size() == 1 {
+            let force_check: ForceCheck = if V8_FLAGS.wasm_partial_oob_writes_are_noops.to_value() || type_.size() == 1
+            {
                 ForceCheck::DontForceCheck
             } else {
                 ForceCheck::DoForceCheck
@@ -10377,7 +10309,7 @@ impl LiftoffCompiler {
             let mem =
                 LiftoffRegList::set(&raw mut pinned, Self::get_memory_start(this, (*imm).mem_index as i32, pinned));
             let mut outer_pinned = LiftoffRegList::new();
-            if V8_FLAGS.trace_wasm_memory.to_bool() {
+            if V8_FLAGS.trace_wasm_memory.to_value() {
                 LiftoffRegList::set(&raw mut outer_pinned, index);
             }
             if value.is_const() {
@@ -10409,7 +10341,7 @@ impl LiftoffCompiler {
                 Self::register_trapping_instruction(this, decoder, trapping_store_pc);
             }
         }
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 true,
@@ -10441,7 +10373,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new()),
         );
         let full_index = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned);
-        let force_check: ForceCheck = if V8_FLAGS.wasm_partial_oob_writes_are_noops.to_bool() || type_.size() == 1 {
+        let force_check: ForceCheck = if V8_FLAGS.wasm_partial_oob_writes_are_noops.to_value() || type_.size() == 1 {
             ForceCheck::DontForceCheck
         } else {
             ForceCheck::DoForceCheck
@@ -10458,6 +10390,7 @@ impl LiftoffCompiler {
             LiftoffCompilerAlignmentCheck::DontCheckAlignment,
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*_index).type_.base.kind());
         let offset = (*imm).offset;
         LiftoffRegList::set(&raw mut pinned, index);
         let addr = LiftoffRegList::set(&raw mut pinned, Self::get_memory_start(this, (*imm).mem_index as i32, pinned));
@@ -10476,7 +10409,7 @@ impl LiftoffCompiler {
         if matches!((*(*imm).memory).bounds_checks, BoundsCheckStrategy::TrapHandler) {
             Self::register_trapping_instruction(this, decoder, trapping_store_pc);
         }
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 true,
@@ -10529,7 +10462,7 @@ impl LiftoffCompiler {
             );
             LiftoffAssembler::load_full_pointer(&raw mut (*this).asm, mem_size.gp(), mem_size.gp(), buffer_offset);
         }
-        if *SharedFlag::to_bool(&raw const (*(*imm).memory).is_shared) {
+        if *SharedFlag::to_ref(&raw const (*(*imm).memory).is_shared) {
             // The Wasm spec requires memory.size to be atomic seq_cst for shared
             // memory. mem_size holds the address of BackingStore::byte_length.
             let load_type =
@@ -10541,7 +10474,7 @@ impl LiftoffCompiler {
                 NO_REG,
                 0,
                 load_type,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 atomic_memory_order::SEQ_CST,
                 pinned,
                 false,
@@ -10558,7 +10491,7 @@ impl LiftoffCompiler {
             let high_word = LiftoffAssembler::get_unused_register_reg_class(
                 &raw mut (*this).asm,
                 RegClass::GpReg,
-                LiftoffRegList::with_regs::<LiftoffRegister>(mem_size),
+                LiftoffRegList::with_regs(mem_size),
             );
             // The high word is always 0 on 32-bit systems.
             LiftoffAssembler::load_constant(&raw mut (*this).asm, high_word, {
@@ -10636,6 +10569,10 @@ impl LiftoffCompiler {
                 );
             }
         }
+        // DCHECK_EQ(0, descriptor.get_stack_parameter_count());
+        // DCHECK_EQ(2, descriptor.get_register_parameter_count());
+        // DCHECK_EQ(machine_type(kI32), descriptor.get_parameter_type(0));
+        // DCHECK_EQ(machine_type(kI32), descriptor.get_parameter_type(1));
         let num_pages_param_reg = StaticCallInterfaceDescriptor::<WasmMemoryGrowDescriptor>::get_register_parameter(1);
         if num_pages.gp().base.ne(num_pages_param_reg.base) {
             LiftoffAssembler::move_(&raw mut (*this).asm, num_pages_param_reg, num_pages.gp(), ValueKind::I32);
@@ -10674,7 +10611,7 @@ impl LiftoffCompiler {
                 EXPR_I64_S_CONVERT_I32,
                 result64,
                 result,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
             LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, result64);
         } else {
@@ -10688,20 +10625,18 @@ impl LiftoffCompiler {
         this: *mut Self,
         decoder: *mut WasmFullDecoderLiftoffCompiler,
     ) {
-        <UniqueArray<ValueType>>::new_for_overwrite_usize(
-            ret,
-            WasmFullDecoderLiftoffCompiler::stack_size(decoder) as usize,
-        );
+        rt::dcheck!(!matches!((*this).for_debugging, ForDebugging::NotForDebugging));
+        UniqueArray::new_for_overwrite_usize(ret, WasmFullDecoderLiftoffCompiler::stack_size(decoder) as usize);
         let _stack_value_types = rt::guard(ret);
         let mut depth: i32 = 0;
-        let range = reversed_ref::<UniqueArray<ValueType>, *mut ValueType>(ret);
+        let range = reversed_ref_2::<_, *mut ValueType>(ret);
         let mut begin = range.begin();
         let end = range.end();
-        while iterator::ne::<ValueType>(begin, end) {
+        while ne_2(begin, end) {
             let type_ = begin.deref();
             depth = depth.wrapping_add(1);
             *type_ = (*WasmFullDecoderLiftoffCompiler::stack_value(decoder, depth as u32)).type_;
-            reverse_iterator::<*mut ValueType>::inc(&raw mut begin);
+            reverse_iterator::<*mut ValueType>::inc_2(&raw mut begin);
         }
         core::mem::forget(_stack_value_types);
     }
@@ -10714,16 +10649,13 @@ impl LiftoffCompiler {
         assume_spilling: AssumeSpilling,
     ) {
         let stack_state = &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state;
-        <UniqueArray<EntryValue>>::new_for_overwrite_usize(
+        UniqueArray::new_for_overwrite_usize(
             ret,
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::size(
-                stack_state as *const SmallVectorZoneAllocator<LiftoffVarState, 16>,
-            ),
+            SmallVectorZoneAllocator::size(stack_state as *const SmallVectorZoneAllocator<LiftoffVarState, 16>),
         );
         let _values = rt::guard(ret);
         let mut index: i32 = 0;
-        let mut stack_value_type_ptr =
-            <UniqueArray<ValueType>>::begin(&raw const (*this).stack_value_types_for_debugging);
+        let mut stack_value_type_ptr = UniqueArray::begin(&raw const (*this).stack_value_types_for_debugging);
         // Iterate the operand stack control block by control block, so that we can
         // handle the implicit exception value for try blocks.
         let mut j = WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) as i32;
@@ -10732,7 +10664,7 @@ impl LiftoffCompiler {
             let next_control: *mut LiftoffCompilerControl = if j > 0 {
                 WasmFullDecoderLiftoffCompiler::control_at(decoder, (j - 1) as u32)
             } else {
-                std::ptr::null_mut::<LiftoffCompilerControl>()
+                ptr::null_mut()
             };
             let end_index = if !next_control.is_null() {
                 (*next_control)
@@ -10743,31 +10675,31 @@ impl LiftoffCompiler {
             } else {
                 CacheState::stack_height(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm))
             } as i32;
-            let mut exception_on_stack = ControlBase::<ValueBaseNoValidationTag>::is_try_catch(
-                control as *const ControlBase<ValueBaseNoValidationTag>,
-            ) || ControlBase::<ValueBaseNoValidationTag>::is_try_catchall(
-                control as *const ControlBase<ValueBaseNoValidationTag>,
-            );
+            let mut exception_on_stack =
+                ControlBase::is_try_catch(control as *const ControlBase<ValueBaseNoValidationTag>)
+                    || ControlBase::is_try_catchall(control as *const ControlBase<ValueBaseNoValidationTag>);
             while index < end_index {
-                let slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+                let slot = SmallVectorZoneAllocator::index_mut(
                     stack_state as *mut SmallVectorZoneAllocator<LiftoffVarState, 16>,
                     index as usize,
                 ) as *const LiftoffVarState;
-                let value = <UniqueArray<EntryValue>>::index(ret, index as usize);
+                let value = UniqueArray::index(ret, index as usize);
                 (*value).module = (*decoder).base.module;
                 (*value).index = index;
                 if exception_on_stack {
                     (*value).type_ = WASM_ANY_REF.as_non_null().base.to_value_type();
                     exception_on_stack = false;
                 } else if index < LiftoffAssembler::num_locals(&raw const (*this).asm) as i32 {
-                    (*value).type_ = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::local_type(
+                    (*value).type_ = WasmDecoder::local_type(
                         decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         index as u32,
                     );
                 } else {
+                    // DCHECK_LT(stack_value_type_ptr, stack_value_types_for_debugging.end());
                     (*value).type_ = *stack_value_type_ptr;
                     stack_value_type_ptr = stack_value_type_ptr.add(1);
                 }
+                // DCHECK(CompatibleStackSlotTypes(slot.kind(), value.type.kind()));
                 let on = (*slot).loc();
                 match on {
                     LiftoffVarStateLocation::IntConst => {
@@ -10776,11 +10708,13 @@ impl LiftoffCompiler {
                     }
                     LiftoffVarStateLocation::Register | LiftoffVarStateLocation::Stack => 'switch: {
                         if on == LiftoffVarStateLocation::Register {
+                            rt::dcheck!(!matches!(assume_spilling, AssumeSpilling::DidSpill));
                             if matches!(assume_spilling, AssumeSpilling::AllowRegisters) {
                                 (*value).storage = EntryStorage::Register;
                                 *(*value).reg_code() = (*slot).reg().liftoff_code();
                                 break 'switch;
                             }
+                            rt::dcheck!(matches!(assume_spilling, AssumeSpilling::AssumeSpilling));
                         }
                         (*value).storage = EntryStorage::Stack;
                         *(*value).stack_offset() = (*slot).offset();
@@ -10790,6 +10724,8 @@ impl LiftoffCompiler {
             }
             j -= 1;
         }
+        // DCHECK_EQ(values.size(), index);
+        // DCHECK_EQ(stack_value_types_for_debugging.data() + expected_value_stack_size, stack_value_type_ptr);
         core::mem::forget(_values);
     }
 
@@ -10809,7 +10745,7 @@ impl LiftoffCompiler {
             DebugSideTableBuilder::new_entry(
                 (*this).debug_sidetable_builder,
                 AssemblerBase::pc_offset_for_safepoint(&raw const (*this).asm.base.base),
-                Vector::<EntryValue>::from_span(<UniqueArray<EntryValue>>::as_span({
+                Vector::from_span(<UniqueArray<EntryValue>>::as_span({
                     Self::get_current_debug_side_table_entries(t.p(), this, decoder, assume_spilling);
                     t.live()
                 })),
@@ -10824,13 +10760,13 @@ impl LiftoffCompiler {
         spilling: AssumeSpilling,
     ) -> *mut DebugSideTableBuilderEntryBuilder {
         if (*this).debug_sidetable_builder.is_null() {
-            return std::ptr::null_mut::<DebugSideTableBuilderEntryBuilder>();
+            return ptr::null_mut();
         }
         {
             rt::temp!(t, UniqueArray<EntryValue>);
             DebugSideTableBuilder::new_ool_entry(
                 (*this).debug_sidetable_builder,
-                Vector::<EntryValue>::from_span(<UniqueArray<EntryValue>>::as_span({
+                Vector::from_span(<UniqueArray<EntryValue>>::as_span({
                     Self::get_current_debug_side_table_entries(t.p(), this, decoder, spilling);
                     t.live()
                 })),
@@ -10846,15 +10782,10 @@ impl LiftoffCompiler {
         args: *const ValueBaseNoValidationTag,
         p4: *mut ValueBaseNoValidationTag,
     ) {
-        Self::call_direct_with_call_jump_mode(
-            this,
-            decoder,
-            imm,
-            args,
-            std::ptr::null_mut::<ValueBaseNoValidationTag>(),
-            CallJumpMode::Call,
-        );
+        Self::call_direct_with_call_jump_mode(this, decoder, imm, args, ptr::null_mut(), CallJumpMode::Call);
         if !(*this).prototype_setup_end.is_null() {
+            rt::dcheck!((*(*this).prototype_setup_end).pc == Decoder::pc(decoder as *const Decoder));
+            // DCHECK_EQ(0, imm.sig->return_count());
             // Emit the end merge of the if/else split we materialized.
             LiftoffAssembler::merge_full_stack_with(
                 &raw mut (*this).asm,
@@ -10868,7 +10799,7 @@ impl LiftoffCompiler {
                 &raw mut (*this).asm.base,
                 MovableLabel::get(&raw mut (*(*this).prototype_setup_end).label),
             );
-            (*this).prototype_setup_end = std::ptr::null_mut::<FastPathEndState>(); // Done with this sequence.
+            (*this).prototype_setup_end = ptr::null_mut(); // Done with this sequence.
         }
     }
 
@@ -10904,14 +10835,7 @@ impl LiftoffCompiler {
         args: *const ValueBaseNoValidationTag,
     ) {
         Self::tierup_check_on_tail_call(this, decoder);
-        Self::call_direct_with_call_jump_mode(
-            this,
-            decoder,
-            imm,
-            args,
-            std::ptr::null_mut::<ValueBaseNoValidationTag>(),
-            CallJumpMode::TailCall,
-        );
+        Self::call_direct_with_call_jump_mode(this, decoder, imm, args, ptr::null_mut(), CallJumpMode::TailCall);
     }
 
     #[inline]
@@ -10951,9 +10875,7 @@ impl LiftoffCompiler {
         if depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -11007,9 +10929,7 @@ impl LiftoffCompiler {
         if depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -11055,7 +10975,7 @@ impl LiftoffCompiler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) {
-        Self::call_emit_fn_member_liftoff_register_member(this, fn_, dst, src1, src2, src3);
+        Self::call_emit_fn_member_with_4_args(this, fn_, dst, src1, src2, src3);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, dst);
     }
 
@@ -11069,19 +10989,15 @@ impl LiftoffCompiler {
         src3: LiftoffRegister,
         extra_args: i32,
     ) {
-        Self::call_emit_fn_member_liftoff_register_i32(this, fn_, dst, src1, src2, src3, extra_args);
+        Self::call_emit_fn_member_liftoff_register(this, fn_, dst, src1, src2, src3, extra_args);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, dst);
     }
 
     #[inline]
     pub unsafe fn emit_ter_op(this: *mut Self, fn_: rt::MemberFn) {
         let src3 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let src2 =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(src3));
-        let src1 = LiftoffAssembler::pop_to_register(
-            &raw mut (*this).asm,
-            LiftoffRegList::with_regs_3::<LiftoffRegister>(src3, src2),
-        );
+        let src2 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(src3));
+        let src1 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs_3(src3, src2));
         // Reusing src1 and src2 will complicate codegen for select for some
         // backend, so we allow only reusing src3 (the mask), and pin src1 and src2.
         // Additionally, only reuse src3 if it does not alias src1/src2,
@@ -11090,14 +11006,14 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_unused_register_reg_class(
                 &raw mut (*this).asm,
                 EMIT_TER_OP_RESULT_RC,
-                LiftoffRegList::with_regs_3::<LiftoffRegister>(src1, src2),
+                LiftoffRegList::with_regs_3(src1, src2),
             )
         } else {
             LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
                 &raw mut (*this).asm,
                 EMIT_TER_OP_RESULT_RC,
                 initializer_list::of(&[src3]),
-                LiftoffRegList::with_regs_3::<LiftoffRegister>(src1, src2),
+                LiftoffRegList::with_regs_3(src1, src2),
             )
         };
         Self::emit_ter_op_with_dst_member(this, fn_, dst, src1, src2, src3);
@@ -11109,17 +11025,13 @@ pub const EMIT_TER_OP_RESULT_RC: RegClass = RegClass::FpReg;
 impl LiftoffCompiler {
     #[inline]
     pub unsafe fn emit_relaxed_lane_select(this: *mut Self, lane_width: i32) {
+        rt::dcheck!(lane_width == 8 || lane_width == 32 || lane_width == 64);
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             let mask = LiftoffRegister::from_xmm_register(XMM0);
             LiftoffAssembler::pop_to_fixed_register(&raw mut (*this).asm, mask);
-            let src2 = LiftoffAssembler::pop_to_modifiable_register(
-                &raw mut (*this).asm,
-                LiftoffRegList::with_regs::<LiftoffRegister>(mask),
-            );
-            let src1 = LiftoffAssembler::pop_to_register(
-                &raw mut (*this).asm,
-                LiftoffRegList::with_regs_3::<LiftoffRegister>(src2, mask),
-            );
+            let src2 =
+                LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, LiftoffRegList::with_regs(mask));
+            let src1 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs_3(src2, mask));
             Self::emit_ter_op_with_dst_i32(
                 this,
                 rt::MemberFn::new(
@@ -11150,7 +11062,7 @@ impl LiftoffCompiler {
         let dst = LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
             &raw mut (*this).asm,
             reg_class_for(ValueKind::S128),
-            initializer_list::<LiftoffRegister>::new(),
+            initializer_list::new(),
             pinned,
         );
         Self::emit_ter_op_with_dst_i32(
@@ -11169,12 +11081,12 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn emit_simd_shift_op(this: *mut Self, fn_: rt::MemberFn, fn_imm: rt::MemberFn) {
-        let rhs_slot = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let rhs_slot = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             );
@@ -11197,7 +11109,7 @@ impl LiftoffCompiler {
                 initializer_list::of(&[operand]),
                 LiftoffRegList::new(),
             );
-            Self::call_emit_fn_member_liftoff_register_liftoff_register_3(this, fn_, dst, operand, count);
+            Self::call_emit_fn_member_with_3_args_3(this, fn_, dst, operand, count);
             LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, dst);
         }
     }
@@ -11215,15 +11127,14 @@ impl LiftoffCompiler {
         ext_ref: Option<unsafe fn() -> ExternalReference>,
     ) {
         let mut src2 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new());
-        let mut src1 =
-            LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs::<LiftoffRegister>(src2));
+        let mut src1 = LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::with_regs(src2));
         let dst = LiftoffAssembler::get_unused_register_reg_class_liftoff_register(
             &raw mut (*this).asm,
             EMIT_SIMD_FLOAT_BIN_OP_WITH_C_FALLBACK_RC,
             initializer_list::of(&[src1, src2]),
             LiftoffRegList::new(),
         );
-        swap_mut::<LiftoffRegister>(&raw mut src1, &raw mut src2);
+        swap_mut(&raw mut src1, &raw mut src2);
         if !emit_fn.get::<unsafe fn(*mut LiftoffAssembler, u8, u8, u8) -> bool, _>(&raw mut (*this).asm)(
             emit_fn.adjust(&raw mut (*this).asm),
             rt::same_bytes(dst),
@@ -11237,8 +11148,8 @@ impl LiftoffCompiler {
                 ValueKind::Void,
                 ValueKind::S128,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::S128, src1, 0),
-                    LiftoffVarState::with_r(ValueKind::S128, src2, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src1, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src2, 0),
                 ]),
                 rt::known(ext_ref)(),
             );
@@ -11288,9 +11199,9 @@ impl LiftoffCompiler {
                 ValueKind::Void,
                 ValueKind::S128,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::S128, src1, 0),
-                    LiftoffVarState::with_r(ValueKind::S128, src2, 0),
-                    LiftoffVarState::with_r(ValueKind::S128, src3, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src1, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src2, 0),
+                    LiftoffVarState::with_value(ValueKind::S128, src3, 0),
                 ]),
                 rt::known(ext_ref)(),
             );
@@ -11319,7 +11230,7 @@ impl LiftoffCompiler {
                 Self::emit_i8x16_swizzle(this, true);
             }
             EXPR_I8X16_POPCNT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_popcnt_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11327,7 +11238,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I8X16_SPLAT => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11335,7 +11246,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_SPLAT => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11343,7 +11254,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_SPLAT => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11351,7 +11262,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_SPLAT => {
-                Self::emit_un_op::<{ RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::GpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11374,18 +11285,18 @@ impl LiftoffCompiler {
                         &raw const value,
                         ValueKind::Void,
                         ValueKind::I16,
-                        initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src, 0)]),
+                        initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src, 0)]),
                         conv_ref,
                     );
                     LiftoffAssembler::emit_i16x8_splat(&raw mut (*this).asm, dst, value);
                 };
-                Self::emit_un_op_void_closure::<{ RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op_void_closure::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     emit_with_c_fallback,
                 );
             }
             EXPR_F32X4_SPLAT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11393,7 +11304,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_SPLAT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_splat_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11402,9 +11313,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11414,9 +11325,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11442,9 +11353,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_GT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11454,9 +11365,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_GT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11482,9 +11393,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_GE_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11494,9 +11405,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_GE_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11506,9 +11417,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11518,9 +11429,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11546,9 +11457,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_GT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11558,9 +11469,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_GT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11586,9 +11497,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_GE_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11598,9 +11509,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_GE_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11610,9 +11521,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11622,9 +11533,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11650,9 +11561,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_GT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11662,9 +11573,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_GT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11690,9 +11601,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_GE_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11702,9 +11613,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_GE_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11714,9 +11625,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11726,9 +11637,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11746,9 +11657,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_GT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11766,9 +11677,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_GE_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11832,9 +11743,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11844,9 +11755,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11856,9 +11767,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_LT => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11876,9 +11787,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_LE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11896,9 +11807,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_EQ => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11908,9 +11819,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_NE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11920,9 +11831,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_LT => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11940,9 +11851,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_LE => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11959,7 +11870,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_S128_NOT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_s128_not_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -11968,9 +11879,9 @@ impl LiftoffCompiler {
             }
             EXPR_S128_AND => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11980,9 +11891,9 @@ impl LiftoffCompiler {
             }
             EXPR_S128_OR => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -11992,9 +11903,9 @@ impl LiftoffCompiler {
             }
             EXPR_S128_XOR => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12011,7 +11922,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I8X16_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12019,7 +11930,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_V128_ANY_TRUE => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_v128_anytrue_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12027,7 +11938,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I8X16_ALL_TRUE => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_alltrue_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12035,7 +11946,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I8X16_BIT_MASK => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_bitmask_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12077,9 +11988,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12089,9 +12000,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_ADD_SAT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12101,9 +12012,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_ADD_SAT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12113,9 +12024,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12125,9 +12036,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_SUB_SAT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12137,9 +12048,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_SUB_SAT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12149,9 +12060,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_MIN_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12161,9 +12072,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_MIN_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12173,9 +12084,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_MAX_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12185,9 +12096,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_MAX_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12196,7 +12107,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12204,7 +12115,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_ALL_TRUE => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_alltrue_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12212,7 +12123,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_BIT_MASK => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_bitmask_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12254,9 +12165,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12266,9 +12177,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_ADD_SAT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12278,9 +12189,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_ADD_SAT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12290,9 +12201,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12302,9 +12213,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_SUB_SAT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12314,9 +12225,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_SUB_SAT_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12326,9 +12237,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12338,9 +12249,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_MIN_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12350,9 +12261,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_MIN_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12362,9 +12273,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_MAX_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12374,9 +12285,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_MAX_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12385,7 +12296,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_extadd_pairwise_i8x16_s_plain
@@ -12394,7 +12305,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_extadd_pairwise_i8x16_u_plain
@@ -12404,9 +12315,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXT_MUL_LOW_I8X16_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12417,9 +12328,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXT_MUL_LOW_I8X16_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12430,9 +12341,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXT_MUL_HIGH_I8X16_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12443,9 +12354,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXT_MUL_HIGH_I8X16_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12456,9 +12367,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_Q15_MUL_R_SAT_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12468,7 +12379,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12476,7 +12387,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_ALL_TRUE => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_alltrue_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12484,7 +12395,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_BIT_MASK => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_bitmask_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12526,9 +12437,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12538,9 +12449,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12550,9 +12461,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12562,9 +12473,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_MIN_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12574,9 +12485,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_MIN_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12586,9 +12497,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_MAX_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12598,9 +12509,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_MAX_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12610,9 +12521,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_DOT_I16X8_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12621,7 +12532,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_extadd_pairwise_i16x8_s_plain
@@ -12630,7 +12541,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_extadd_pairwise_i16x8_u_plain
@@ -12640,9 +12551,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EXT_MUL_LOW_I16X8_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12653,9 +12564,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EXT_MUL_LOW_I16X8_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12666,9 +12577,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EXT_MUL_HIGH_I16X8_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12679,9 +12590,9 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EXT_MUL_HIGH_I16X8_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12691,7 +12602,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12699,7 +12610,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_ALL_TRUE => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_alltrue_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12741,9 +12652,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12753,9 +12664,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12765,9 +12676,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12777,9 +12688,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EXT_MUL_LOW_I32X4_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12790,9 +12701,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EXT_MUL_LOW_I32X4_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12803,9 +12714,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EXT_MUL_HIGH_I32X4_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12816,9 +12727,9 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EXT_MUL_HIGH_I32X4_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -12828,7 +12739,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_BIT_MASK => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }, { ValueKind::I32 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::I32 as u8 }, { RegClass::FpReg as u8 }, { RegClass::GpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_bitmask_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -12836,7 +12747,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_S_CONVERT_I32X4_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_sconvert_i32x4_low_plain
@@ -12845,7 +12756,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_S_CONVERT_I32X4_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_sconvert_i32x4_high_plain
@@ -12854,7 +12765,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_U_CONVERT_I32X4_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_uconvert_i32x4_low_plain
@@ -12863,7 +12774,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_U_CONVERT_I32X4_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_uconvert_i32x4_high_plain
@@ -13008,7 +12919,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13016,7 +12927,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13024,7 +12935,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_SQRT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_sqrt_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13070,9 +12981,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13082,9 +12993,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13094,9 +13005,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13106,9 +13017,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_DIV => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13118,9 +13029,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_MIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13130,9 +13041,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_MAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13142,9 +13053,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_PMIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13154,9 +13065,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_PMAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13165,7 +13076,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13173,7 +13084,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_NEG => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_neg_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13181,7 +13092,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_SQRT => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_sqrt_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13227,9 +13138,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_ADD => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13239,9 +13150,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_SUB => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13251,9 +13162,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_MUL => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13263,9 +13174,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_DIV => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13275,9 +13186,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_MIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13287,9 +13198,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_MAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13299,9 +13210,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_PMIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13311,9 +13222,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_PMAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13322,7 +13233,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_S_CONVERT_F32X4 => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_sconvert_f32x4_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13330,7 +13241,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_U_CONVERT_F32X4 => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_uconvert_f32x4_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13338,7 +13249,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_S_CONVERT_I32X4 => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_sconvert_i32x4_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13346,7 +13257,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_U_CONVERT_I32X4 => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_uconvert_i32x4_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13425,9 +13336,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_S_CONVERT_I16X8 => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13438,9 +13349,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_U_CONVERT_I16X8 => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13451,9 +13362,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_S_CONVERT_I32X4 => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13464,9 +13375,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_U_CONVERT_I32X4 => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13476,7 +13387,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_S_CONVERT_I8X16_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_sconvert_i8x16_low_plain
@@ -13485,7 +13396,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_S_CONVERT_I8X16_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_sconvert_i8x16_high_plain
@@ -13494,7 +13405,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_U_CONVERT_I8X16_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_uconvert_i8x16_low_plain
@@ -13503,7 +13414,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_U_CONVERT_I8X16_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_uconvert_i8x16_high_plain
@@ -13512,7 +13423,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_S_CONVERT_I16X8_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_sconvert_i16x8_low_plain
@@ -13521,7 +13432,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_S_CONVERT_I16X8_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_sconvert_i16x8_high_plain
@@ -13530,7 +13441,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_U_CONVERT_I16X8_LOW => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_uconvert_i16x8_low_plain
@@ -13539,7 +13450,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_U_CONVERT_I16X8_HIGH => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_uconvert_i16x8_high_plain
@@ -13549,9 +13460,9 @@ impl LiftoffCompiler {
             }
             EXPR_S128_AND_NOT => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13561,9 +13472,9 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_ROUNDING_AVERAGE_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13574,9 +13485,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_ROUNDING_AVERAGE_U => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13586,7 +13497,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I8X16_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i8x16_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13594,7 +13505,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I16X8_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i16x8_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13602,7 +13513,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13610,7 +13521,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I64X2_ABS => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i64x2_abs_plain as unsafe fn(*mut LiftoffAssembler, u8, u8),
@@ -13618,7 +13529,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_CONVERT_LOW_I32X4_S => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_convert_low_i32x4_s_plain
@@ -13627,7 +13538,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_CONVERT_LOW_I32X4_U => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_convert_low_i32x4_u_plain
@@ -13636,7 +13547,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F64X2_PROMOTE_LOW_F32X4 => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f64x2_promote_low_f32x4_plain
@@ -13645,7 +13556,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_F32X4_DEMOTE_F64X2_ZERO => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_f32x4_demote_f64x2_zero_plain
@@ -13654,7 +13565,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_trunc_sat_f64x2_s_zero_plain
@@ -13663,7 +13574,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_trunc_sat_f64x2_u_zero_plain
@@ -13736,9 +13647,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_RELAXED_MIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13748,9 +13659,9 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_RELAXED_MAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13760,9 +13671,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_RELAXED_MIN => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13772,9 +13683,9 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_RELAXED_MAX => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13784,9 +13695,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_RELAXED_Q15_MUL_RS => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13796,7 +13707,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_RELAXED_TRUNC_F32X4_S => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_relaxed_trunc_f32x4_s_plain
@@ -13805,7 +13716,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_RELAXED_TRUNC_F32X4_U => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_relaxed_trunc_f32x4_u_plain
@@ -13814,7 +13725,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_relaxed_trunc_f64x2_s_zero_plain
@@ -13823,7 +13734,7 @@ impl LiftoffCompiler {
                 );
             }
             EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO => {
-                Self::emit_un_op::<{ RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }, { ValueKind::S128 as u8 }>(
+                Self::emit_un_op::<{ ValueKind::S128 as u8 }, { RegClass::FpReg as u8 }, { RegClass::FpReg as u8 }>(
                     this,
                     rt::MemberFn::new(
                         LiftoffAssembler::emit_i32x4_relaxed_trunc_f64x2_u_zero_plain
@@ -13833,9 +13744,9 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_DOT_I8X16_I7X16_S => {
                 Self::emit_bin_op::<
+                    { ValueKind::S128 as u8 },
                     { EMIT_BIN_OP_SRC_RC_SWAP_LHS_RHS as u8 },
                     { EMIT_BIN_OP_RESULT_RC_SWAP_LHS_RHS as u8 },
-                    { ValueKind::S128 as u8 },
                 >(
                     this,
                     rt::MemberFn::new(
@@ -13918,8 +13829,8 @@ impl LiftoffCompiler {
         match opcode {
             EXPR_I8X16_EXTRACT_LANE_S => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13930,8 +13841,8 @@ impl LiftoffCompiler {
             }
             EXPR_I8X16_EXTRACT_LANE_U => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13942,8 +13853,8 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXTRACT_LANE_S => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13954,8 +13865,8 @@ impl LiftoffCompiler {
             }
             EXPR_I16X8_EXTRACT_LANE_U => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13966,8 +13877,8 @@ impl LiftoffCompiler {
             }
             EXPR_I32X4_EXTRACT_LANE => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13978,8 +13889,8 @@ impl LiftoffCompiler {
             }
             EXPR_I64X2_EXTRACT_LANE => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                     { ValueKind::I64 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -13990,8 +13901,8 @@ impl LiftoffCompiler {
             }
             EXPR_F32X4_EXTRACT_LANE => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                     { ValueKind::F32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -14002,8 +13913,8 @@ impl LiftoffCompiler {
             }
             EXPR_F64X2_EXTRACT_LANE => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                     { ValueKind::F64 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -14014,8 +13925,8 @@ impl LiftoffCompiler {
             }
             EXPR_F16X8_EXTRACT_LANE => {
                 Self::emit_simd_extract_lane_op::<
-                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                     { ValueKind::F32 as u8 },
+                    { EMIT_SIMD_EXTRACT_LANE_OP_RESULT_RC_2 as u8 },
                 >(
                     this,
                     move |dst: LiftoffRegister, lhs: LiftoffRegister, imm_lane_idx: u8| {
@@ -14034,7 +13945,7 @@ impl LiftoffCompiler {
                             &raw const dst,
                             ValueKind::Void,
                             ValueKind::F32,
-                            initializer_list::of(&[LiftoffVarState::with_r(ValueKind::I16, value, 0)]),
+                            initializer_list::of(&[LiftoffVarState::with_value(ValueKind::I16, value, 0)]),
                             conv_ref,
                         );
                     },
@@ -14120,7 +14031,7 @@ impl LiftoffCompiler {
                             &raw const value,
                             ValueKind::Void,
                             ValueKind::I16,
-                            initializer_list::of(&[LiftoffVarState::with_r(ValueKind::F32, src2, 0)]),
+                            initializer_list::of(&[LiftoffVarState::with_value(ValueKind::F32, src2, 0)]),
                             conv_ref,
                         );
                         LiftoffAssembler::pop_to_fixed_register(&raw mut (*this).asm, src1);
@@ -14146,16 +14057,14 @@ impl LiftoffCompiler {
         let result_rc = RegClass::FpReg;
         let dst =
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, result_rc, LiftoffRegList::new());
-        let all_zeroes = all_of_str(
-            begin_const::<u8, 16>(&raw const (*imm).value),
-            end_const::<u8, 16>(&raw const (*imm).value),
-            |v: u8| v == 0,
-        );
-        let all_ones = all_of_str(
-            begin_const::<u8, 16>(&raw const (*imm).value),
-            end_const::<u8, 16>(&raw const (*imm).value),
-            |v: u8| v == 0xff,
-        );
+        let all_zeroes =
+            all_of::<_, u8, _>(begin_const(&raw const (*imm).value), end_const(&raw const (*imm).value), |v: u8| {
+                v == 0
+            });
+        let all_ones =
+            all_of::<_, u8, _>(begin_const(&raw const (*imm).value), end_const(&raw const (*imm).value), |v: u8| {
+                v == 0xff
+            });
         if all_zeroes {
             LiftoffAssembler::emit_s128_xor(&raw mut (*this).asm, dst, dst, dst);
         } else if all_ones {
@@ -14207,7 +14116,7 @@ impl LiftoffCompiler {
             &raw mut is_swizzle,
         );
         if needs_swap {
-            swap_mut::<LiftoffRegister>(&raw mut lhs, &raw mut rhs);
+            swap_mut(&raw mut lhs, &raw mut rhs);
         }
         LiftoffAssembler::emit_i8x16_shuffle(&raw mut (*this).asm, dst, lhs, rhs, shuffle as *const u8, is_swizzle);
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::S128, dst);
@@ -14243,7 +14152,7 @@ impl LiftoffCompiler {
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(*index_in_array).wrapping_sub(HEAP_OBJECT_TAG),
             tmp_reg,
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             WriteBarrierKind::NoWriteBarrier,
         );
         // Get the upper half word into tmp_reg and extend to a Smi.
@@ -14257,7 +14166,7 @@ impl LiftoffCompiler {
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(*index_in_array).wrapping_sub(HEAP_OBJECT_TAG),
             tmp_reg,
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             WriteBarrierKind::NoWriteBarrier,
         );
     }
@@ -14370,7 +14279,7 @@ impl LiftoffCompiler {
                     EXPR_I32_REINTERPRET_F32,
                     gp_reg,
                     value,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
                 Self::store32_bit_exception_value(this, values_array, index_in_array, gp_reg.gp(), pinned);
             }
@@ -14391,7 +14300,7 @@ impl LiftoffCompiler {
                     EXPR_I64_REINTERPRET_F64,
                     tmp_reg,
                     value,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
                 Self::store64_bit_exception_value(this, values_array, index_in_array, tmp_reg, pinned);
             }
@@ -14423,7 +14332,7 @@ impl LiftoffCompiler {
                         .wrapping_sub(HEAP_OBJECT_TAG),
                     value.gp(),
                     pinned,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     WriteBarrierKind::FullWriteBarrier,
                 );
             }
@@ -14461,7 +14370,7 @@ impl LiftoffCompiler {
                     EXPR_F32_REINTERPRET_I32,
                     value,
                     tmp_reg,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ValueKind::I64 => {
@@ -14479,7 +14388,7 @@ impl LiftoffCompiler {
                     EXPR_F64_REINTERPRET_I64,
                     value,
                     tmp_reg,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ValueKind::S128 => {
@@ -14515,7 +14424,7 @@ impl LiftoffCompiler {
                     NO_REG,
                     <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(*index as i32)
                         .wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 *index = (*index).wrapping_add(1);
@@ -14543,6 +14452,7 @@ impl LiftoffCompiler {
         for param in rt::values(range.begin(), range.end()) {
             Self::load_exception_value(this, param.base.kind(), values_array, &raw mut index, pinned);
         }
+        rt::dcheck!(index == WasmExceptionPackage::get_encoded_size_wasm_module((*decoder).base.module, tag));
     }
 
     #[inline]
@@ -14568,7 +14478,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::reset_osr_target(&raw mut (*this).asm);
         }
         LiftoffAssembler::push_exception(&raw mut (*this).asm);
-        ZoneVector::<LiftoffCompilerHandlerInfo>::push_back(
+        ZoneVector::push_back(
             &raw mut (*this).handlers,
             &mut LiftoffCompilerHandlerInfo { handler, pc_offset: handler_offset },
         );
@@ -14576,6 +14486,7 @@ impl LiftoffCompiler {
             decoder,
             WasmFullDecoderLiftoffCompiler::control_depth_of_current_catch(decoder),
         );
+        rt::dcheck!(!(*current_try).try_info.is_null());
         if (*(*current_try).try_info).catch_reached {
             LiftoffAssembler::merge_stack_with(
                 &raw mut (*this).asm,
@@ -14629,13 +14540,13 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, INT_PTR_KIND);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, INT_PTR_KIND);
+            FixedSizeSignature0::returns(&raw mut t, INT_PTR_KIND);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, INT_PTR_KIND);
             Self::call_builtin(
                 this,
                 builtin::WasmAllocateFixedArray,
                 &raw mut t_2 as *const Signature<ValueKind>,
-                initializer_list::of(&[LiftoffVarState::with_r(INT_PTR_KIND, encoded_size_reg, 0)]),
+                initializer_list::of(&[LiftoffVarState::with_value(INT_PTR_KIND, encoded_size_reg, 0)]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
@@ -14648,12 +14559,13 @@ impl LiftoffCompiler {
         // first value, such that we can just pop them from the value stack.
         let mut index = encoded_size;
         let sig = (*(*imm).tag).sig;
-        let mut param_idx = FunctionSig::parameter_count(sig);
+        let mut param_idx = FunctionSig::parameter_count_value_type(sig);
         while param_idx > 0 {
             let type_ = FunctionSig::get_param(sig, param_idx - 1);
             Self::store_exception_value(this, type_, values_array.gp(), &raw mut index, pinned);
             param_idx -= 1;
         }
+        rt::dcheck!(0 == index);
         // Load the exception tag.
         let exception_tag = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
@@ -14682,7 +14594,7 @@ impl LiftoffCompiler {
                 (*imm).base.index as i32,
             )
             .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
         // Finally, call WasmThrow.
@@ -14694,7 +14606,7 @@ impl LiftoffCompiler {
         }
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 3, 3>);
-            FixedSizeSignature0::<ValueKind>::params_value_kind_0(
+            FixedSizeSignature0::<ValueKind>::params_with_3_param_types(
                 &raw mut t,
                 INT_PTR_KIND,
                 INT_PTR_KIND,
@@ -14705,9 +14617,9 @@ impl LiftoffCompiler {
                 builtin::WasmThrow,
                 &raw mut t as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(INT_PTR_KIND, exception_tag, 0),
-                    LiftoffVarState::with_r(INT_PTR_KIND, values_array, 0),
-                    LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(instance_data), 0),
+                    LiftoffVarState::with_value(INT_PTR_KIND, exception_tag, 0),
+                    LiftoffVarState::with_value(INT_PTR_KIND, values_array, 0),
+                    LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(instance_data), 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
@@ -14731,9 +14643,10 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new()),
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_slot).kind());
         let mut offset = (*imm).offset;
         let mut outer_pinned = LiftoffRegList::new();
         let mut index = NO_REG;
@@ -14744,7 +14657,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             ); // Pop index.
@@ -14764,7 +14677,7 @@ impl LiftoffCompiler {
             LiftoffRegList::set(&raw mut pinned, index);
         }
         let addr = LiftoffRegList::set(&raw mut pinned, Self::get_memory_start(this, (*imm).mem_index as i32, pinned));
-        if V8_FLAGS.trace_wasm_memory.to_bool() && index.base.ne(NO_REG.base) {
+        if V8_FLAGS.trace_wasm_memory.to_value() && index.base.ne(NO_REG.base) {
             LiftoffRegList::set(&raw mut outer_pinned, index);
         }
         LiftoffAssembler::atomic_store(
@@ -14774,12 +14687,12 @@ impl LiftoffCompiler {
             offset,
             value,
             type_,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             (*imm).memory_order,
             outer_pinned,
             i64_offset,
         );
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 true,
@@ -14801,9 +14714,10 @@ impl LiftoffCompiler {
     ) {
         let kind = type_.value_type().base.kind();
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_slot).kind());
         let mut offset = (*imm).offset;
         let mut index = NO_REG;
         let mut pinned = LiftoffRegList::new();
@@ -14814,7 +14728,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             ); // Pop index.
@@ -14853,10 +14767,11 @@ impl LiftoffCompiler {
             i64_offset,
         );
         if index.base.ne(NO_REG.base) && matches!((*(*imm).memory).bounds_checks, BoundsCheckStrategy::TrapHandler) {
+            rt::dcheck!(trapping_load_pc != 0);
             Self::register_trapping_instruction(this, decoder, trapping_load_pc);
         }
         LiftoffAssembler::push_register(&raw mut (*this).asm, kind, value);
-        if V8_FLAGS.trace_wasm_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_memory.to_value() {
             Self::trace_memory_operation(
                 this,
                 false,
@@ -14887,11 +14802,12 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, value.reg_class(), pinned),
         );
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         let mut offset = (*imm).offset;
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_slot).kind());
         let mut index = NO_REG;
         if Self::index_statically_in_bounds_and_aligned(
             this,
@@ -14900,7 +14816,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             ); // Pop index.
@@ -14930,7 +14846,7 @@ impl LiftoffCompiler {
             rt::same_bytes(value),
             rt::same_bytes(result),
             rt::same_bytes(type_),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             i64_offset,
             LiftoffAssemblerEndianness::Little as u32,
         );
@@ -14958,11 +14874,12 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, reg_class_for(result_kind), pinned),
         );
-        let index_slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let index_slot = SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         let mut offset = (*imm).offset;
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
+        rt::dcheck!(if i64_offset { ValueKind::I64 } else { ValueKind::I32 } == (*index_slot).kind());
         let mut index = NO_REG;
         if Self::index_statically_in_bounds_and_aligned(
             this,
@@ -14971,7 +14888,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+            SmallVectorZoneAllocator::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 1,
             ); // Pop index.
@@ -15000,7 +14917,7 @@ impl LiftoffCompiler {
             new_value,
             result,
             type_,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             i64_offset,
         );
         LiftoffAssembler::push_register(&raw mut (*this).asm, result_kind, result);
@@ -15065,7 +14982,7 @@ impl LiftoffCompiler {
         );
         // Convert the top value of the stack (the timeout) from I64 to a BigInt,
         // which we can then pass to the atomic.wait builtin.
-        let i64_timeout = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let i64_timeout = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         {
@@ -15075,8 +14992,8 @@ impl LiftoffCompiler {
                 this,
                 if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                    FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[i64_timeout]),
@@ -15090,7 +15007,7 @@ impl LiftoffCompiler {
         let expected: Register = if matches!(kind, ValueKind::I32) {
             LiftoffAssembler::peek_to_register(&raw mut (*this).asm, 1, LiftoffRegList::new()).gp()
         } else {
-            let i64_expected = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+            let i64_expected = *SmallVectorZoneAllocator::end_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             )
             .offset(-2);
@@ -15101,8 +15018,8 @@ impl LiftoffCompiler {
                     this,
                     if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                     {
-                        FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                        FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                        FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                        FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                         &raw mut t_2
                     } as *const Signature<ValueKind>,
                     initializer_list::of(&[i64_expected]),
@@ -15115,13 +15032,14 @@ impl LiftoffCompiler {
         // Compute index + offset into a fresh pointer-sized register after BigInt
         // conversions. For memory32, zero-extend to uintptr to prevent 64-bit
         // sign-extension of >=2GiB offsets.
-        let mut pinned = LiftoffRegList::with_regs::<Register>(expected);
+        let mut pinned = LiftoffRegList::with_regs(expected);
         let index = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::peek_to_register(&raw mut (*this).asm, 2, pinned),
         );
         let index_plus_offset: Register;
         if WasmMemory::is_memory64((*imm).memory) {
+            rt::dcheck!(!NEED_I64_REG_PAIR || index.is_gp_pair());
             // On 32-bit platforms, bounds_check_mem already trapped if the high word of
             // the 64-bit index was non-zero. The index fits in pointer size.
             let index_ptrsize: Register = if NEED_I64_REG_PAIR { index.low_gp() } else { index.gp() };
@@ -15156,7 +15074,7 @@ impl LiftoffCompiler {
                 );
             }
         }
-        let timeout = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let timeout = *SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -15164,7 +15082,7 @@ impl LiftoffCompiler {
             if matches!(kind, ValueKind::I32) { builtin::WasmI32AtomicWait } else { builtin::WasmI64AtomicWait };
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 4, 4>);
-            FixedSizeSignature0::<ValueKind>::params_2(
+            FixedSizeSignature0::params_with_4_param_types(
                 &raw mut t,
                 ValueKind::I32,
                 INT_PTR_KIND,
@@ -15177,8 +15095,8 @@ impl LiftoffCompiler {
                 &raw mut t as *const Signature<ValueKind>,
                 initializer_list::of(&[
                     LiftoffVarState::with_offset(ValueKind::I32, (*imm).mem_index as i32, 0),
-                    LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(index_plus_offset), 0),
-                    LiftoffVarState::with_r(expected_kind, LiftoffRegister::new(expected), 0),
+                    LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(index_plus_offset), 0),
+                    LiftoffVarState::with_value(expected_kind, LiftoffRegister::new(expected), 0),
                     timeout,
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
@@ -15235,8 +15153,8 @@ impl LiftoffCompiler {
             this,
             ValueKind::I32,
             initializer_list::of(&[
-                LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(addr), 0),
-                LiftoffVarState::with_r(ValueKind::I32, num_waiters_to_wake, 0),
+                LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(addr), 0),
+                LiftoffVarState::with_value(ValueKind::I32, num_waiters_to_wake, 0),
             ]),
             ExternalReference::wasm_atomic_notify(),
         );
@@ -15893,7 +15811,7 @@ impl LiftoffCompiler {
         // (ia32 doesn't require any alignment for these operation) and there are only
         // painfully few registers available on ia32.
 
-        if !*SharedFlag::to_bool(&raw const (*field).struct_imm.shared) && matches!(field_kind, ValueKind::I64) {
+        if !*SharedFlag::to_ref(&raw const (*field).struct_imm.shared) && matches!(field_kind, ValueKind::I64) {
             // On some architectures atomic operations require aligned accesses while
             // unshared objects don't have the required alignment for 64 bit
             // operations.
@@ -16107,7 +16025,7 @@ impl LiftoffCompiler {
         }
         // Special implementation for unshared objects which don't guarantee aligned
         // i64 values.
-        if !*SharedFlag::to_bool(&raw const (*field).struct_imm.shared) && matches!(field_kind, ValueKind::I64) {
+        if !*SharedFlag::to_ref(&raw const (*field).struct_imm.shared) && matches!(field_kind, ValueKind::I64) {
             let result_reg = LiftoffRegList::set_liftoff_register(
                 &raw mut pinned,
                 LiftoffAssembler::get_unused_register_reg_class(
@@ -16204,6 +16122,7 @@ impl LiftoffCompiler {
         p7: *mut ValueBaseNoValidationTag,
     ) {
         let kind = expected_value_arg.type_.base.kind();
+        rt::dcheck!(matches!(kind, ValueKind::I32 | ValueKind::I64) || is_reference(kind));
         let timeout_ns_i64 = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         // Convert the timeout from I64 to a BigInt.
         {
@@ -16213,16 +16132,16 @@ impl LiftoffCompiler {
                 this,
                 if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                    FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[timeout_ns_i64]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
-        let mut timeout = LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
-        let mut expected_value = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let mut timeout = LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
+        let mut expected_value = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         if matches!(kind, ValueKind::I64) {
@@ -16240,8 +16159,8 @@ impl LiftoffCompiler {
                     this,
                     if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                     {
-                        FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                        FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                        FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                        FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                         &raw mut t_2
                     } as *const Signature<ValueKind>,
                     initializer_list::of(&[expected_value]),
@@ -16251,7 +16170,7 @@ impl LiftoffCompiler {
             timeout = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
             // Replace untagged expected_value with allocated BigInt:
             LiftoffAssembler::drop_values(&raw mut (*this).asm, 1);
-            expected_value = LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
+            expected_value = LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
         } else {
             expected_value = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         }
@@ -16273,7 +16192,7 @@ impl LiftoffCompiler {
         {
             rt::local!(t, FixedSizeSignature<ValueKind, 0, 5, 5>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 5, 6>);
-            FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_0(
+            FixedSizeSignature0::<ValueKind>::params_with_5_param_types(
                 t,
                 ValueKind::Ref,
                 ValueKind::I32,
@@ -16281,7 +16200,7 @@ impl LiftoffCompiler {
                 ValueKind::Ref,
                 ValueKind::Ref,
             );
-            FixedSizeSignature::<ValueKind, 0, 5, 5>::returns::<6>(t_2, t, ValueKind::I32);
+            FixedSizeSignature::returns(t_2, t, ValueKind::I32);
             Self::call_builtin(
                 this,
                 target,
@@ -16314,6 +16233,7 @@ impl LiftoffCompiler {
         p8: *mut ValueBaseNoValidationTag,
     ) {
         let kind = expected_value_arg.type_.base.kind();
+        rt::dcheck!(matches!(kind, ValueKind::I32 | ValueKind::I64) || is_reference(kind));
         let timeout_ns_i64 = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         // Convert the timeout from I64 to a BigInt.
         {
@@ -16323,16 +16243,16 @@ impl LiftoffCompiler {
                 this,
                 if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                    FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[timeout_ns_i64]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
-        let mut timeout = LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
-        let mut expected_value = *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
+        let mut timeout = LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
+        let mut expected_value = *SmallVectorZoneAllocator::back_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         );
         if matches!(kind, ValueKind::I64) {
@@ -16350,8 +16270,8 @@ impl LiftoffCompiler {
                     this,
                     if NEED_I64_REG_PAIR { builtin::I32PairToBigInt } else { builtin::I64ToBigInt },
                     {
-                        FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                        FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I64);
+                        FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                        FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I64);
                         &raw mut t_2
                     } as *const Signature<ValueKind>,
                     initializer_list::of(&[expected_value]),
@@ -16361,14 +16281,14 @@ impl LiftoffCompiler {
             timeout = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
             // Replace untagged expected_value with allocated BigInt:
             LiftoffAssembler::drop_values(&raw mut (*this).asm, 1);
-            expected_value = LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
+            expected_value = LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(RETURN_REGISTER0), 0);
         } else {
             expected_value = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         }
         // We need to pop these values after the previous builtin call(s),
         // because register VarStates will get spilled and registers will be
         // overwritten by them.
-        let mut pinned = LiftoffRegList::with_regs::<Register>(RETURN_REGISTER0);
+        let mut pinned = LiftoffRegList::with_regs(RETURN_REGISTER0);
         let index = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, pinned),
@@ -16388,6 +16308,7 @@ impl LiftoffCompiler {
             && matches!((*this).null_check_strategy, NullCheckStrategy::TrapHandler);
         Self::bounds_check_array(this, decoder, implicit_null_check, array, index, pinned);
         let elem_size_shift = value_kind_size_log2(kind);
+        rt::dcheck!(elem_size_shift != 0);
         LiftoffAssembler::emit_i32_shli(&raw mut (*this).asm, index.gp(), index.gp(), elem_size_shift);
         LiftoffAssembler::emit_i32_addi(
             &raw mut (*this).asm,
@@ -16407,7 +16328,7 @@ impl LiftoffCompiler {
         {
             rt::local!(t, FixedSizeSignature<ValueKind, 0, 5, 5>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 5, 6>);
-            FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_0(
+            FixedSizeSignature0::<ValueKind>::params_with_5_param_types(
                 t,
                 ValueKind::Ref,
                 ValueKind::I32,
@@ -16415,14 +16336,14 @@ impl LiftoffCompiler {
                 ValueKind::Ref,
                 ValueKind::Ref,
             );
-            FixedSizeSignature::<ValueKind, 0, 5, 5>::returns::<6>(t_2, t, ValueKind::I32);
+            FixedSizeSignature::returns(t_2, t, ValueKind::I32);
             Self::call_builtin(
                 this,
                 target,
                 t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::Ref, array, 0),
-                    LiftoffVarState::with_r(ValueKind::I32, index, 0),
+                    LiftoffVarState::with_value(ValueKind::Ref, array, 0),
+                    LiftoffVarState::with_value(ValueKind::I32, index, 0),
                     expected_value,
                     waitqueue,
                     timeout,
@@ -16457,8 +16378,8 @@ impl LiftoffCompiler {
             this,
             ValueKind::I32,
             initializer_list::of(&[
-                LiftoffVarState::with_r(ValueKind::RefNull, waitqueue_reg, 0),
-                LiftoffVarState::with_r(ValueKind::I32, max_waiters, 0),
+                LiftoffVarState::with_value(ValueKind::RefNull, waitqueue_reg, 0),
+                LiftoffVarState::with_value(ValueKind::I32, max_waiters, 0),
             ]),
             ExternalReference::wasm_waitqueue_notify(),
         );
@@ -16473,12 +16394,12 @@ impl LiftoffCompiler {
     ) {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmWaitqueueNew,
                 &raw mut t as *const Signature<ValueKind>,
-                initializer_list::<LiftoffVarState>::new(),
+                initializer_list::new(),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
@@ -16530,7 +16451,7 @@ impl LiftoffCompiler {
         // needed (ia32 doesn't require any alignment for these operation) and there
         // are only painfully few registers available on ia32.
 
-        if !*SharedFlag::to_bool(&(*array_obj).type_.base.is_shared()) && matches!(elem_kind, ValueKind::I64) {
+        if !*SharedFlag::to_ref(&(*array_obj).type_.base.is_shared()) && matches!(elem_kind, ValueKind::I64) {
             // On some architectures atomic operations require aligned accesses while
             // unshared objects don't have the required alignment for 64 bit
             // operations.
@@ -16612,7 +16533,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16625,7 +16546,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16638,7 +16559,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16651,7 +16572,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16664,7 +16585,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16677,7 +16598,7 @@ impl LiftoffCompiler {
                         offset as usize,
                         value,
                         result_reg,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                         pinned,
                     );
                     break 'switch;
@@ -16690,7 +16611,7 @@ impl LiftoffCompiler {
                     value,
                     result_reg,
                     StoreType::for_value_kind(elem_kind),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -16749,7 +16670,7 @@ impl LiftoffCompiler {
         }
         // Special implementation for unshared objects which don't guarantee aligned
         // i64 values.
-        if !*SharedFlag::to_bool(&(*array_obj).type_.base.is_shared()) && matches!(elem_kind, ValueKind::I64) {
+        if !*SharedFlag::to_ref(&(*array_obj).type_.base.is_shared()) && matches!(elem_kind, ValueKind::I64) {
             let result_reg = LiftoffRegList::set_liftoff_register(
                 &raw mut pinned,
                 LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, reg_class_for(elem_kind), pinned),
@@ -16807,7 +16728,7 @@ impl LiftoffCompiler {
                 expected_value,
                 new_value,
                 result_reg,
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 pinned,
             );
         } else {
@@ -16820,7 +16741,7 @@ impl LiftoffCompiler {
                 new_value,
                 result_reg,
                 StoreType::for_value_kind(elem_kind),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
             );
         }
@@ -16853,10 +16774,11 @@ impl LiftoffCompiler {
             return LiftoffVarState::with_offset(INT_PTR_KIND, slot.i32_const(), 0);
         }
         // For memory32 on 64-bit hosts, zero-extend.
+        rt::dcheck!(!is_64bit_value); // Handled above.
         let reg = LiftoffAssembler::load_to_modifiable_register(&raw mut (*this).asm, slot, *pinned);
         LiftoffAssembler::emit_u32_to_uintptr(&raw mut (*this).asm, reg.gp(), reg.gp());
         LiftoffRegList::set_liftoff_register(pinned, reg);
-        LiftoffVarState::with_r(INT_PTR_KIND, reg, 0)
+        LiftoffVarState::with_value(INT_PTR_KIND, reg, 0)
     }
 
     /// This is a helper function that traps with TableOOB if any bit is set in
@@ -16867,6 +16789,7 @@ impl LiftoffCompiler {
     /// However, it only applies for the rare case of 32-bit platforms with
     /// table64.
     #[inline]
+    // DCHECK_EQ(no_reg, high_word);
     pub unsafe fn check_high_word_empty_for_table_type(
         this: *mut Self,
         decoder: *mut WasmFullDecoderLiftoffCompiler,
@@ -16886,7 +16809,12 @@ impl LiftoffCompiler {
         stack_index: i32,
         pinned: *mut LiftoffRegList,
     ) -> LiftoffVarState {
-        let slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        rt::dcheck!(0 <= stack_index);
+        rt::dcheck!(
+            (stack_index as i128)
+                < CacheState::stack_height(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)) as i128
+        );
+        let slot = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset((-1 - stack_index) as isize);
@@ -16907,9 +16835,10 @@ impl LiftoffCompiler {
         }
         let reg = LiftoffAssembler::load_to_modifiable_register(&raw mut (*this).asm, *slot, *pinned);
         // For memory32 on 64-bit hosts, zero-extend.
+        rt::dcheck!(!is_mem64); // Handled above.
         LiftoffAssembler::emit_u32_to_uintptr(&raw mut (*this).asm, reg.gp(), reg.gp());
         LiftoffRegList::set_liftoff_register(pinned, reg);
-        LiftoffVarState::with_r(INT_PTR_KIND, reg, 0)
+        LiftoffVarState::with_value(INT_PTR_KIND, reg, 0)
     }
 
     /// Same as {pop_index_to_var_state}, but saturates 64-bit values on 32-bit
@@ -16941,6 +16870,7 @@ impl LiftoffCompiler {
         if src.is_reg() {
             LiftoffRegList::set_liftoff_register(&raw mut pinned, src.reg());
         }
+        // DCHECK(MatchingMemTypeOnTopOfStack(imm.memory.memory));
         let dst = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let mut instance_data = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data;
         if instance_data.base.eq(NO_REG.base) {
@@ -16969,7 +16899,7 @@ impl LiftoffCompiler {
             this,
             ValueKind::I32,
             initializer_list::of(&[
-                LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
+                LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
                 LiftoffVarState::with_offset(ValueKind::I32, (*imm).memory.base.index as i32, 0),
                 dst,
                 src,
@@ -17006,7 +16936,7 @@ impl LiftoffCompiler {
             this,
             ValueKind::Void,
             initializer_list::of(&[
-                LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
+                LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
                 LiftoffVarState::with_offset(ValueKind::I32, (*imm).index as i32, 0),
             ]),
             ExternalReference::wasm_data_drop(),
@@ -17026,8 +16956,12 @@ impl LiftoffCompiler {
         let mut mem_offsets_high_word = NO_REG;
         let mut pinned = LiftoffRegList::new();
         // The type of {size} is the min of {src} and {dst} (where {kI32 < I64}).
+        // DCHECK(MatchingAddressTypeOnTopOfStack(imm.memory_dst.memory->is_memory64() &&
+        //     imm.memory_src.memory->is_memory64()));
         let size = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
+        // DCHECK(MatchingMemTypeOnTopOfStack(imm.memory_src.memory));
         let src = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
+        // DCHECK(MatchingMemTypeOnTopOfStack(imm.memory_dst.memory));
         let dst = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let mut instance_data = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data;
         if instance_data.base.eq(NO_REG.base) {
@@ -17038,6 +16972,7 @@ impl LiftoffCompiler {
         LiftoffRegList::set(&raw mut pinned, instance_data);
         // TODO(crbug.com/41480344): The stack state in the OOL code should reflect
         // the state before popping any values (for a better debugging experience).
+        // DCHECK_IMPLIES(Is64(), mem_offsets_high_word == no_reg);
         if !is64() && mem_offsets_high_word.base.ne(NO_REG.base) {
             // If any high word has bits set, jump to the OOB trap.
             let trap = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapMemOutOfBounds);
@@ -17055,7 +16990,7 @@ impl LiftoffCompiler {
             this,
             ValueKind::I32,
             initializer_list::of(&[
-                LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
+                LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
                 LiftoffVarState::with_offset(ValueKind::I32, (*imm).memory_dst.base.index as i32, 0),
                 LiftoffVarState::with_offset(ValueKind::I32, (*imm).memory_src.base.index as i32, 0),
                 dst,
@@ -17088,11 +17023,13 @@ impl LiftoffCompiler {
         Self::fuzzer_charge_steps(this, decoder, 0, LiftoffRegList::new());
         let mut mem_offsets_high_word = NO_REG;
         let mut pinned = LiftoffRegList::new();
+        // DCHECK(MatchingMemTypeOnTopOfStack(imm.memory));
         let size = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let value = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         if value.is_reg() {
             LiftoffRegList::set_liftoff_register(&raw mut pinned, value.reg());
         }
+        // DCHECK(MatchingMemTypeOnTopOfStack(imm.memory));
         let dst = Self::pop_index_to_var_state(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let mut instance_data = (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data;
         if instance_data.base.eq(NO_REG.base) {
@@ -17120,7 +17057,7 @@ impl LiftoffCompiler {
             this,
             ValueKind::I32,
             initializer_list::of(&[
-                LiftoffVarState::with_r(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
+                LiftoffVarState::with_value(INT_PTR_KIND, LiftoffRegister::new(instance_data), 0),
                 LiftoffVarState::with_offset(ValueKind::I32, (*imm).base.index as i32, 0),
                 dst,
                 value,
@@ -17181,7 +17118,7 @@ impl LiftoffCompiler {
         // Trap if any bit in high word was set.
         Self::check_high_word_empty_for_table_type(this, decoder, index_high_word, &raw mut pinned);
         {
-            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_0(INT_PTR_KIND, ValueKind::I32, ValueKind::I32, SMI_KIND, SMI_KIND));
+            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_with_5_param_types(INT_PTR_KIND, ValueKind::I32, ValueKind::I32, SMI_KIND, SMI_KIND));
             Self::call_builtin(
                 this,
                 builtin::WasmTableInit,
@@ -17247,7 +17184,7 @@ impl LiftoffCompiler {
             0,
             empty_fixed_array,
             pinned,
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             WriteBarrierKind::FullWriteBarrier,
         );
     }
@@ -17272,7 +17209,7 @@ impl LiftoffCompiler {
         // Trap if any bit in the combined high words was set.
         Self::check_high_word_empty_for_table_type(this, decoder, index_high_word, &raw mut pinned);
         {
-            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_0(INT_PTR_KIND, INT_PTR_KIND, INT_PTR_KIND, SMI_KIND, SMI_KIND));
+            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_with_5_param_types(INT_PTR_KIND, INT_PTR_KIND, INT_PTR_KIND, SMI_KIND, SMI_KIND));
             Self::call_builtin(
                 this,
                 builtin::WasmTableCopy,
@@ -17301,15 +17238,15 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_smi(this, table_index_reg, (*imm).base.index as i32);
-        let table_index = LiftoffVarState::with_r(SMI_KIND, table_index_reg, 0);
+        let table_index = LiftoffVarState::with_value(SMI_KIND, table_index_reg, 0);
         // If `delta` is, OOB table.grow should return -1.
         let delta = Self::pop_index_to_var_state_saturating(this, &raw mut pinned);
         let value = LiftoffAssembler::pop_var_state(&raw mut (*this).asm);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, SMI_KIND);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, SMI_KIND);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 SMI_KIND,
@@ -17337,7 +17274,7 @@ impl LiftoffCompiler {
                 EXPR_I64_S_CONVERT_I32,
                 result64,
                 LiftoffRegister::new(RETURN_REGISTER0),
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
             LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, result64);
         } else {
@@ -17386,7 +17323,7 @@ impl LiftoffCompiler {
             NO_REG,
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at((*imm).base.index as i32)
                 .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
         let length_field_size = WasmTableObject::CURRENT_LENGTH_OFFSET_END
@@ -17400,7 +17337,7 @@ impl LiftoffCompiler {
             NO_REG,
             offset_of!(WasmTableObject, current_length) - HEAP_OBJECT_TAG as usize,
             LoadType::new(if length_field_size == 4 { LoadTypeValue::I32Load } else { LoadTypeValue::I64Load }),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
             false,
@@ -17419,7 +17356,7 @@ impl LiftoffCompiler {
                 EXPR_I64_S_CONVERT_I32,
                 result64,
                 LiftoffRegister::new(result),
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
             LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::I64, result64);
         } else {
@@ -17450,7 +17387,7 @@ impl LiftoffCompiler {
         Self::check_high_word_empty_for_table_type(this, decoder, high_words, &raw mut pinned);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 4, 4>);
-            FixedSizeSignature0::<ValueKind>::params_2(
+            FixedSizeSignature0::params_with_4_param_types(
                 &raw mut t,
                 INT_PTR_KIND,
                 INT_PTR_KIND,
@@ -17493,7 +17430,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, LiftoffRegList::new()),
         );
-        if V8_FLAGS.wasm_merged_descriptors.to_bool() {
+        if V8_FLAGS.wasm_merged_descriptors.to_value() {
             // The descriptor is the RTT, but we have to check if it's null, and
             // there's no load that could trigger an implicit check.
             if (*descriptor_value).type_.base.is_nullable() {
@@ -17534,14 +17471,14 @@ impl LiftoffCompiler {
         if initial_values_on_stack && StructTypeBase::first_field_can_be_prototype(struct_type as *const StructTypeBase)
         {
             let slot = StructTypeBase::field_count(struct_type as *const StructTypeBase).wrapping_neg() as i32;
-            return *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+            return *SmallVectorZoneAllocator::end_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             )
             .offset(slot as isize);
         }
         let reg = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned);
         Self::load_smi(this, reg, 0);
-        LiftoffVarState::with_r(ValueKind::Ref, reg, 0)
+        LiftoffVarState::with_value(ValueKind::Ref, reg, 0)
     }
 
     #[inline]
@@ -17563,7 +17500,7 @@ impl LiftoffCompiler {
             Self::check_max_steps(
                 this,
                 decoder,
-                VariantRegister::from_arg_0::<i32, i32>(StructTypeBase::field_count(
+                VariantRegister::from_arg_0::<_, i32>(StructTypeBase::field_count(
                     (*imm).struct_type as *const StructTypeBase,
                 ) as i32),
                 LiftoffRegList::new(),
@@ -17576,13 +17513,13 @@ impl LiftoffCompiler {
                 this,
                 (*imm).struct_type,
                 initial_values_on_stack,
-                LiftoffRegList::with_regs::<LiftoffRegister>(rtt),
+                LiftoffRegList::with_regs(rtt),
             );
             {
                 let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
                 let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-                FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+                FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                FixedSizeSignature::params_with_3_param_types_2(
                     &raw mut t_2,
                     &raw mut t,
                     ValueKind::Ref,
@@ -17594,7 +17531,7 @@ impl LiftoffCompiler {
                     builtin::WasmAllocateDescriptorStruct,
                     &raw mut t_2 as *const Signature<ValueKind>,
                     initializer_list::of(&[
-                        LiftoffVarState::with_r(ValueKind::Ref, rtt, 0),
+                        LiftoffVarState::with_value(ValueKind::Ref, rtt, 0),
                         LiftoffVarState::with_offset(ValueKind::I32, (*imm).base.index.base.index as i32, 0),
                         first_field,
                     ]),
@@ -17608,14 +17545,14 @@ impl LiftoffCompiler {
                 let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
                 Self::call_builtin(
                     this,
-                    if *SharedFlag::to_bool(&raw const is_shared) {
+                    if *SharedFlag::to_ref(&raw const is_shared) {
                         builtin::WasmAllocateSharedStructWithRtt
                     } else {
                         builtin::WasmAllocateStructWithRtt
                     },
                     {
-                        FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                        FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
+                        FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                        FixedSizeSignature::params_with_2_param_types_2(
                             &raw mut t_2,
                             &raw mut t,
                             ValueKind::Ref,
@@ -17624,7 +17561,7 @@ impl LiftoffCompiler {
                         &raw mut t_2
                     } as *const Signature<ValueKind>,
                     initializer_list::of(&[
-                        LiftoffVarState::with_r(ValueKind::Ref, rtt, 0),
+                        LiftoffVarState::with_value(ValueKind::Ref, rtt, 0),
                         LiftoffVarState::with_offset(ValueKind::I32, WasmStruct::size((*imm).struct_type), 0),
                     ]),
                     WasmFullDecoderLiftoffCompiler::position(decoder),
@@ -17632,10 +17569,10 @@ impl LiftoffCompiler {
             }
         }
         let obj = LiftoffRegister::new(RETURN_REGISTER0);
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(obj);
-        let in_old_space = *SharedFlag::to_bool(&raw const (*type_).is_shared)
+        let mut pinned = LiftoffRegList::with_regs(obj);
+        let in_old_space = *SharedFlag::to_ref(&raw const (*type_).is_shared)
             || TypeDefinition::is_descriptor(type_)
-            || FlagValues::SINGLE_GENERATION.to_bool();
+            || FlagValues::SINGLE_GENERATION.to_value();
         let mut i = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
         while i > 0 {
             i -= 1;
@@ -17686,7 +17623,7 @@ impl LiftoffCompiler {
             );
             LiftoffRegList::clear(&raw mut pinned, value);
         }
-        if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+        if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
             LiftoffAssembler::atomic_fence(&raw mut (*this).asm, atomic_memory_order::ACQ_REL);
         }
         // If this assert fails then initialization of padding field might be
@@ -17898,7 +17835,7 @@ impl LiftoffCompiler {
         // Max length check.
         let length = LiftoffAssembler::load_to_register(
             &raw mut (*this).asm,
-            *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+            *SmallVectorZoneAllocator::end_mut(
                 &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             )
             .offset(-1),
@@ -17924,14 +17861,14 @@ impl LiftoffCompiler {
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
             Self::call_builtin(
                 this,
-                if *SharedFlag::to_bool(&raw const is_shared) {
+                if *SharedFlag::to_ref(&raw const is_shared) {
                     builtin::WasmAllocateSharedArray_Uninitialized
                 } else {
                     builtin::WasmAllocateArray_Uninitialized
                 },
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                    FixedSizeSignature::params_with_3_param_types_2(
                         &raw mut t_2,
                         &raw mut t,
                         ValueKind::Ref,
@@ -17941,9 +17878,9 @@ impl LiftoffCompiler {
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::Ref, rtt, 0),
+                    LiftoffVarState::with_value(ValueKind::Ref, rtt, 0),
                     /* length */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
@@ -17954,7 +17891,7 @@ impl LiftoffCompiler {
         }
         Self::maybe_osr(this);
         let obj = LiftoffRegister::new(RETURN_REGISTER0);
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(obj);
+        let mut pinned = LiftoffRegList::with_regs(obj);
         let length = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, pinned),
@@ -17985,7 +17922,7 @@ impl LiftoffCompiler {
         // {obj} is in new-space.
         // OR
         // {value} is read-only.
-        let in_old_space = *SharedFlag::to_bool(&raw const is_shared) || FlagValues::SINGLE_GENERATION.to_bool();
+        let in_old_space = *SharedFlag::to_ref(&raw const is_shared) || FlagValues::SINGLE_GENERATION.to_value();
         Self::array_fill_impl(
             this,
             decoder,
@@ -18002,7 +17939,7 @@ impl LiftoffCompiler {
                 WriteBarrierKind::NoWriteBarrier
             },
         );
-        if *SharedFlag::to_bool(&raw const is_shared) {
+        if *SharedFlag::to_ref(&raw const is_shared) {
             LiftoffAssembler::atomic_fence(&raw mut (*this).asm, atomic_memory_order::ACQ_REL);
         }
         LiftoffAssembler::push_register(&raw mut (*this).asm, ValueKind::Ref, obj);
@@ -18082,6 +18019,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
+        rt::dcheck!(!index_plus_length.eq(array_length));
         LiftoffAssembler::emit_i32_add(&raw mut (*this).asm, index_plus_length.gp(), length.gp(), index.gp());
         let trap = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapArrayOutOfBounds);
         LiftoffAssembler::emit_cond_jump(
@@ -18254,6 +18192,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
+        rt::dcheck!(reg_class_for((*(*imm).array_type).element_type().base.kind()) == value.reg_class());
         let index = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, pinned),
@@ -18303,6 +18242,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
+        rt::dcheck!(reg_class_for((*(*imm).array_type).element_type().base.kind()) == value.reg_class());
         let index = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, pinned),
@@ -18389,29 +18329,29 @@ impl LiftoffCompiler {
         // Builtin parameter order:
         // [dst_index, src_index, length, dst, src].
         {
-            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_0(ValueKind::I32, ValueKind::I32, ValueKind::I32, ValueKind::RefNull, ValueKind::RefNull));
+            rt::local!(FixedSizeSignature<ValueKind, 0, 5, 5>, t = FixedSizeSignature0::<ValueKind>::params_with_5_param_types(ValueKind::I32, ValueKind::I32, ValueKind::I32, ValueKind::RefNull, ValueKind::RefNull));
             Self::call_builtin(
                 this,
                 builtin::WasmArrayCopy,
                 t as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-4),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-2),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-5),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-3),
@@ -18442,14 +18382,14 @@ impl LiftoffCompiler {
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
             Self::call_builtin(
                 this,
-                if *SharedFlag::to_bool(&raw const is_shared) {
+                if *SharedFlag::to_ref(&raw const is_shared) {
                     builtin::WasmAllocateSharedArray_Uninitialized
                 } else {
                     builtin::WasmAllocateArray_Uninitialized
                 },
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+                    FixedSizeSignature::params_with_3_param_types_2(
                         &raw mut t_2,
                         &raw mut t,
                         ValueKind::Ref,
@@ -18459,7 +18399,7 @@ impl LiftoffCompiler {
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    LiftoffVarState::with_r(ValueKind::Ref, rtt, 0),
+                    LiftoffVarState::with_value(ValueKind::Ref, rtt, 0),
                     LiftoffVarState::with_offset(ValueKind::I32, elem_count, 0),
                     LiftoffVarState::with_offset(ValueKind::I32, value_kind_size(elem_kind), 0),
                 ]),
@@ -18472,8 +18412,8 @@ impl LiftoffCompiler {
         if !Self::check_supported_type(this, decoder, elem_kind, c"array.new_fixed".as_ptr()) {
             return;
         }
-        let write_barrier: WriteBarrierKind = if (*SharedFlag::to_bool(&raw const is_shared)
-            || FlagValues::SINGLE_GENERATION.to_bool())
+        let write_barrier: WriteBarrierKind = if (*SharedFlag::to_ref(&raw const is_shared)
+            || FlagValues::SINGLE_GENERATION.to_value())
             && (*(*array_imm).array_type).element_type().base.is_ref()
         {
             WriteBarrierKind::FullWriteBarrier
@@ -18482,7 +18422,7 @@ impl LiftoffCompiler {
         };
         let mut i = elem_count.wrapping_sub(1);
         while i >= 0 {
-            let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(array);
+            let mut pinned = LiftoffRegList::with_regs(array);
             let element = LiftoffRegList::set_liftoff_register(
                 &raw mut pinned,
                 LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
@@ -18506,7 +18446,7 @@ impl LiftoffCompiler {
             );
             i -= 1;
         }
-        if *SharedFlag::to_bool(&raw const is_shared) {
+        if *SharedFlag::to_ref(&raw const is_shared) {
             LiftoffAssembler::atomic_fence(&raw mut (*this).asm, atomic_memory_order::ACQ_REL);
         }
         // Push the array onto the stack.
@@ -18531,7 +18471,7 @@ impl LiftoffCompiler {
         if (*this).prototype_setup_end.is_null()
             && matches!((*this).for_debugging, ForDebugging::NotForDebugging)
             && (*decoder).base.enabled.has_custom_descriptors()
-            && V8_FLAGS.wasm_js_interop.to_bool()
+            && V8_FLAGS.wasm_js_interop.to_value()
         {
             rt::object!(
                 matcher = PrototypeSetupSequenceDetector::construct(
@@ -18599,7 +18539,7 @@ impl LiftoffCompiler {
                     actual,
                     NO_REG,
                     field_offset,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 Self::load_smi(this, expected, WellKnownImport::ConfigureAllPrototypes as i32);
@@ -18638,7 +18578,7 @@ impl LiftoffCompiler {
                         temp,
                         StoreType::new(StoreTypeValue::I32Store),
                         pinned,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                         false,
                         false,
                     );
@@ -18668,7 +18608,7 @@ impl LiftoffCompiler {
                         PrototypeSetupSequenceDetector::global_offset(matcher),
                     )
                     .wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 // The {matcher} started at the current position, so the positions
@@ -18678,14 +18618,14 @@ impl LiftoffCompiler {
                     .wrapping_add(PrototypeSetupSequenceDetector::final_call_position(matcher));
                 {
                     let mut t = rt::room!(FixedSizeSignature<ValueKind, 0, 2, 2>);
-                    FixedSizeSignature0::<ValueKind>::params_3(&raw mut t, INT_PTR_KIND, ValueKind::Ref);
+                    FixedSizeSignature0::params_with_2_param_types(&raw mut t, INT_PTR_KIND, ValueKind::Ref);
                     Self::call_builtin(
                         this,
                         builtin::WasmConfigureAllPrototypesOpt,
                         &raw mut t as *const Signature<ValueKind>,
                         initializer_list::of(&[
-                            LiftoffVarState::with_r(INT_PTR_KIND, buffer, 0),
-                            LiftoffVarState::with_r(ValueKind::Ref, global, 0),
+                            LiftoffVarState::with_value(INT_PTR_KIND, buffer, 0),
+                            LiftoffVarState::with_value(ValueKind::Ref, global, 0),
                         ]),
                         position as i32,
                     );
@@ -18698,6 +18638,7 @@ impl LiftoffCompiler {
                 let stack_depth = CacheState::stack_height(LiftoffAssembler::cache_state_mut(&raw mut (*this).asm))
                     .wrapping_sub(num_locals);
                 // The decoder has already dropped start/length and pushed the array.
+                // DCHECK_EQ(decoder->stack_size(), stack_depth + 1 - num_exceptions);
                 {
                     rt::local!(
                         CacheState,
@@ -18737,8 +18678,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 5, 6>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_1(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_1(
                 t_2,
                 &raw mut t,
                 ValueKind::I32,
@@ -18754,17 +18695,17 @@ impl LiftoffCompiler {
                 initializer_list::of(&[
                     /* segment */ LiftoffVarState::with_offset(ValueKind::I32, (*segment_imm).index as i32, 0),
                     /* offset */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-2),
                     /* length */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    /* is_element */ LiftoffVarState::with_r(SMI_KIND, is_element_reg, 0),
-                    /* rtt */ LiftoffVarState::with_r(ValueKind::Ref, rtt, 0),
+                    /* is_element */ LiftoffVarState::with_value(SMI_KIND, is_element_reg, 0),
+                    /* rtt */ LiftoffVarState::with_value(ValueKind::Ref, rtt, 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
@@ -18812,27 +18753,27 @@ impl LiftoffCompiler {
         // Builtin parameter order: array_index, segment_offset, length,
         //                          segment_index, array.
         {
-            rt::local!(FixedSizeSignature<ValueKind, 0, 6, 6>, t = FixedSizeSignature0::<ValueKind>::params_value_kind_value_kind_value_kind(ValueKind::I32, ValueKind::I32, ValueKind::I32, SMI_KIND, SMI_KIND, ValueKind::RefNull));
+            rt::local!(FixedSizeSignature<ValueKind, 0, 6, 6>, t = FixedSizeSignature0::<ValueKind>::params_with_6_param_types(ValueKind::I32, ValueKind::I32, ValueKind::I32, SMI_KIND, SMI_KIND, ValueKind::RefNull));
             Self::call_builtin(
                 this,
                 builtin::WasmArrayInitSegment,
                 t as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-3),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-2),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    LiftoffVarState::with_r(SMI_KIND, segment_index_reg, 0),
-                    LiftoffVarState::with_r(SMI_KIND, is_element_reg, 0),
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    LiftoffVarState::with_value(SMI_KIND, segment_index_reg, 0),
+                    LiftoffVarState::with_value(SMI_KIND, is_element_reg, 0),
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-4),
@@ -18936,7 +18877,7 @@ impl LiftoffCompiler {
         if implicit_check {
             Self::register_trapping_instruction(this, decoder, protected_load_pc);
         }
-        if !V8_FLAGS.wasm_merged_descriptors.to_bool() {
+        if !V8_FLAGS.wasm_merged_descriptors.to_value() {
             Self::load_object_field(
                 this,
                 decoder,
@@ -18985,7 +18926,7 @@ impl LiftoffCompiler {
             NO_REG,
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(type_index.base.index as i32)
                 .wrapping_sub(HEAP_OBJECT_TAG),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
         );
         rtt
@@ -19085,7 +19026,7 @@ impl LiftoffCompiler {
                     NO_REG,
                     offset_of!(Map, instance_type) - HEAP_OBJECT_TAG as usize,
                     LoadType::new(LoadTypeValue::I32Load16U),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                     false,
                     false,
@@ -19118,13 +19059,14 @@ impl LiftoffCompiler {
             // Constant-time subtyping check: load exactly one candidate RTT from the
             // supertypes list.
             if compare_last_super {
+                rt::dcheck!(TypeDefinition::has_descriptor(type_));
                 LiftoffAssembler::load_tagged_pointer(
                     &raw mut (*this).asm,
                     tmp1,
                     tmp1,
                     NO_REG,
                     (offset_of!(Map, dependent_code) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             } else {
@@ -19137,7 +19079,7 @@ impl LiftoffCompiler {
                     tmp1,
                     NO_REG,
                     type_info_offset,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 let length_offset = (offset_of!(WasmTypeInfo, supertypes_length) as i32).wrapping_sub(HEAP_OBJECT_TAG);
@@ -19164,7 +19106,7 @@ impl LiftoffCompiler {
                     WasmTypeInfo::SUPERTYPES_OFFSET
                         .wrapping_add((rtt_depth as i32).wrapping_mul(TAGGED_SIZE))
                         .wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
             }
@@ -19264,8 +19206,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::RefNull,
@@ -19276,11 +19218,11 @@ impl LiftoffCompiler {
                 builtin,
                 &raw mut t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    LiftoffVarState::with_r(ValueKind::I32, null_succeeds_reg, 0),
+                    LiftoffVarState::with_value(ValueKind::I32, null_succeeds_reg, 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
@@ -19301,8 +19243,8 @@ impl LiftoffCompiler {
     ) {
         match type_.base.generic_kind() {
             generic_kind::EQ => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_test_from_any(
@@ -19319,8 +19261,8 @@ impl LiftoffCompiler {
                 Self::abstract_type_check_i31_check(this, decoder, *obj, null_succeeds);
             }
             generic_kind::STRUCT => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_test_from_any(
@@ -19334,8 +19276,8 @@ impl LiftoffCompiler {
                 Self::abstract_type_check_struct_check(this, decoder, *obj, null_succeeds);
             }
             generic_kind::ARRAY => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_test_from_any(
@@ -19357,6 +19299,7 @@ impl LiftoffCompiler {
             | generic_kind::NO_EXN
             | generic_kind::NO_CONT
             | generic_kind::NO_WAITQUEUE => {
+                rt::dcheck!(null_succeeds);
                 Self::emit_is_null(this, EXPR_REF_IS_NULL, (*obj).type_);
             }
             // These may never need a cast as they are either implicitly convertible
@@ -19389,7 +19332,7 @@ impl LiftoffCompiler {
         obj: *const ValueBaseNoValidationTag,
         result: *mut ValueBaseNoValidationTag,
     ) {
-        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_bool() {
+        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_value() {
             return;
         }
         let rtt = Self::rtt_canon(this, decoder, (*result).type_.ref_index(), LiftoffRegList::new());
@@ -19404,7 +19347,7 @@ impl LiftoffCompiler {
         desc: *const ValueBaseNoValidationTag,
         result: *mut ValueBaseNoValidationTag,
     ) {
-        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_bool() {
+        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_value() {
             LiftoffAssembler::drop_values(&raw mut (*this).asm, 1); // Drop the descriptor, pretend it was consumed.
             return;
         }
@@ -19421,7 +19364,7 @@ impl LiftoffCompiler {
         rtt: LiftoffRegister,
         rtt_is_custom_descriptor: bool,
     ) {
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(rtt);
+        let mut pinned = LiftoffRegList::with_regs(rtt);
         let obj_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
@@ -19478,8 +19421,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::RefNull,
@@ -19490,11 +19433,11 @@ impl LiftoffCompiler {
                 builtin,
                 &raw mut t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    LiftoffVarState::with_r(ValueKind::I32, null_succeeds_reg, 0),
+                    LiftoffVarState::with_value(ValueKind::I32, null_succeeds_reg, 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
@@ -19512,13 +19455,13 @@ impl LiftoffCompiler {
         result_val: *mut ValueBaseNoValidationTag,
         null_succeeds: bool,
     ) {
-        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_bool() {
+        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_value() {
             return;
         }
         match type_.base.generic_kind() {
             generic_kind::EQ => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_cast_from_any(
@@ -19535,8 +19478,8 @@ impl LiftoffCompiler {
                 Self::abstract_type_cast_i31_check(this, *obj, decoder, null_succeeds);
             }
             generic_kind::STRUCT => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_cast_from_any(
@@ -19550,8 +19493,8 @@ impl LiftoffCompiler {
                 Self::abstract_type_cast_struct_check(this, *obj, decoder, null_succeeds);
             }
             generic_kind::ARRAY => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::call_builtin_unshared_cast_from_any(
@@ -19573,6 +19516,7 @@ impl LiftoffCompiler {
             | generic_kind::NO_EXN
             | generic_kind::NO_CONT
             | generic_kind::NO_WAITQUEUE => {
+                rt::dcheck!(null_succeeds);
                 Self::assert_null_typecheck(this, decoder, obj, result_val);
             }
             // These may never need a cast as they are either implicitly convertible
@@ -19648,14 +19592,12 @@ impl LiftoffCompiler {
         null_succeeds: bool,
         rtt_is_custom_descriptor: bool,
     ) {
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(rtt);
+        let mut pinned = LiftoffRegList::with_regs(rtt);
         // Avoid having sequences of branches do duplicate work.
         if depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 pinned,
@@ -19751,14 +19693,12 @@ impl LiftoffCompiler {
         null_succeeds: bool,
         rtt_is_custom_descriptor: bool,
     ) {
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(rtt);
+        let mut pinned = LiftoffRegList::with_regs(rtt);
         // Avoid having sequences of branches do duplicate work.
         if depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 pinned,
@@ -19820,9 +19760,7 @@ impl LiftoffCompiler {
         if depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -19841,8 +19779,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::RefNull,
@@ -19853,11 +19791,11 @@ impl LiftoffCompiler {
                 builtin,
                 &raw mut t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
-                    LiftoffVarState::with_r(ValueKind::I32, null_succeeds_reg, 0),
+                    LiftoffVarState::with_value(ValueKind::I32, null_succeeds_reg, 0),
                 ]),
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
@@ -19889,8 +19827,8 @@ impl LiftoffCompiler {
     ) {
         match type_.base.generic_kind() {
             generic_kind::EQ => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -19909,8 +19847,8 @@ impl LiftoffCompiler {
                 Self::br_on_abstract_type_i31_check(this, obj, decoder, depth, null_succeeds);
             }
             generic_kind::STRUCT => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -19926,8 +19864,8 @@ impl LiftoffCompiler {
                 Self::br_on_abstract_type_struct_check(this, obj, decoder, depth, null_succeeds);
             }
             generic_kind::ARRAY => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -19951,14 +19889,8 @@ impl LiftoffCompiler {
             | generic_kind::NO_EXN
             | generic_kind::NO_CONT
             | generic_kind::NO_WAITQUEUE => {
-                Self::br_on_null(
-                    this,
-                    decoder,
-                    obj,
-                    depth,
-                    /* pass_null_along_branch */ true,
-                    std::ptr::null_mut::<ValueBaseNoValidationTag>(),
-                );
+                rt::dcheck!(null_succeeds);
+                Self::br_on_null(this, decoder, obj, depth, /* pass_null_along_branch */ true, ptr::null_mut());
             }
             // These may never need a cast as they are either implicitly convertible
             // or never convertible for any given type.
@@ -19995,8 +19927,8 @@ impl LiftoffCompiler {
     ) {
         match type_.base.generic_kind() {
             generic_kind::EQ => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -20015,8 +19947,8 @@ impl LiftoffCompiler {
                 Self::br_on_non_abstract_type_i31_check(this, obj, decoder, depth, null_succeeds);
             }
             generic_kind::STRUCT => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -20032,8 +19964,8 @@ impl LiftoffCompiler {
                 Self::br_on_non_abstract_type_struct_check(this, obj, decoder, depth, null_succeeds);
             }
             generic_kind::ARRAY => {
-                if V8_FLAGS.wasm_shared.to_bool()
-                    && !*SharedFlag::to_bool(&type_.base.is_shared())
+                if V8_FLAGS.wasm_shared.to_value()
+                    && !*SharedFlag::to_ref(&type_.base.is_shared())
                     && WASM_ANY_REF.base.eq((*obj).type_.as_nullable(Nullability::Nullable))
                 {
                     Self::br_on_cast_abstract_from_any_reject_shared(
@@ -20057,11 +19989,12 @@ impl LiftoffCompiler {
             | generic_kind::NO_EXN
             | generic_kind::NO_CONT
             | generic_kind::NO_WAITQUEUE => {
+                rt::dcheck!(null_succeeds);
                 Self::br_on_non_null(
                     this,
                     decoder,
                     obj,
-                    std::ptr::null_mut::<ValueBaseNoValidationTag>(),
+                    ptr::null_mut(),
                     depth,
                     /* drop_null_on_fallthrough */ false,
                 );
@@ -20120,11 +20053,11 @@ impl LiftoffCompiler {
             Self::load_null_value(this, TypeCheck::null_reg(check), type_);
         }
         if (*check).no_match.is_null() {
-            optional::<OolTrapLabel>::emplace(
+            optional::emplace(
                 &raw mut (*check).trap,
                 &mut Self::add_out_of_line_trap(this, decoder, (*check).no_match_trap),
             );
-            (*check).no_match = (*optional::<OolTrapLabel>::arrow_mut(&raw mut (*check).trap)).label();
+            (*check).no_match = (*optional::arrow_mut(&raw mut (*check).trap)).label();
         }
     }
 
@@ -20168,7 +20101,7 @@ impl LiftoffCompiler {
             NO_REG,
             offset_of!(Map, instance_type) - HEAP_OBJECT_TAG as usize,
             LoadType::new(LoadTypeValue::I32Load16U),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
             false,
@@ -20487,12 +20420,8 @@ impl LiftoffCompiler {
     ) {
         let mut match_ = Label::new();
         rt::local!(
-            check = TypeCheck::construct(
-                object.type_,
-                std::ptr::null_mut::<Label>(),
-                null_succeeds,
-                builtin::ThrowWasmTrapIllegalCast
-            )
+            check =
+                TypeCheck::construct(object.type_, ptr::null_mut(), null_succeeds, builtin::ThrowWasmTrapIllegalCast)
         );
         Self::initialize(this, check, decoder, PopOrPeek::Peek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm);
@@ -20520,12 +20449,8 @@ impl LiftoffCompiler {
     ) {
         let mut match_ = Label::new();
         rt::local!(
-            check = TypeCheck::construct(
-                object.type_,
-                std::ptr::null_mut::<Label>(),
-                null_succeeds,
-                builtin::ThrowWasmTrapIllegalCast
-            )
+            check =
+                TypeCheck::construct(object.type_, ptr::null_mut(), null_succeeds, builtin::ThrowWasmTrapIllegalCast)
         );
         Self::initialize(this, check, decoder, PopOrPeek::Peek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm);
@@ -20553,12 +20478,8 @@ impl LiftoffCompiler {
     ) {
         let mut match_ = Label::new();
         rt::local!(
-            check = TypeCheck::construct(
-                object.type_,
-                std::ptr::null_mut::<Label>(),
-                null_succeeds,
-                builtin::ThrowWasmTrapIllegalCast
-            )
+            check =
+                TypeCheck::construct(object.type_, ptr::null_mut(), null_succeeds, builtin::ThrowWasmTrapIllegalCast)
         );
         Self::initialize(this, check, decoder, PopOrPeek::Peek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm);
@@ -20586,12 +20507,8 @@ impl LiftoffCompiler {
     ) {
         let mut match_ = Label::new();
         rt::local!(
-            check = TypeCheck::construct(
-                object.type_,
-                std::ptr::null_mut::<Label>(),
-                null_succeeds,
-                builtin::ThrowWasmTrapIllegalCast
-            )
+            check =
+                TypeCheck::construct(object.type_, ptr::null_mut(), null_succeeds, builtin::ThrowWasmTrapIllegalCast)
         );
         Self::initialize(this, check, decoder, PopOrPeek::Peek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm);
@@ -20619,12 +20536,8 @@ impl LiftoffCompiler {
     ) {
         let mut match_ = Label::new();
         rt::local!(
-            check = TypeCheck::construct(
-                object.type_,
-                std::ptr::null_mut::<Label>(),
-                null_succeeds,
-                builtin::ThrowWasmTrapIllegalCast
-            )
+            check =
+                TypeCheck::construct(object.type_, ptr::null_mut(), null_succeeds, builtin::ThrowWasmTrapIllegalCast)
         );
         Self::initialize(this, check, decoder, PopOrPeek::Peek, object.type_);
         let frozen = FreezeCacheState::new(&raw mut (*this).asm);
@@ -20655,9 +20568,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20700,9 +20611,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20745,9 +20654,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20790,9 +20697,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20835,9 +20740,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20880,9 +20783,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20926,9 +20827,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -20972,9 +20871,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -21018,9 +20915,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -21064,9 +20959,7 @@ impl LiftoffCompiler {
         if br_depth != WasmFullDecoderLiftoffCompiler::control_depth(decoder).wrapping_sub(1) {
             LiftoffAssembler::prepare_for_branch(
                 &raw mut (*this).asm,
-                (*ControlBase::<ValueBaseNoValidationTag>::br_merge(WasmFullDecoderLiftoffCompiler::control_at(
-                    decoder, br_depth,
-                )
+                (*ControlBase::br_merge(WasmFullDecoderLiftoffCompiler::control_at(decoder, br_depth)
                     as *mut ControlBase<ValueBaseNoValidationTag>))
                 .arity,
                 LiftoffRegList::new(),
@@ -21121,17 +21014,18 @@ impl LiftoffCompiler {
             (*result).type_.base.is_shared(),
         );
         Self::load_smi(this, config_reg, config.raw_as_int());
-        let config_var = LiftoffVarState::with_r(SMI_KIND, config_reg, 0);
-        let size_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let config_var = LiftoffVarState::with_value(SMI_KIND, config_reg, 0);
+        let size_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
+        // DCHECK(MatchingMemType(imm.memory, 1));
         let address = Self::index_to_var_state_saturating(this, 1, &raw mut pinned);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::RefNull);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::RefNull);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 INT_PTR_KIND,
@@ -21169,7 +21063,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -21177,7 +21071,7 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, array_reg.gp(), pinned, (*array).type_);
-        let array_var = LiftoffVarState::with_r(ValueKind::Ref, array_reg, 0);
+        let array_var = LiftoffVarState::with_value(ValueKind::Ref, array_reg, 0);
         let config_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
@@ -21188,12 +21082,12 @@ impl LiftoffCompiler {
             (*result).type_.base.is_shared(),
         );
         Self::load_smi(this, config_reg, config.raw_as_int());
-        let config_var = LiftoffVarState::with_r(SMI_KIND, config_reg, 0);
+        let config_var = LiftoffVarState::with_value(SMI_KIND, config_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::RefNull);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::RefNull);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 ValueKind::I32,
@@ -21207,12 +21101,12 @@ impl LiftoffCompiler {
                 t_2 as *const Signature<ValueKind>,
                 initializer_list::of(&[
                     /* start */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-2),
                     /* end */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
@@ -21222,7 +21116,7 @@ impl LiftoffCompiler {
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+        SmallVectorZoneAllocator::pop_back(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             3,
         );
@@ -21249,17 +21143,18 @@ impl LiftoffCompiler {
         );
         let config = UnicodeConfig::with_source_shared((*(*imm).memory).is_shared, (*result).type_.base.is_shared());
         Self::load_smi(this, config_reg, config.raw_as_int());
-        let config_var = LiftoffVarState::with_r(SMI_KIND, config_reg, 0);
-        let size_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let config_var = LiftoffVarState::with_value(SMI_KIND, config_reg, 0);
+        let size_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
+        // DCHECK(MatchingMemType(imm.memory, 1));
         let address = Self::index_to_var_state_saturating(this, 1, &raw mut pinned);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 ValueKind::I32,
@@ -21296,7 +21191,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -21304,7 +21199,7 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, array_reg.gp(), pinned, (*array).type_);
-        let array_var = LiftoffVarState::with_r(ValueKind::Ref, array_reg, 0);
+        let array_var = LiftoffVarState::with_value(ValueKind::Ref, array_reg, 0);
         let config_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
@@ -21312,12 +21207,12 @@ impl LiftoffCompiler {
         let config =
             UnicodeConfig::with_source_shared((*array).type_.base.is_shared(), (*result).type_.base.is_shared());
         Self::load_smi(this, config_reg, config.raw_as_int());
-        let config_var = LiftoffVarState::with_r(SMI_KIND, config_reg, 0);
+        let config_var = LiftoffVarState::with_value(SMI_KIND, config_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -21332,12 +21227,12 @@ impl LiftoffCompiler {
                 initializer_list::of(&[
                     array_var,
                     /* start */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-2),
                     /* end */
-                    *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                    *SmallVectorZoneAllocator::end_mut(
                         &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                     )
                     .offset(-1),
@@ -21346,7 +21241,7 @@ impl LiftoffCompiler {
                 WasmFullDecoderLiftoffCompiler::position(decoder),
             );
         }
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
+        SmallVectorZoneAllocator::pop_back(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
             3,
         );
@@ -21366,8 +21261,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::I32);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmStringConst,
@@ -21396,7 +21291,7 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
         let builtin: Builtin = match variant {
             Utf8Variant::Utf8 => builtin::WasmStringMeasureUtf8,
             Utf8Variant::LossyUtf8 | Utf8Variant::Wtf8 => builtin::WasmStringMeasureWtf8,
@@ -21409,8 +21304,8 @@ impl LiftoffCompiler {
                 this,
                 builtin,
                 {
-                    FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-                    FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+                    FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+                    FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
                     &raw mut t_2
                 } as *const Signature<ValueKind>,
                 initializer_list::of(&[string_var]),
@@ -21465,12 +21360,13 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
+        // DCHECK(MatchingMemType(imm.memory, 0));
         let offset_var = Self::index_to_var_state_saturating(this, 0, &raw mut pinned);
         let string_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -21479,14 +21375,14 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
         let memory_var = LiftoffVarState::with_offset(ValueKind::I32, (*imm).base.index as i32, 0);
         let variant_var = LiftoffVarState::with_offset(ValueKind::I32, variant as i32, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 INT_PTR_KIND,
@@ -21523,7 +21419,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -21531,12 +21427,12 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, array_reg.gp(), pinned, (*array).type_);
-        let array_var = LiftoffVarState::with_r(ValueKind::Ref, array_reg, 0);
+        let array_var = LiftoffVarState::with_value(ValueKind::Ref, array_reg, 0);
         let string_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -21545,8 +21441,8 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
-        let start_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
+        let start_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -21555,12 +21451,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_smi(this, variant_reg, variant as i32);
-        let variant_var = LiftoffVarState::with_r(SMI_KIND, variant_reg, 0);
+        let variant_var = LiftoffVarState::with_value(SMI_KIND, variant_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 4, 5>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_value_kind::<5>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(
                 t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -21592,12 +21488,13 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
+        // DCHECK(MatchingMemType(imm.memory, 0));
         let offset_var = Self::index_to_var_state_saturating(this, 0, &raw mut pinned);
         let string_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -21606,13 +21503,13 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
         let memory_var = LiftoffVarState::with_offset(ValueKind::I32, (*imm).base.index as i32, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -21647,7 +21544,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -21655,12 +21552,12 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, array_reg.gp(), pinned, (*array).type_);
-        let array_var = LiftoffVarState::with_r(ValueKind::Ref, array_reg, 0);
+        let array_var = LiftoffVarState::with_value(ValueKind::Ref, array_reg, 0);
         let string_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -21669,16 +21566,16 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
-        let start_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
+        let start_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -21713,23 +21610,18 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, tail_reg.gp(), pinned, (*tail).type_);
-        let tail_var = LiftoffVarState::with_r(ValueKind::Ref, tail_reg, 0);
+        let tail_var = LiftoffVarState::with_value(ValueKind::Ref, tail_reg, 0);
         let head_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, head_reg.gp(), pinned, (*head).type_);
-        let head_var = LiftoffVarState::with_r(ValueKind::Ref, head_reg, 0);
+        let head_var = LiftoffVarState::with_value(ValueKind::Ref, head_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::Ref,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringConcat,
@@ -21752,7 +21644,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let result_reg = LiftoffRegister::new(RETURN_REGISTER0);
-        let mut pinned = LiftoffRegList::with_regs::<LiftoffRegister>(result_reg);
+        let mut pinned = LiftoffRegList::with_regs(result_reg);
         let b_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::pop_to_modifiable_register(&raw mut (*this).asm, pinned),
@@ -21824,18 +21716,13 @@ impl LiftoffCompiler {
         // Slow path is linear in string length.
         Self::fuzzer_charge_string_length(this, decoder, a_reg, pinned);
         Self::fuzzer_charge_string_length(this, decoder, b_reg, pinned);
-        let a_var = LiftoffVarState::with_r(ValueKind::Ref, a_reg, 0);
-        let b_var = LiftoffVarState::with_r(ValueKind::Ref, b_reg, 0);
+        let a_var = LiftoffVarState::with_value(ValueKind::Ref, a_reg, 0);
+        let b_var = LiftoffVarState::with_value(ValueKind::Ref, b_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::Ref,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringEqual,
@@ -21863,12 +21750,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, str_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, str_reg, pinned);
-        let str_var = LiftoffVarState::with_r(ValueKind::Ref, str_reg, 0);
+        let str_var = LiftoffVarState::with_value(ValueKind::Ref, str_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringIsUSVSequence,
@@ -21896,12 +21783,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, str_reg.gp(), pinned, (*str_).type_);
         Self::fuzzer_charge_string_length(this, decoder, str_reg, pinned);
-        let str_var = LiftoffVarState::with_r(ValueKind::Ref, str_reg, 0);
+        let str_var = LiftoffVarState::with_value(ValueKind::Ref, str_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringAsWtf8,
@@ -21925,11 +21812,11 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let bytes_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let bytes_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let pos_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-2);
@@ -21937,7 +21824,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -21946,12 +21833,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
         Self::fuzzer_charge_steps(this, decoder, 0, pinned);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -21987,20 +21874,21 @@ impl LiftoffCompiler {
     ) {
         Self::fuzzer_charge_steps(this, decoder, 0, LiftoffRegList::new());
         let mut pinned = LiftoffRegList::new();
-        let bytes_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let bytes_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let pos_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-2);
+        // DCHECK(MatchingMemType(imm.memory, 2));
         let addr_var = Self::index_to_var_state_saturating(this, 2, &raw mut pinned);
         let view_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-4),
@@ -22008,7 +21896,7 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         // TODO(jkummerow): Support Smi offsets when constructing {VarState}s
         // directly; avoid requesting a register.
         let memory_reg = LiftoffRegList::set_liftoff_register(
@@ -22016,18 +21904,18 @@ impl LiftoffCompiler {
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_smi(this, memory_reg, (*imm).base.index as i32);
-        let memory_var = LiftoffVarState::with_r(SMI_KIND, memory_reg, 0);
+        let memory_var = LiftoffVarState::with_value(SMI_KIND, memory_reg, 0);
         let variant_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_smi(this, variant_reg, variant as i32);
-        let variant_var = LiftoffVarState::with_r(SMI_KIND, variant_reg, 0);
+        let variant_var = LiftoffVarState::with_value(SMI_KIND, variant_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 2, 0, 2>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 2, 6, 8>);
             FixedSizeSignature0::<ValueKind>::returns_value_kind(&raw mut t, ValueKind::I32, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 2, 0, 2>::params_2::<8>(
+            FixedSizeSignature::params_with_6_param_types(
                 t_2,
                 &raw mut t,
                 INT_PTR_KIND,
@@ -22063,11 +21951,11 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let end_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let end_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
-        let start_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let start_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-2);
@@ -22075,7 +21963,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-3),
@@ -22084,12 +21972,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
         Self::fuzzer_charge_steps(this, decoder, 0, pinned);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -22123,12 +22011,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, str_reg.gp(), pinned, (*str_).type_);
-        let str_var = LiftoffVarState::with_r(ValueKind::Ref, str_reg, 0);
+        let str_var = LiftoffVarState::with_value(ValueKind::Ref, str_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringAsWtf16,
@@ -22160,18 +22048,13 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
-        let pos_var = LiftoffVarState::with_r(ValueKind::I32, pos_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
+        let pos_var = LiftoffVarState::with_value(ValueKind::I32, pos_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::I32,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmStringViewWtf16GetCodeUnit,
@@ -22198,20 +22081,21 @@ impl LiftoffCompiler {
     ) {
         Self::fuzzer_charge_steps(this, decoder, 0, LiftoffRegList::new());
         let mut pinned = LiftoffRegList::new();
-        let codeunits_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let codeunits_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let pos_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-2);
+        // DCHECK(MatchingMemType(imm.memory, 2));
         let offset_var = Self::index_to_var_state_saturating(this, 2, &raw mut pinned);
         let view_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-4),
@@ -22219,18 +22103,18 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         let memory_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
         );
         Self::load_smi(this, memory_reg, (*imm).base.index as i32);
-        let memory_var = LiftoffVarState::with_r(SMI_KIND, memory_reg, 0);
+        let memory_var = LiftoffVarState::with_value(SMI_KIND, memory_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             rt::local!(t_2, FixedSizeSignature<ValueKind, 1, 5, 6>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_value_kind_1(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_1(
                 t_2,
                 &raw mut t,
                 INT_PTR_KIND,
@@ -22277,14 +22161,14 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
         Self::fuzzer_charge_steps_liftoff_register(this, decoder, end_reg, ValueKind::I32, pinned);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
-        let start_var = LiftoffVarState::with_r(ValueKind::I32, start_reg, 0);
-        let end_var = LiftoffVarState::with_r(ValueKind::I32, end_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
+        let start_var = LiftoffVarState::with_value(ValueKind::I32, start_reg, 0);
+        let end_var = LiftoffVarState::with_value(ValueKind::I32, end_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 3, 4>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_3::<4>(
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_3_param_types_2(
                 &raw mut t_2,
                 &raw mut t,
                 ValueKind::Ref,
@@ -22317,12 +22201,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, str_reg.gp(), pinned, (*str_).type_);
-        let str_var = LiftoffVarState::with_r(ValueKind::Ref, str_reg, 0);
+        let str_var = LiftoffVarState::with_value(ValueKind::Ref, str_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringAsIter,
@@ -22349,12 +22233,12 @@ impl LiftoffCompiler {
             LiftoffAssembler::pop_to_register(&raw mut (*this).asm, pinned),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringViewIterNext,
@@ -22377,7 +22261,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let codepoints_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -22385,7 +22269,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -22393,17 +22277,12 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::I32,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmStringViewIterAdvance,
@@ -22427,7 +22306,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let codepoints_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -22435,7 +22314,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -22443,17 +22322,12 @@ impl LiftoffCompiler {
             ),
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::I32,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmStringViewIterRewind,
@@ -22477,7 +22351,7 @@ impl LiftoffCompiler {
         result: *mut ValueBaseNoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let codepoints_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -22485,7 +22359,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -22494,17 +22368,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, view_reg.gp(), pinned, (*view).type_);
         Self::fuzzer_charge_steps(this, decoder, 0, pinned);
-        let view_var = LiftoffVarState::with_r(ValueKind::Ref, view_reg, 0);
+        let view_var = LiftoffVarState::with_value(ValueKind::Ref, view_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::I32,
-            );
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::I32);
             Self::call_builtin(
                 this,
                 builtin::WasmStringViewIterSlice,
@@ -22532,7 +22401,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-1),
@@ -22541,12 +22410,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, rhs_reg.gp(), pinned, (*rhs).type_);
         Self::fuzzer_charge_string_length(this, decoder, rhs_reg, pinned);
-        let rhs_var = LiftoffVarState::with_r(ValueKind::Ref, rhs_reg, 0);
+        let rhs_var = LiftoffVarState::with_value(ValueKind::Ref, rhs_reg, 0);
         let lhs_reg = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-2),
@@ -22555,17 +22424,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, lhs_reg.gp(), pinned, (*lhs).type_);
         Self::fuzzer_charge_string_length(this, decoder, lhs_reg, pinned);
-        let lhs_var = LiftoffVarState::with_r(ValueKind::Ref, lhs_reg, 0);
+        let lhs_var = LiftoffVarState::with_value(ValueKind::Ref, lhs_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, SMI_KIND);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(
-                &raw mut t_2,
-                &raw mut t,
-                ValueKind::Ref,
-                ValueKind::Ref,
-            );
+            FixedSizeSignature0::returns(&raw mut t, SMI_KIND);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::Ref, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringCompare,
@@ -22588,7 +22452,7 @@ impl LiftoffCompiler {
         code_point: *const ValueBaseNoValidationTag,
         result: *mut ValueBaseNoValidationTag,
     ) {
-        let codepoint_var = SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+        let codepoint_var = SmallVectorZoneAllocator::end_mut(
             &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
         )
         .offset(-1);
@@ -22596,8 +22460,8 @@ impl LiftoffCompiler {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 2, 3>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::Ref);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params_4(&raw mut t_2, &raw mut t, ValueKind::I32, SMI_KIND);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::Ref);
+            FixedSizeSignature::params_with_2_param_types_2(&raw mut t_2, &raw mut t, ValueKind::I32, SMI_KIND);
             Self::call_builtin(
                 this,
                 builtin::WasmStringFromCodePoint,
@@ -22624,7 +22488,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::load_to_register(
                 &raw mut (*this).asm,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(
+                *SmallVectorZoneAllocator::end_mut(
                     &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
                 )
                 .offset(-1),
@@ -22633,12 +22497,12 @@ impl LiftoffCompiler {
         );
         Self::maybe_emit_null_check(this, decoder, string_reg.gp(), pinned, (*string).type_);
         Self::fuzzer_charge_string_length(this, decoder, string_reg, pinned);
-        let string_var = LiftoffVarState::with_r(ValueKind::Ref, string_reg, 0);
+        let string_var = LiftoffVarState::with_value(ValueKind::Ref, string_reg, 0);
         {
             let mut t = rt::room!(FixedSizeSignature<ValueKind, 1, 0, 1>);
             let mut t_2 = rt::room!(FixedSizeSignature<ValueKind, 1, 1, 2>);
-            FixedSizeSignature0::<ValueKind>::returns(&raw mut t, ValueKind::I32);
-            FixedSizeSignature::<ValueKind, 1, 0, 1>::params(&raw mut t_2, &raw mut t, ValueKind::Ref);
+            FixedSizeSignature0::returns(&raw mut t, ValueKind::I32);
+            FixedSizeSignature::params_with_param_type_2(&raw mut t_2, &raw mut t, ValueKind::Ref);
             Self::call_builtin(
                 this,
                 builtin::WasmStringHash,
@@ -22662,14 +22526,14 @@ impl LiftoffCompiler {
         call_jump_mode: CallJumpMode,
     ) {
         rt::local!(sig = MostlySmallValueKindSig::construct((*this).zone, (*imm).sig));
-        let range = Signature::<ValueKind>::returns(sig as *const Signature<ValueKind>);
+        let range = Signature::returns(sig as *const Signature<ValueKind>);
         for ret_ in rt::values(range.begin(), range.end()) {
             if !Self::check_supported_type(this, decoder, ret_, c"return".as_ptr()) {
                 return;
             }
         }
         let needs_indirect_call = (*imm).base.index < (*(*(*this).env).module).num_imported_functions;
-        let mut call_descriptor = get_wasm_call_descriptor::<ValueType>(
+        let mut call_descriptor = get_wasm_call_descriptor(
             (*this).zone,
             (*imm).sig,
             if needs_indirect_call { WasmCallKind::WasmIndirectFunction } else { WasmCallKind::WasmFunction },
@@ -22677,8 +22541,8 @@ impl LiftoffCompiler {
         );
         call_descriptor = get_lowered_call_descriptor((*this).zone, call_descriptor);
         let vector_slot = Self::next_feedback_vector_slot(this, decoder);
-        if V8_FLAGS.wasm_inlining.to_bool() {
-            vector::<u32, allocator<u32>>::push_back_copy(
+        if V8_FLAGS.wasm_inlining.to_value() {
+            vector::<u32, allocator<u32>>::push_back_copy_u32(
                 &raw mut (*this).encountered_call_instructions,
                 (*imm).base.index,
             );
@@ -22753,7 +22617,7 @@ impl LiftoffCompiler {
             }
         } else {
             // Update call counts for inlining.
-            if V8_FLAGS.wasm_inlining.to_bool() {
+            if V8_FLAGS.wasm_inlining.to_value() {
                 let vector = LiftoffAssembler::get_unused_register_reg_class(
                     &raw mut (*this).asm,
                     RegClass::GpReg,
@@ -22778,12 +22642,13 @@ impl LiftoffCompiler {
                 &raw mut (*this).asm,
                 sig as *const Signature<ValueKind>,
                 call_descriptor,
-                std::ptr::null_mut::<Register>(),
+                ptr::null_mut(),
                 NO_REG,
             );
             // Just encode the function index. This will be patched at instantiation.
             let addr = (*imm).base.index as usize;
             if matches!(call_jump_mode, CallJumpMode::TailCall) {
+                rt::dcheck!(CallDescriptor::can_tail_call((*this).descriptor, call_descriptor));
                 LiftoffAssembler::prepare_tail_call(
                     &raw mut (*this).asm,
                     CallDescriptor::parameter_slot_count(call_descriptor) as i32,
@@ -22813,7 +22678,7 @@ impl LiftoffCompiler {
         call_jump_mode: CallJumpMode,
     ) {
         rt::local!(sig = MostlySmallValueKindSig::construct((*this).zone, (*imm).sig));
-        let range = Signature::<ValueKind>::returns(sig as *const Signature<ValueKind>);
+        let range = Signature::returns(sig as *const Signature<ValueKind>);
         for ret_ in rt::values(range.begin(), range.end()) {
             if !Self::check_supported_type(this, decoder, ret_, c"return".as_ptr()) {
                 return;
@@ -22839,7 +22704,7 @@ impl LiftoffCompiler {
         };
         const { assert!(V8_MAX_WASM_TABLE_SIZE <= MAX_UINT32 as usize) };
         let max_table_size = if (*table).has_maximum_size {
-            *min::<usize>(&raw const (*table).maximum_size, &(wasm_engine::max_table_size() as usize))
+            *min(&raw const (*table).maximum_size, &(wasm_engine::max_table_size() as usize))
         } else {
             wasm_engine::max_table_size() as usize
         } as u32;
@@ -22911,7 +22776,7 @@ impl LiftoffCompiler {
                     NO_REG,
                     WasmDispatchTable::LENGTH_OFFSET - HEAP_OBJECT_TAG as usize,
                     LoadType::new(LoadTypeValue::I32Load),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                     false,
                     false,
@@ -23036,7 +22901,7 @@ impl LiftoffCompiler {
                     .wrapping_add(WasmDispatchTable::SIG_BIAS)
                     .wrapping_sub(HEAP_OBJECT_TAG as usize),
                 LoadType::new(LoadTypeValue::I32Load),
-                std::ptr::null_mut::<u32>(),
+                ptr::null_mut(),
                 false,
                 false,
                 false,
@@ -23048,6 +22913,7 @@ impl LiftoffCompiler {
             let null_func = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapNullFunc);
             let sig_mismatch = Self::add_out_of_line_trap(this, decoder, builtin::ThrowWasmTrapFuncSigMismatch);
             if !needs_type_check {
+                rt::dcheck!(needs_null_check);
                 // Only check for -1 (nulled table entry).
                 LiftoffAssembler::emit_i32_cond_jumpi(
                     &raw mut (*this).asm,
@@ -23090,7 +22956,7 @@ impl LiftoffCompiler {
                     ScopedTempRegister::gp_reg(&raw const real_rtt),
                     ScopedTempRegister::gp_reg(&raw const real_sig_id),
                     WeakFixedArray::offset_of_data_start_weak_fixed_array().wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     true,
                 );
                 // real_sig_id is not used any more.
@@ -23114,7 +22980,7 @@ impl LiftoffCompiler {
                     ScopedTempRegister::gp_reg(&raw const type_info),
                     NO_REG,
                     type_info_offset,
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 // Step 2: check the list's length if needed.
@@ -23150,7 +23016,7 @@ impl LiftoffCompiler {
                     WasmTypeInfo::SUPERTYPES_OFFSET
                         .wrapping_add((rtt_depth as i32).wrapping_mul(TAGGED_SIZE))
                         .wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 rt::scoped!(ScopedTempRegister, formal_rtt = ScopedTempRegister::new(&raw mut temps, RegClass::GpReg));
@@ -23184,7 +23050,7 @@ impl LiftoffCompiler {
                         (*imm).sig_imm.base.index.base.index as i32,
                     )
                     .wrapping_sub(HEAP_OBJECT_TAG),
-                    std::ptr::null_mut::<u32>(),
+                    ptr::null_mut(),
                     false,
                 );
                 LiftoffAssembler::emit_cond_jump(
@@ -23235,7 +23101,7 @@ impl LiftoffCompiler {
             ScopedTempRegister::gp_reg(&raw const dispatch_table_base),
             dispatch_table_offset.wrapping_add(WasmDispatchTable::TARGET_BIAS as i32),
         );
-        if V8_FLAGS.wasm_inlining_call_indirect.to_bool() {
+        if V8_FLAGS.wasm_inlining_call_indirect.to_value() {
             rt::scoped!(ScopedTempRegister, vector = ScopedTempRegister::new_move(&raw mut dispatch_table_base));
             LiftoffAssembler::fill(
                 &raw mut (*this).asm,
@@ -23243,9 +23109,9 @@ impl LiftoffCompiler {
                 WasmLiftoffFrameConstants::FEEDBACK_VECTOR_OFFSET,
                 ValueKind::Ref,
             );
-            let vector_var = LiftoffVarState::with_r(ValueKind::Ref, ScopedTempRegister::reg(&raw const vector), 0);
+            let vector_var = LiftoffVarState::with_value(ValueKind::Ref, ScopedTempRegister::reg(&raw const vector), 0);
             let vector_slot = Self::next_feedback_vector_slot(this, decoder);
-            vector::<u32, allocator<u32>>::push_back_copy(
+            vector::<u32, allocator<u32>>::push_back_copy_u32(
                 &raw mut (*this).encountered_call_instructions,
                 FunctionTypeFeedback::CALL_INDIRECT,
             );
@@ -23264,8 +23130,8 @@ impl LiftoffCompiler {
             // builtin call itself already does.
             // All in all, let's keep it simple at first, i.e., share the maximum
             // amount of code when inlining is enabled vs. not.
-            let target_var = LiftoffVarState::with_r(ValueKind::I32, LiftoffRegister::new(target), 0);
-            let implicit_arg_var = LiftoffVarState::with_r(ValueKind::Ref, LiftoffRegister::new(implicit_arg), 0);
+            let target_var = LiftoffVarState::with_value(ValueKind::I32, LiftoffRegister::new(target), 0);
+            let implicit_arg_var = LiftoffVarState::with_value(ValueKind::Ref, LiftoffRegister::new(implicit_arg), 0);
             // CallIndirectIC(vector: FixedArray, vectorIndex: int32,
             //                target: WasmCodePointer (== uint32),
             //                implicitArg: WasmTrustedInstanceData|WasmImportData)
@@ -23274,7 +23140,7 @@ impl LiftoffCompiler {
                 let mut t = rt::room!(FixedSizeSignature<ValueKind, 2, 0, 2>);
                 rt::local!(t_2, FixedSizeSignature<ValueKind, 2, 4, 6>);
                 FixedSizeSignature0::<ValueKind>::returns_value_kind(&raw mut t, INT_PTR_KIND, INT_PTR_KIND);
-                FixedSizeSignature::<ValueKind, 2, 0, 2>::params_value_kind_value_kind::<6>(
+                FixedSizeSignature::<ValueKind, 2, 0, 2>::params(
                     t_2,
                     &raw mut t,
                     ValueKind::Ref,
@@ -23294,7 +23160,7 @@ impl LiftoffCompiler {
             implicit_arg = RETURN_REGISTER1;
         }
         let mut call_descriptor =
-            get_wasm_call_descriptor::<ValueType>((*this).zone, (*imm).sig, WasmCallKind::WasmIndirectFunction, false);
+            get_wasm_call_descriptor((*this).zone, (*imm).sig, WasmCallKind::WasmIndirectFunction, false);
         call_descriptor = get_lowered_call_descriptor((*this).zone, call_descriptor);
         LiftoffAssembler::prepare_call(
             &raw mut (*this).asm,
@@ -23326,8 +23192,33 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn store_frame_description_for_deopt(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler) {
+        // DCHECK(v8_flags.wasm_deopt);
+        // DCHECK(!frame_description);
         // V8_ENABLE_CET_SHADOW_STACK
-        unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::assign_move_unique_ptr(&raw mut (*this).frame_description, &mut rt::scoped(make_unique::<LiftoffFrameDescriptionForDeopt, unique_ptr<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>>(LiftoffFrameDescriptionForDeopt::new_move(&mut rt::scoped(LiftoffFrameDescriptionForDeopt { wire_bytes_offset: Decoder::pc_offset(decoder as *const Decoder), pc_offset: AssemblerBase::pc_offset(&raw const (*this).asm.base.base) as u32, var_state: vector::<LiftoffVarState, allocator<LiftoffVarState>>::with_first_first::<*mut LiftoffVarState, *mut LiftoffVarState>(SmallVectorZoneAllocator::<LiftoffVarState, 16>::begin_mut(&raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base), SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base)), trusted_instance: (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data, total_frame_size: 0 }).0))).0);
+        unique_ptr::assign_move_unique_ptr(
+            &raw mut (*this).frame_description,
+            &mut rt::scoped(make_unique::<
+                _,
+                unique_ptr<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>,
+            >(LiftoffFrameDescriptionForDeopt::new_move(
+                &mut rt::scoped(LiftoffFrameDescriptionForDeopt {
+                    wire_bytes_offset: Decoder::pc_offset(decoder as *const Decoder),
+                    pc_offset: AssemblerBase::pc_offset(&raw const (*this).asm.base.base) as u32,
+                    var_state: vector::with_first_first(
+                        SmallVectorZoneAllocator::begin_mut(
+                            &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
+                        ),
+                        SmallVectorZoneAllocator::end_mut(
+                            &raw mut (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).stack_state.base,
+                        ),
+                    ),
+                    trusted_instance: (*LiftoffAssembler::cache_state_mut(&raw mut (*this).asm)).cached_instance_data,
+                    total_frame_size: 0,
+                })
+                .0,
+            )))
+            .0,
+        );
     }
 
     #[inline]
@@ -23344,7 +23235,7 @@ impl LiftoffCompiler {
             this,
             builtin::WasmLiftoffDeoptFinish,
             &FixedSizeSignature0::<ValueKind>::new().base,
-            initializer_list::<LiftoffVarState>::new(),
+            initializer_list::new(),
             NO_SOURCE_POSITION,
         );
         LiftoffAssembler::merge_stack_with(&raw mut (*this).asm, initial_state, 0, JumpDirection::ForwardJump);
@@ -23361,18 +23252,18 @@ impl LiftoffCompiler {
         call_jump_mode: CallJumpMode,
     ) {
         rt::local!(sig = MostlySmallValueKindSig::construct((*this).zone, type_sig));
-        let range = Signature::<ValueKind>::returns(sig as *const Signature<ValueKind>);
+        let range = Signature::returns(sig as *const Signature<ValueKind>);
         for ret_ in rt::values(range.begin(), range.end()) {
             if !Self::check_supported_type(this, decoder, ret_, c"return".as_ptr()) {
                 return;
             }
         }
         let mut call_descriptor =
-            get_wasm_call_descriptor::<ValueType>((*this).zone, type_sig, WasmCallKind::WasmIndirectFunction, false);
+            get_wasm_call_descriptor((*this).zone, type_sig, WasmCallKind::WasmIndirectFunction, false);
         call_descriptor = get_lowered_call_descriptor((*this).zone, call_descriptor);
         let mut target_reg: Register;
         let implicit_arg_reg: Register;
-        if V8_FLAGS.wasm_inlining.to_bool() {
+        if V8_FLAGS.wasm_inlining.to_value() {
             if (*this).deopt_info_bytecode_offset == Decoder::pc_offset(decoder as *const Decoder)
                 && matches!((*this).deopt_location_kind, LocationKindForDeopt::EagerDeopt)
             {
@@ -23389,16 +23280,16 @@ impl LiftoffCompiler {
                 LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned),
             );
             Self::maybe_emit_null_check(this, decoder, func_ref.gp(), pinned, func_ref_type);
-            let func_ref_var = LiftoffVarState::with_r(ValueKind::Ref, func_ref, 0);
+            let func_ref_var = LiftoffVarState::with_value(ValueKind::Ref, func_ref, 0);
             LiftoffAssembler::fill(
                 &raw mut (*this).asm,
                 vector,
                 WasmLiftoffFrameConstants::FEEDBACK_VECTOR_OFFSET,
                 ValueKind::Ref,
             );
-            let vector_var = LiftoffVarState::with_r(ValueKind::Ref, vector, 0);
+            let vector_var = LiftoffVarState::with_value(ValueKind::Ref, vector, 0);
             let vector_slot = Self::next_feedback_vector_slot(this, decoder);
-            vector::<u32, allocator<u32>>::push_back_copy(
+            vector::<u32, allocator<u32>>::push_back_copy_u32(
                 &raw mut (*this).encountered_call_instructions,
                 FunctionTypeFeedback::CALL_REF,
             );
@@ -23409,7 +23300,7 @@ impl LiftoffCompiler {
                 let mut t = rt::room!(FixedSizeSignature<ValueKind, 2, 0, 2>);
                 rt::local!(t_2, FixedSizeSignature<ValueKind, 2, 3, 5>);
                 FixedSizeSignature0::<ValueKind>::returns_value_kind(&raw mut t, INT_PTR_KIND, INT_PTR_KIND);
-                FixedSizeSignature::<ValueKind, 2, 0, 2>::params_3::<5>(
+                FixedSizeSignature::params_with_3_param_types_2(
                     t_2,
                     &raw mut t,
                     ValueKind::Ref,
@@ -23556,7 +23447,7 @@ impl LiftoffCompiler {
         pinned: LiftoffRegList,
         type_: ValueType,
     ) {
-        if V8_FLAGS.wasm_skip_null_checks.to_bool() || !type_.base.is_nullable() {
+        if V8_FLAGS.wasm_skip_null_checks.to_value() || !type_.base.is_nullable() {
             return;
         }
         let null = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned);
@@ -23582,7 +23473,7 @@ impl LiftoffCompiler {
         index: LiftoffRegister,
         pinned: LiftoffRegList,
     ) {
-        if V8_FLAGS.wasm_skip_bounds_checks.to_bool() {
+        if V8_FLAGS.wasm_skip_bounds_checks.to_value() {
             return;
         }
         let length = LiftoffAssembler::get_unused_register_reg_class(&raw mut (*this).asm, RegClass::GpReg, pinned);
@@ -23595,7 +23486,7 @@ impl LiftoffCompiler {
             NO_REG,
             length_offset as usize,
             LoadType::new(LoadTypeValue::I32Load),
-            if implicit_null_check { &raw mut trapping_instruction_pc } else { std::ptr::null_mut::<u32>() },
+            if implicit_null_check { &raw mut trapping_instruction_pc } else { ptr::null_mut() },
             false,
             false,
             false,
@@ -23654,7 +23545,7 @@ impl LiftoffCompiler {
                 src,
                 offset_reg,
                 offset,
-                if trapping { &raw mut trapping_load_pc } else { std::ptr::null_mut::<u32>() },
+                if trapping { &raw mut trapping_load_pc } else { ptr::null_mut() },
                 false,
             );
         } else {
@@ -23667,7 +23558,7 @@ impl LiftoffCompiler {
                 offset_reg,
                 offset as usize,
                 load_type,
-                if trapping { &raw mut trapping_load_pc } else { std::ptr::null_mut::<u32>() },
+                if trapping { &raw mut trapping_load_pc } else { ptr::null_mut() },
                 false,
                 false,
                 false,
@@ -23701,7 +23592,7 @@ impl LiftoffCompiler {
                 offset_reg,
                 offset,
                 memory_order,
-                if trapping { &raw mut trapping_load_pc } else { std::ptr::null_mut::<u32>() },
+                if trapping { &raw mut trapping_load_pc } else { ptr::null_mut() },
                 false,
             );
         } else {
@@ -23749,7 +23640,7 @@ impl LiftoffCompiler {
                 offset,
                 value.gp(),
                 pinned,
-                if trapping { &raw mut trapping_load_pc } else { std::ptr::null_mut::<u32>() },
+                if trapping { &raw mut trapping_load_pc } else { ptr::null_mut() },
                 write_barrier,
             );
         } else {
@@ -23763,7 +23654,7 @@ impl LiftoffCompiler {
                 value,
                 store_type,
                 pinned,
-                if trapping { &raw mut trapping_load_pc } else { std::ptr::null_mut::<u32>() },
+                if trapping { &raw mut trapping_load_pc } else { ptr::null_mut() },
                 false,
                 false,
             );
@@ -23821,6 +23712,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn set_default_value(this: *mut Self, reg: LiftoffRegister, type_: ValueType) {
+        rt::dcheck!(type_.base.is_defaultable());
         match type_.base.kind() {
             ValueKind::I8 | ValueKind::I16 | ValueKind::I32 => {
                 LiftoffAssembler::load_constant(&raw mut (*this).asm, reg, {
@@ -23847,6 +23739,7 @@ impl LiftoffCompiler {
                 });
             }
             ValueKind::S128 => {
+                rt::dcheck!(CpuFeatures::supports_simd128());
                 LiftoffAssembler::emit_s128_xor(&raw mut (*this).asm, reg, reg, reg);
             }
             ValueKind::RefNull => {
@@ -23962,7 +23855,7 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoderLiftoffCompiler,
         trapping_instruction_pc: u32,
     ) {
-        ZoneVector::<TrappingInstructionData>::emplace_back(
+        ZoneVector::emplace_back(
             &raw mut (*this).trapping_instructions,
             &mut TrappingInstructionData { instr_offset: trapping_instruction_pc },
         );
@@ -23990,7 +23883,7 @@ impl LiftoffCompiler {
                     (*this).debug_sidetable_builder,
                     (trapping_instruction_pc as i32)
                         .wrapping_add(WasmFrameConstants::TRAPPING_INSTRUCTION_RETURN_ADDRESS_OFFSET),
-                    Vector::<EntryValue>::from_span(<UniqueArray<EntryValue>>::as_span({
+                    Vector::from_span(<UniqueArray<EntryValue>>::as_span({
                         Self::get_current_debug_side_table_entries(
                             t.p(),
                             this,
@@ -24021,7 +23914,7 @@ impl LiftoffCompiler {
             let _mutex = rt::scoped(MutexGuard::new(
                 &raw mut (*((*decoder).base.module as *mut WasmModule)).compilation_hints_mutex,
             ));
-            vector::<u32, allocator<u32>>::push_back_move(
+            vector::<u32, allocator<u32>>::push_back_u32(
                 UnorderedMapU32Vector::index(
                     &raw mut (*((*decoder).base.module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
                     &mut ((*this).func_index as u32),
@@ -24029,7 +23922,7 @@ impl LiftoffCompiler {
                 WasmFullDecoderLiftoffCompiler::pc_relative_offset(decoder),
             );
         }
-        (vector::<u32, allocator<u32>>::size(&raw const (*this).encountered_call_instructions) as i32)
+        (vector::<u32, allocator<u32>>::size_u32(&raw const (*this).encountered_call_instructions) as i32)
             .wrapping_mul(FeedbackConstants::SLOTS_PER_INSTRUCTION)
             .wrapping_add(FeedbackConstants::HEADER_SLOTS)
     }
@@ -24039,6 +23932,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn test_and_reset_outstanding_op(this: *mut Self, opcode: WasmOpcode) -> bool {
+        rt::dcheck!(Self::NO_OUTSTANDING_OP != opcode);
         if (*this).outstanding_op != opcode {
             return false;
         }
@@ -24048,7 +23942,7 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn trace_cache_state(this: *const Self, decoder: *mut WasmFullDecoderLiftoffCompiler) {
-        if !FlagValues::TRACE_LIFTOFF.to_bool() {
+        if !FlagValues::TRACE_LIFTOFF.to_value() {
             return;
         }
         rt::object!(os = StdoutStream::construct());
@@ -24064,7 +23958,7 @@ impl LiftoffCompiler {
                 &print_collection_liftoff_var_state(&raw const (*cache_state).stack_state),
             );
             if control_depth != -1 {
-                print_f(c"; ".as_ptr(), rt::va!());
+                printf(c"; ".as_ptr(), rt::va!());
             }
             control_depth -= 1;
         }
@@ -24119,9 +24013,10 @@ impl LiftoffCompiler {
         pinned: LiftoffRegList,
         fallback: Register,
     ) -> Register {
+        // DCHECK_EQ(no_reg, __ cache_state()->cached_instance_data);
         let mut instance = CacheState::try_set_cached_instance_register(
             LiftoffAssembler::cache_state_mut(&raw mut (*this).asm),
-            pinned.bitor(LiftoffRegList::with_regs::<Register>(fallback)),
+            pinned.bitor(LiftoffRegList::with_regs(fallback)),
         );
         if instance.base.eq(NO_REG.base) {
             instance = fallback;
@@ -24132,13 +24027,13 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn enable_compilation_hints_infrastructure(this: *mut Self) -> bool {
-        V8_FLAGS.wasm_generate_compilation_hints.to_bool() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool()
+        V8_FLAGS.wasm_generate_compilation_hints.to_value() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_value()
     }
 
     pub const NO_OUTSTANDING_OP: WasmOpcode = EXPR_UNREACHABLE;
 
     pub const UNCONDITIONALLY_SUPPORTED: EnumSet<ValueKind> =
-        EnumSet::<ValueKind, i32> { bits: 1758, _of: std::marker::PhantomData };
+        EnumSet::<ValueKind, i32> { bits: 1758, _of: PhantomData };
 }
 
 rt::forward!(ElseState as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
@@ -24148,7 +24043,7 @@ rt::forward!(LiftoffCompiler as StartFunction<ValueBaseNoValidationTag, LiftoffC
 rt::forward!(LiftoffCompiler as FinishFunction<ValueBaseNoValidationTag, LiftoffCompilerControl>: finish_function(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler) = Self::finish_function);
 rt::forward!(LiftoffCompiler as FallThruTo<ValueBaseNoValidationTag, LiftoffCompilerControl>: fall_thru_to(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, c: *mut LiftoffCompilerControl) = Self::fall_thru_to);
 rt::forward!(LiftoffCompiler as BinOpNoValidationTag<NoValidationTag, { DecodingMode::FunctionBody as u32 }, ValueBaseNoValidationTag, LiftoffCompilerControl>: bin_op(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, opcode: WasmOpcode, lhs: *const ValueBaseNoValidationTag, rhs: *const ValueBaseNoValidationTag, result: *mut ValueBaseNoValidationTag) = Self::bin_op);
-rt::forward!(TraceFunctionExit as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TraceFunctionExit as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(LiftoffCompiler as DoReturnWithDecoder<ValueBaseNoValidationTag, LiftoffCompilerControl>: do_return(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, p2: u32) = Self::do_return);
 rt::forward!(LiftoffCompiler as Trap<NoValidationTag, { DecodingMode::FunctionBody as u32 }, ValueBaseNoValidationTag, LiftoffCompilerControl>: trap(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, reason: TrapReason) = Self::trap);
 rt::forward!(LiftoffCompiler as SimdLaneOp<NoValidationTag, ValueBaseNoValidationTag, LiftoffCompilerControl>: simd_lane_op(this: *mut Self, decoder: *mut WasmFullDecoderLiftoffCompiler, opcode: WasmOpcode, imm: *const SimdLaneImmediate, inputs: ConstVector<ValueBaseNoValidationTag>, result: *mut ValueBaseNoValidationTag) = Self::simd_lane_op);
@@ -24175,23 +24070,27 @@ pub unsafe fn execute_liftoff_compilation(
     compiler_options: *const LiftoffOptions,
 ) {
     let mut start_time = TimeTicks::new();
-    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_value() {
         start_time = TimeTicks::now();
     }
     let func_body_size = rt::ptr_diff((*func_body).end, (*func_body).start) as i32;
     rt::object!(zone = Zone::construct(WasmEngine::allocator(get_wasm_engine()), c"LiftoffCompilationZone".as_ptr()));
-    let mut call_descriptor =
-        get_wasm_call_descriptor::<ValueType>(zone, (*func_body).sig, WasmCallKind::WasmFunction, false);
+    let mut call_descriptor = get_wasm_call_descriptor(zone, (*func_body).sig, WasmCallKind::WasmFunction, false);
     rt::scoped!(unique_ptr<DebugSideTableBuilder, default_delete<DebugSideTableBuilder>>, debug_sidetable_builder = unique_ptr::<DebugSideTableBuilder, default_delete<DebugSideTableBuilder>>::new());
     if !(*compiler_options).debug_sidetable.is_null() {
-        unique_ptr::<DebugSideTableBuilder, default_delete<DebugSideTableBuilder>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut debug_sidetable_builder,
             &mut rt::scoped(make_unique_2::<DebugSideTableBuilder>()).0,
         );
     }
+    rt::dcheck!(
+        (*compiler_options).max_steps.is_null()
+            || matches!((*compiler_options).for_debugging, ForDebugging::ForDebugging)
+    );
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    let mut function_coverage_data: *mut WasmFunctionCoverageData = std::ptr::null_mut::<WasmFunctionCoverageData>();
-    if V8_FLAGS.wasm_code_coverage.to_bool() {
+    let mut function_coverage_data: *mut WasmFunctionCoverageData = ptr::null_mut();
+    if V8_FLAGS.wasm_code_coverage.to_value() {
+        // DCHECK_NOT_NULL(env->module_coverage_data);
         let declared_function_index =
             (*compiler_options).func_index.wrapping_sub((*(*env).module).num_imported_functions as i32);
         function_coverage_data = WasmModuleCoverageData::get_function_coverage_data(
@@ -24202,10 +24101,8 @@ pub unsafe fn execute_liftoff_compilation(
             // There can be a race here, if another thread finds that
             // get_function_coverage_data() returns nullptr, but in that case we would
             // just waste some time calling compute_basic_blocks().
-            let mut basic_block_calculator = BasicBlockCalculator::new(
-                zone,
-                ConstVector::<u8>::with_data((*func_body).start, func_body_size as usize),
-            );
+            let mut basic_block_calculator =
+                BasicBlockCalculator::new(zone, ConstVector::with_data((*func_body).start, func_body_size as usize));
             BasicBlockCalculator::compute_basic_blocks(&raw mut basic_block_calculator);
             function_coverage_data = WasmModuleCoverageData::install_coverage_data(
                 (*env).module_coverage_data.arrow(),
@@ -24257,19 +24154,19 @@ pub unsafe fn execute_liftoff_compilation(
     WasmCompilationResult::construct(ret);
     let _result = rt::guard(ret);
     LiftoffCompiler::get_code(compiler, &raw mut (*ret).code_desc);
-    unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::assign_move::<(), (), ()>(
+    unique_ptr::assign_move::<(), (), ()>(
         &raw mut (*ret).instr_buffer,
         &mut rt::scoped(LiftoffCompiler::release_buffer(compiler)).0,
     );
     {
         rt::temp!(t, UniqueArray<u8>);
         LiftoffCompiler::get_source_position_table(t.p(), compiler);
-        <UniqueArray<u8>>::assign(&raw mut (*ret).source_positions, t.live());
+        UniqueArray::assign(&raw mut (*ret).source_positions, t.live());
     }
     {
         rt::temp!(t, UniqueArray<u8>);
         LiftoffCompiler::get_trapping_instructions_data(t.p(), compiler);
-        <UniqueArray<u8>>::assign(&raw mut (*ret).trapping_instructions_data, t.live());
+        UniqueArray::assign(&raw mut (*ret).trapping_instructions_data, t.live());
     }
     (*ret).frame_slot_count = LiftoffCompiler::get_total_frame_slot_count_for_gc(compiler);
     (*ret).ool_spill_count = LiftoffCompiler::ool_spill_count(compiler);
@@ -24278,34 +24175,37 @@ pub unsafe fn execute_liftoff_compilation(
     (*ret).func_index = (*compiler_options).func_index;
     (*ret).result_tier = ExecutionTier::Liftoff;
     (*ret).for_debugging = (*compiler_options).for_debugging;
-    (*ret).frame_has_feedback_slot = V8_FLAGS.wasm_inlining.to_bool();
-    unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::assign_move_unique_ptr(&raw mut (*ret).liftoff_frame_descriptions, &mut rt::scoped(LiftoffCompiler::release_frame_descriptions(compiler)).0);
+    (*ret).frame_has_feedback_slot = V8_FLAGS.wasm_inlining.to_value();
+    unique_ptr::assign_move_unique_ptr(
+        &raw mut (*ret).liftoff_frame_descriptions,
+        &mut rt::scoped(LiftoffCompiler::release_frame_descriptions(compiler)).0,
+    );
     let debug_sidetable = (*compiler_options).debug_sidetable;
     if !debug_sidetable.is_null() {
-        unique_ptr::<DebugSideTable, default_delete<DebugSideTable>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             debug_sidetable,
             &mut rt::scoped(DebugSideTableBuilder::generate_debug_side_table(debug_sidetable_builder.arrow())).0,
         );
     }
-    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_value() {
         let time = TimeTicks::now().base.sub(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
             ostream::shl(
-                shl_2::<StdoutStream, i32>(
-                    shl::<StdoutStream, 11>(
-                        shl_2::<StdoutStream, i32>(
-                            shl::<StdoutStream, 18>(
-                                shl_2::<StdoutStream, usize>(
-                                    shl::<StdoutStream, 10>(
-                                        shl_2::<StdoutStream, isize>(
-                                            shl::<StdoutStream, 22>(
-                                                shl_2::<StdoutStream, i32>(
-                                                    shl::<StdoutStream, 2>(
-                                                        shl_2::<StdoutStream, *const rt::c_void>(
-                                                            shl::<StdoutStream, 19>(
+                shl_2(
+                    shl(
+                        shl_2(
+                            shl(
+                                shl_2(
+                                    shl(
+                                        shl_2(
+                                            shl(
+                                                shl_2(
+                                                    shl(
+                                                        shl_2(
+                                                            shl::<StdoutStream, _>(
                                                                 t.live(),
                                                                 rt::literal(b"Compiled function \0"),
                                                             ),
@@ -24335,6 +24235,7 @@ pub unsafe fn execute_liftoff_compilation(
             );
         }
     }
+    // DCHECK(result.succeeded());
     core::mem::forget(_result);
 }
 
@@ -24342,10 +24243,8 @@ pub unsafe fn generate_liftoff_debug_side_table(
     code: *const WasmCode,
 ) -> unique_ptr<DebugSideTable, default_delete<DebugSideTable>> {
     let native_module = WasmCode::native_module(code);
-    let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
-        &raw const (*NativeModule::module(native_module)).functions,
-        WasmCode::index(code) as usize,
-    );
+    let function =
+        vector::index(&raw const (*NativeModule::module(native_module)).functions, WasmCode::index(code) as usize);
     let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
     let function_bytes = wire_bytes.get_function_bytes(function);
     rt::scoped!(CompilationEnv, env = CompilationEnv::for_module(native_module));
@@ -24353,23 +24252,28 @@ pub unsafe fn generate_liftoff_debug_side_table(
     rt::object!(
         zone = Zone::construct(WasmEngine::allocator(get_wasm_engine()), c"LiftoffDebugSideTableZone".as_ptr())
     );
-    let mut call_descriptor =
-        get_wasm_call_descriptor::<ValueType>(zone, (*function).sig, WasmCallKind::WasmFunction, false);
+    let mut call_descriptor = get_wasm_call_descriptor(zone, (*function).sig, WasmCallKind::WasmFunction, false);
     rt::object!(debug_sidetable_builder = DebugSideTableBuilder::construct());
     let mut detected = WasmDetectedFeatures::new();
+    rt::dcheck!(
+        matches!(WasmCode::for_debugging(code), ForDebugging::ForDebugging)
+            || matches!(WasmCode::for_debugging(code), ForDebugging::ForStepping)
+    );
     let breakpoints: ConstVector<i32> = if matches!(WasmCode::for_debugging(code), ForDebugging::ForStepping) {
         array_vector_const::<i32, 1>(STEPPING_BREAKPOINTS.p())
     } else {
         ConstVector::<i32>::new()
     };
-    let mut coverage_data: *mut WasmFunctionCoverageData = std::ptr::null_mut::<WasmFunctionCoverageData>();
-    if V8_FLAGS.wasm_code_coverage.to_bool() {
+    let mut coverage_data: *mut WasmFunctionCoverageData = ptr::null_mut();
+    if V8_FLAGS.wasm_code_coverage.to_value() {
+        // DCHECK_NOT_NULL(env.module_coverage_data);
         let declared_function_index =
             WasmCode::index(code).wrapping_sub((*NativeModule::module(native_module)).num_imported_functions as i32);
         coverage_data = WasmModuleCoverageData::get_function_coverage_data(
             env.module_coverage_data.arrow(),
             declared_function_index as usize,
         );
+        rt::dcheck!(!coverage_data.is_null());
     }
     rt::object!(
         decoder = WasmFullDecoderLiftoffCompiler::construct_call_descriptor(
@@ -24386,12 +24290,12 @@ pub unsafe fn generate_liftoff_debug_side_table(
             &mut LiftoffOptions {
                 func_index: WasmCode::index(code),
                 for_debugging: WasmCode::for_debugging(code),
-                counter_updates: std::ptr::null_mut::<DelayedCounterUpdates>(),
-                detected_features: std::ptr::null_mut::<WasmDetectedFeatures>(),
+                counter_updates: ptr::null_mut(),
+                detected_features: ptr::null_mut(),
                 breakpoints,
-                dead_breakpoints: ConstVector::<i32>::new(),
-                debug_sidetable: std::ptr::null_mut::<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(),
-                max_steps: std::ptr::null_mut::<i32>(),
+                dead_breakpoints: ConstVector::new(),
+                debug_sidetable: ptr::null_mut(),
+                max_steps: ptr::null_mut(),
                 deopt_info_bytecode_offset: u32::MAX,
                 deopt_location_kind: LocationKindForDeopt::None
             },
@@ -24399,6 +24303,8 @@ pub unsafe fn generate_liftoff_debug_side_table(
         )
     );
     WasmFullDecoderLiftoffCompiler::decode(decoder);
+    rt::dcheck!(Decoder::ok(decoder as *const Decoder));
+    // DCHECK(!decoder.interface().did_bailout());
     DebugSideTableBuilder::generate_debug_side_table(debug_sidetable_builder)
 }
 

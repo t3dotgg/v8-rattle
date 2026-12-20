@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/stdexcept
 
 use crate::imports::{
-    __libcpp_verbose_abort, construct_with_str_str, dispose_50, dispose_51, dispose_52, dispose_53,
+    __libcpp_verbose_abort, construct_with_c_str, dispose_50, dispose_51, dispose_52, dispose_53,
     invalid_argument_vtable, length_error_vtable, out_of_range_vtable,
 };
 use crate::lib::exception::exception;
@@ -42,7 +42,7 @@ pub struct invalid_argument {
 impl invalid_argument {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_str_str(this as *mut logic_error, __s);
+        construct_with_c_str(this as *mut logic_error, __s);
         (*this).base.base.vptr = (invalid_argument_vtable.p() as *const usize).add(2) as *const rt::Table;
     }
 }
@@ -61,7 +61,7 @@ pub struct length_error {
 impl length_error {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_str_str(this as *mut logic_error, __s);
+        construct_with_c_str(this as *mut logic_error, __s);
         (*this).base.base.vptr = (length_error_vtable.p() as *const usize).add(2) as *const rt::Table;
     }
 }
@@ -80,7 +80,7 @@ pub struct out_of_range {
 impl out_of_range {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_str_str(this as *mut logic_error, __s);
+        construct_with_c_str(this as *mut logic_error, __s);
         (*this).base.base.vptr = (out_of_range_vtable.p() as *const usize).add(2) as *const rt::Table;
     }
 }

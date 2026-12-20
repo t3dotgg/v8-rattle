@@ -4,20 +4,18 @@
 //
 // From test/unittests/objects/typedarrays-unittest.cc
 
+use std::ptr;
 use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferView};
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrTypedArraysTestCopyContentsArrayTest, UniquePtrTypedArraysTestCopyContentsTypedArrayTest,
@@ -27,7 +25,7 @@ use crate::lib::memory::{
     UniquePtrTypedArraysUninitializedTestSpeciesParentConstructorTest,
     UniquePtrTypedArraysUninitializedTestSpeciesProtoTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::{add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str_copy, add_string, string};
 use crate::src::base::logging::{check, check_eq_3, check_eq_4, v8_fatal};
 use crate::src::execution::isolate;
 use crate::src::execution::protectors::Protectors;
@@ -64,20 +62,18 @@ impl TypedArraysTest {
 
     #[inline]
     pub unsafe fn test_array_buffer_view_contents(this: *mut Self, should_use_buffer: bool) {
-        let obj_a = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        let obj_a = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
         )));
         check!(
-            Value::is_array_buffer_view(Local::<Object>::arrow(&raw const obj_a) as *const Value),
+            Value::is_array_buffer_view(Local::arrow(&raw const obj_a) as *const Value),
             c"obj_a->IsArrayBufferView()"
         );
         let array_buffer_view = Local::<ArrayBufferView>::cast_object(obj_a);
         check_eq_4!(
-            ArrayBufferView::has_buffer(Local::<ArrayBufferView>::arrow(&raw const array_buffer_view)),
+            ArrayBufferView::has_buffer(Local::arrow(&raw const array_buffer_view)),
             should_use_buffer,
             c"array_buffer_view->HasBuffer() == should_use_buffer"
         );
@@ -85,14 +81,14 @@ impl TypedArraysTest {
         check_eq_3!(
             rt::len(&raw const contents),
             ArrayBufferView::copy_contents(
-                Local::<ArrayBufferView>::arrow(&raw const array_buffer_view),
+                Local::arrow(&raw const array_buffer_view),
                 &raw mut contents as *mut rt::c_void,
                 rt::len(&raw const contents)
             ),
             c"sizeof(contents) == array_buffer_view->CopyContents(contents, sizeof(contents))"
         );
         check_eq_4!(
-            ArrayBufferView::has_buffer(Local::<ArrayBufferView>::arrow(&raw const array_buffer_view)),
+            ArrayBufferView::has_buffer(Local::arrow(&raw const array_buffer_view)),
             should_use_buffer,
             c"array_buffer_view->HasBuffer() == should_use_buffer"
         );
@@ -116,7 +112,7 @@ pub struct TypedArraysTestVtable {
 
 pub static TYPED_ARRAYS_TEST_VTABLE: rt::Const<(rt::VTable<TypedArraysTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysTestVtable {
         destroy: TypedArraysTest::destroy,
         delete: |p0| unsafe {
@@ -132,43 +128,40 @@ pub static TYPED_ARRAYS_TEST_VTABLE: rt::Const<(rt::VTable<TypedArraysTestVtable
 
 pub unsafe fn compile_run(isolate: *mut Isolate, context: Local<Context>, source: *const i8) -> Local<Value> {
     let source_str =
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1));
-    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
-        context,
-        source_str,
-        std::ptr::null_mut::<ScriptOrigin>(),
-    ));
-    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context))
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1));
+    let script =
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source_str, ptr::null_mut()));
+    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context))
 }
 
 pub unsafe fn test_species_protector(code: *mut i8, invalidates_species_protector: bool) {
-    rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+    rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = allocator.get();
     rt::local!(typed_array_constructors, [string; 12]);
-    *(typed_array_constructors as *mut string) = string::with_s(c"Uint8Array".as_ptr(), rt::zeroed!(allocator<i8>));
+    *(typed_array_constructors as *mut string) = string::with_value(c"Uint8Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(1) =
-        string::with_s(c"Int8Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Int8Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(2) =
-        string::with_s(c"Uint16Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Uint16Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(3) =
-        string::with_s(c"Int16Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Int16Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(4) =
-        string::with_s(c"Uint32Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Uint32Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(5) =
-        string::with_s(c"Int32Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Int32Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(6) =
-        string::with_s(c"BigUint64Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"BigUint64Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(7) =
-        string::with_s(c"BigInt64Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"BigInt64Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(8) =
-        string::with_s(c"Uint8ClampedArray".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Uint8ClampedArray".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(9) =
-        string::with_s(c"Float32Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Float32Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(10) =
-        string::with_s(c"Float64Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Float64Array".as_ptr(), rt::zeroed!(allocator<i8>));
     *(typed_array_constructors as *mut string).add(11) =
-        string::with_s(c"Float16Array".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::with_value(c"Float16Array".as_ptr(), rt::zeroed!(allocator<i8>));
     let _typed_array_constructors = rt::guard(typed_array_constructors);
     for constructor in rt::each_in(typed_array_constructors) {
         let isolate = Isolate::make(create_params);
@@ -177,20 +170,20 @@ pub unsafe fn test_species_protector(code: *mut i8, invalidates_species_protecto
             let _scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
             rt::object!(try_catch = TryCatch::construct(isolate));
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"let x = new ".as_ptr(), constructor);
@@ -198,12 +191,12 @@ pub unsafe fn test_species_protector(code: *mut i8, invalidates_species_protecto
                     },
                     c"();".as_ptr(),
                 );
-                compile_run(isolate, context, string::c_str(t_2.live()));
+                compile_run(isolate, context, string::c_str_i8(t_2.live()));
             }
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"let constructor = ".as_ptr(), constructor);
@@ -211,9 +204,9 @@ pub unsafe fn test_species_protector(code: *mut i8, invalidates_species_protecto
                     },
                     c";".as_ptr(),
                 );
-                compile_run(isolate, context, string::c_str(t_2.live()));
+                compile_run(isolate, context, string::c_str_i8(t_2.live()));
             }
-            let constructor_obj = compile_run(isolate, context, string::c_str(constructor));
+            let constructor_obj = compile_run(isolate, context, string::c_str_i8(constructor));
             let _cmp = cmp_eq_impl_value(
                 &raw const constructor_obj,
                 &compile_run(isolate, context, c"x.slice().constructor".as_ptr()),
@@ -241,10 +234,10 @@ pub unsafe fn test_species_protector(code: *mut i8, invalidates_species_protecto
             {
                 rt::temp!(t, string);
                 add_str_copy(t.p(), c"class MyTypedArray extends ".as_ptr(), constructor);
-                add_str_string(&raw mut decl, t.live(), c" { }".as_ptr());
+                add_string(&raw mut decl, t.live(), c" { }".as_ptr());
             }
             let _decl = rt::guard(&raw mut decl);
-            compile_run(isolate, context, string::c_str(&raw const decl));
+            compile_run(isolate, context, string::c_str_i8(&raw const decl));
             let i_isolate = isolate as *mut isolate::Isolate;
             check!(
                 Protectors::is_typed_array_species_lookup_chain_intact(i_isolate),
@@ -308,7 +301,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsTypedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 113), UniquePtrTypedArraysTestCopyContentsTypedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysTestCopyContentsTypedArrayTest>, UniquePtrTypedArraysTestCopyContentsTypedArrayTest>(TestFactoryImpl::<TypedArraysTestCopyContentsTypedArrayTest>::new_typed_arrays_test_copy_contents_typed_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsTypedArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 113), UniquePtrTypedArraysTestCopyContentsTypedArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysTestCopyContentsTypedArrayTest>(TestFactoryImpl::<TypedArraysTestCopyContentsTypedArrayTest>::new_typed_arrays_test_copy_contents_typed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -338,7 +331,7 @@ pub static TYPED_ARRAYS_TEST_COPY_CONTENTS_TYPED_ARRAY_TEST_VTABLE: rt::Const<(
     rt::VTable<TypedArraysTestCopyContentsTypedArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysTestCopyContentsTypedArrayTestVtable {
         destroy: TypedArraysTestCopyContentsTypedArrayTest::destroy,
         delete: |p0| unsafe {
@@ -369,7 +362,7 @@ pub static TYPED_ARRAYS_TEST_COPY_CONTENTS_ARRAY_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_typed_arrays_test_copy_contents_array_test_test_info() {
     *TYPED_ARRAYS_TEST_COPY_CONTENTS_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 123), UniquePtrTypedArraysTestCopyContentsArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysTestCopyContentsArrayTest>, UniquePtrTypedArraysTestCopyContentsArrayTest>(TestFactoryImpl::<TypedArraysTestCopyContentsArrayTest>::new_typed_arrays_test_copy_contents_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 123), UniquePtrTypedArraysTestCopyContentsArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysTestCopyContentsArrayTest>(TestFactoryImpl::<TypedArraysTestCopyContentsArrayTest>::new_typed_arrays_test_copy_contents_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -399,7 +392,7 @@ pub static TYPED_ARRAYS_TEST_COPY_CONTENTS_ARRAY_TEST_VTABLE: rt::Const<(
     rt::VTable<TypedArraysTestCopyContentsArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysTestCopyContentsArrayTestVtable {
         destroy: TypedArraysTestCopyContentsArrayTest::destroy,
         delete: |p0| unsafe {
@@ -430,7 +423,7 @@ pub static TYPED_ARRAYS_TEST_COPY_CONTENTS_VIEW_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typed_arrays_test_copy_contents_view_test_test_info() {
     *TYPED_ARRAYS_TEST_COPY_CONTENTS_VIEW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsView".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 128), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 128), UniquePtrTypedArraysTestCopyContentsViewTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysTestCopyContentsViewTest>, UniquePtrTypedArraysTestCopyContentsViewTest>(TestFactoryImpl::<TypedArraysTestCopyContentsViewTest>::new_typed_arrays_test_copy_contents_view_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyContentsView".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_type_id_typed_arrays_test(), SuiteApiResolver::<TypedArraysTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 128), SuiteApiResolver::<TypedArraysTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 128), UniquePtrTypedArraysTestCopyContentsViewTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysTestCopyContentsViewTest>(TestFactoryImpl::<TypedArraysTestCopyContentsViewTest>::new_typed_arrays_test_copy_contents_view_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -460,7 +453,7 @@ pub static TYPED_ARRAYS_TEST_COPY_CONTENTS_VIEW_TEST_VTABLE: rt::Const<(
     rt::VTable<TypedArraysTestCopyContentsViewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysTestCopyContentsViewTestVtable {
         destroy: TypedArraysTestCopyContentsViewTest::destroy,
         delete: |p0| unsafe {
@@ -492,7 +485,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_TEST_TEST_INFO: r
 
 pub unsafe fn start_typed_arrays_uninitialized_test_species_constructor_test_test_info() {
     *TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 142)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 142), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 142), UniquePtrTypedArraysUninitializedTestSpeciesConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysUninitializedTestSpeciesConstructorTest>, UniquePtrTypedArraysUninitializedTestSpeciesConstructorTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesConstructorTest>::new_typed_arrays_uninitialized_test_species_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 142)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 142), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 142), UniquePtrTypedArraysUninitializedTestSpeciesConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysUninitializedTestSpeciesConstructorTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesConstructorTest>::new_typed_arrays_uninitialized_test_species_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -522,7 +515,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_TEST_VTABLE: rt::
     rt::VTable<TypedArraysUninitializedTestSpeciesConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysUninitializedTestSpeciesConstructorTestVtable {
         destroy: TypedArraysUninitializedTestSpeciesConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -555,7 +548,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_ACCESSOR_TEST_TES
 
 pub unsafe fn start_typed_arrays_uninitialized_test_species_constructor_accessor_test_test_info() {
     *TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_ACCESSOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesConstructorAccessor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 147), UniquePtrTypedArraysUninitializedTestSpeciesConstructorAccessorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysUninitializedTestSpeciesConstructorAccessorTest>, UniquePtrTypedArraysUninitializedTestSpeciesConstructorAccessorTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesConstructorAccessorTest>::new_typed_arrays_uninitialized_test_species_constructor_accessor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesConstructorAccessor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 147), UniquePtrTypedArraysUninitializedTestSpeciesConstructorAccessorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysUninitializedTestSpeciesConstructorAccessorTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesConstructorAccessorTest>::new_typed_arrays_uninitialized_test_species_constructor_accessor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -587,7 +580,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_CONSTRUCTOR_ACCESSOR_TEST_VTA
     rt::VTable<TypedArraysUninitializedTestSpeciesConstructorAccessorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysUninitializedTestSpeciesConstructorAccessorTestVtable {
         destroy: TypedArraysUninitializedTestSpeciesConstructorAccessorTest::destroy,
         delete: |p0| unsafe {
@@ -620,7 +613,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_MODIFIED_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_typed_arrays_uninitialized_test_species_modified_test_test_info() {
     *TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_MODIFIED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesModified".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 153), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 153), UniquePtrTypedArraysUninitializedTestSpeciesModifiedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysUninitializedTestSpeciesModifiedTest>, UniquePtrTypedArraysUninitializedTestSpeciesModifiedTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesModifiedTest>::new_typed_arrays_uninitialized_test_species_modified_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesModified".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 153), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 153), UniquePtrTypedArraysUninitializedTestSpeciesModifiedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysUninitializedTestSpeciesModifiedTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesModifiedTest>::new_typed_arrays_uninitialized_test_species_modified_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -650,7 +643,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_MODIFIED_TEST_VTABLE: rt::Con
     rt::VTable<TypedArraysUninitializedTestSpeciesModifiedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysUninitializedTestSpeciesModifiedTestVtable {
         destroy: TypedArraysUninitializedTestSpeciesModifiedTest::destroy,
         delete: |p0| unsafe {
@@ -682,40 +675,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PARENT_CONSTRUCTOR_TEST_TEST_
 
 pub unsafe fn start_typed_arrays_uninitialized_test_species_parent_constructor_test_test_info() {
     *TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PARENT_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SpeciesParentConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                160,
-            ))
-            .0,
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
-                160,
-            ),
-            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
-                160,
-            ),
-            UniquePtrTypedArraysUninitializedTestSpeciesParentConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TypedArraysUninitializedTestSpeciesParentConstructorTest>,
-                    UniquePtrTypedArraysUninitializedTestSpeciesParentConstructorTest,
-                >(TestFactoryImpl::<
-                    TypedArraysUninitializedTestSpeciesParentConstructorTest,
-                >::new_typed_arrays_uninitialized_test_species_parent_constructor_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesParentConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 160)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 160), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 160), UniquePtrTypedArraysUninitializedTestSpeciesParentConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysUninitializedTestSpeciesParentConstructorTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesParentConstructorTest>::new_typed_arrays_uninitialized_test_species_parent_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -746,7 +706,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PARENT_CONSTRUCTOR_TEST_VTABL
     rt::VTable<TypedArraysUninitializedTestSpeciesParentConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysUninitializedTestSpeciesParentConstructorTestVtable {
         destroy: TypedArraysUninitializedTestSpeciesParentConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -777,7 +737,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PROTO_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typed_arrays_uninitialized_test_species_proto_test_test_info() {
     *TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PROTO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesProto".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 165), UniquePtrTypedArraysUninitializedTestSpeciesProtoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedArraysUninitializedTestSpeciesProtoTest>, UniquePtrTypedArraysUninitializedTestSpeciesProtoTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesProtoTest>::new_typed_arrays_uninitialized_test_species_proto_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpeciesProto".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(), 165), UniquePtrTypedArraysUninitializedTestSpeciesProtoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTypedArraysUninitializedTestSpeciesProtoTest>(TestFactoryImpl::<TypedArraysUninitializedTestSpeciesProtoTest>::new_typed_arrays_uninitialized_test_species_proto_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -807,7 +767,7 @@ pub static TYPED_ARRAYS_UNINITIALIZED_TEST_SPECIES_PROTO_TEST_VTABLE: rt::Const<
     rt::VTable<TypedArraysUninitializedTestSpeciesProtoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedArraysUninitializedTestSpeciesProtoTestVtable {
         destroy: TypedArraysUninitializedTestSpeciesProtoTest::destroy,
         delete: |p0| unsafe {

@@ -4,13 +4,14 @@
 //
 // From test/unittests/compiler/run-bytecode-graph-builder-unittest.cc
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_object};
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_message::{Message, ScriptOrigin};
+use crate::include::v8_message::Message;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_value::Value;
@@ -88,12 +89,13 @@ use crate::lib::memory::{
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::enum_set::BreakReasons;
 use crate::src::base::logging::{check, check_eq, check_ge, check_lt, unreachable};
 use crate::src::base::macros::arraysize;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::AllocationType;
@@ -107,20 +109,14 @@ use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::string;
 use crate::src::objects::casting::cast;
-use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::name::Symbol;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
-use crate::src::objects::union::Number;
 use crate::src::parsing::token::TokenValue;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_run_bytecode_graph_builder_test;
@@ -156,80 +152,75 @@ pub const SMI_MIN: i32 = -(1 << 30);
 pub unsafe fn call_function(isolate: *mut Isolate, function: DirectHandle<JSFunction>) -> MaybeHandle<Object> {
     Execution::call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(function),
-        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
-        ConstVector::<DirectHandle<Object>>::new(),
+        ConstVector::new(),
     )
 }
 
-pub unsafe fn call_function_with_args_object(
+pub unsafe fn call_function_with_3_args(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
     args: Handle<Object>,
     args_2: Handle<Object>,
     args_3: Handle<Object>,
 ) -> MaybeHandle<Object> {
-    let mut arguments: [DirectHandle<Object>; 3] = [
-        DirectHandle::<Object>::from_handle(args),
-        DirectHandle::<Object>::from_handle(args_2),
-        DirectHandle::<Object>::from_handle(args_3),
-    ];
+    let mut arguments: [DirectHandle<Object>; 3] =
+        [DirectHandle::from_handle(args), DirectHandle::from_handle(args_2), DirectHandle::from_handle(args_3)];
     Execution::call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(function),
-        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
-        ConstVector::<DirectHandle<Object>>::with_data(&raw mut arguments as *const DirectHandle<Object>, 3),
+        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 3),
     )
 }
 
-pub unsafe fn call_function_with_args_isolate(
+pub unsafe fn call_function_with_2_args(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
     args: Handle<Object>,
     args_2: Handle<Object>,
 ) -> MaybeHandle<Object> {
-    let mut arguments: [DirectHandle<Object>; 2] =
-        [DirectHandle::<Object>::from_handle(args), DirectHandle::<Object>::from_handle(args_2)];
+    let mut arguments: [DirectHandle<Object>; 2] = [DirectHandle::from_handle(args), DirectHandle::from_handle(args_2)];
     Execution::call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(function),
-        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
-        ConstVector::<DirectHandle<Object>>::with_data(&raw mut arguments as *const DirectHandle<Object>, 2),
+        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 2),
     )
 }
 
-pub unsafe fn call_function_with_args_js_function(
+pub unsafe fn call_function_with_arg(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
     args: Handle<Object>,
 ) -> MaybeHandle<Object> {
-    let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle(args)];
+    let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::from_handle(args)];
     Execution::call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(function),
-        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
-        ConstVector::<DirectHandle<Object>>::with_data(&raw mut arguments as *const DirectHandle<Object>, 1),
+        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 1),
     )
 }
 
 pub unsafe fn compile_run(isolate: *mut v8_isolate::Isolate, source: *const i8) -> Local<Value> {
     let context = v8_isolate::Isolate::get_current_context(isolate);
-    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+    let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
         context,
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
-        std::ptr::null_mut::<ScriptOrigin>(),
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
+        ptr::null_mut(),
     ));
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::to_local(&Script::run(Local::<Script>::arrow(&raw const script), context), &raw mut result)
-    {
+    if MaybeLocal::to_local(&Script::run(Local::arrow(&raw const script), context), &raw mut result) {
         result
     } else {
         Local::<Value>::new()
@@ -279,7 +270,7 @@ impl BytecodeGraphCallable {
 
     #[inline]
     pub unsafe fn call(this: *mut Self) -> MaybeHandle<Object> {
-        call_function((*this).isolate, DirectHandle::<JSFunction>::from_handle((*this).function))
+        call_function((*this).isolate, DirectHandle::from_handle((*this).function))
     }
 }
 
@@ -299,13 +290,7 @@ impl BytecodeGraphCallableObjectHandleHandle {
         args_2: Handle<Object>,
         args_3: Handle<Object>,
     ) -> MaybeHandle<Object> {
-        call_function_with_args_object(
-            (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle((*this).function),
-            args,
-            args_2,
-            args_3,
-        )
+        call_function_with_3_args((*this).isolate, DirectHandle::from_handle((*this).function), args, args_2, args_3)
     }
 }
 
@@ -320,12 +305,7 @@ impl BytecodeGraphCallableObjectHandle {
 
     #[inline]
     pub unsafe fn call(this: *mut Self, args: Handle<Object>, args_2: Handle<Object>) -> MaybeHandle<Object> {
-        call_function_with_args_isolate(
-            (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle((*this).function),
-            args,
-            args_2,
-        )
+        call_function_with_2_args((*this).isolate, DirectHandle::from_handle((*this).function), args, args_2)
     }
 }
 
@@ -340,11 +320,7 @@ impl BytecodeGraphCallableObject {
 
     #[inline]
     pub unsafe fn call(this: *mut Self, args: Handle<Object>) -> MaybeHandle<Object> {
-        call_function_with_args_js_function(
-            (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle((*this).function),
-            args,
-        )
+        call_function_with_arg((*this).isolate, DirectHandle::from_handle((*this).function), args)
     }
 }
 
@@ -358,7 +334,7 @@ pub struct BytecodeGraphCallableVtable {
 pub static BYTECODE_GRAPH_CALLABLE_VTABLE: rt::Const<(rt::VTable<BytecodeGraphCallableVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeGraphCallableVtable {
             destroy: BytecodeGraphCallable::destroy,
             delete: |p0| unsafe {
@@ -379,7 +355,7 @@ pub static BYTECODE_GRAPH_CALLABLE_OBJECT_HANDLE_HANDLE_VTABLE: rt::Const<(
     rt::VTable<BytecodeGraphCallableObjectHandleHandleVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeGraphCallableObjectHandleHandleVtable {
         destroy: BytecodeGraphCallableObjectHandleHandle::destroy,
         delete: |p0| unsafe {
@@ -400,7 +376,7 @@ pub static BYTECODE_GRAPH_CALLABLE_OBJECT_HANDLE_VTABLE: rt::Const<(
     rt::VTable<BytecodeGraphCallableObjectHandleVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeGraphCallableObjectHandleVtable {
         destroy: BytecodeGraphCallableObjectHandle::destroy,
         delete: |p0| unsafe {
@@ -420,7 +396,7 @@ pub struct BytecodeGraphCallableObjectVtable {
 pub static BYTECODE_GRAPH_CALLABLE_OBJECT_VTABLE: rt::Const<(rt::VTable<BytecodeGraphCallableObjectVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeGraphCallableObjectVtable {
             destroy: BytecodeGraphCallableObject::destroy,
             delete: |p0| unsafe {
@@ -466,8 +442,8 @@ impl BytecodeGraphTester {
     pub unsafe fn check_throws_return_message(this: *mut Self) -> Local<Message> {
         rt::object!(try_catch = TryCatch::construct((*this).isolate as *mut v8_isolate::Isolate));
         let mut callable = rt::room!(BytecodeGraphCallable);
-        Self::get_callable::<BytecodeGraphCallable>(&raw mut callable, this, FUNCTION_NAME.p() as *const i8);
-        let no_result = MaybeDirectHandle::<Object>::from_maybe_handle(BytecodeGraphCallable::call(&raw mut callable));
+        Self::get_callable(&raw mut callable, this, FUNCTION_NAME.p() as *const i8);
+        let no_result = MaybeDirectHandle::from_maybe_handle(BytecodeGraphCallable::call(&raw mut callable));
         check!(Isolate::has_exception((*this).isolate), c"isolate_->has_exception()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         check!(no_result.is_null(), c"no_result.is_null()");
@@ -480,26 +456,27 @@ impl BytecodeGraphTester {
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
         let context = v8_isolate::Isolate::get_current_context(v8_isolate);
         compile_run(v8_isolate, (*this).script);
-        let api_function = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
-            context,
-            Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                v8_isolate,
-                function_name,
-                NewStringType::Normal,
-                -1,
-            ))),
-        )));
-        let function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const api_function)),
-        );
+        let api_function =
+            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
+                context,
+                Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+                    v8_isolate,
+                    function_name,
+                    NewStringType::Normal,
+                    -1,
+                ))),
+            )));
+        let function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const api_function),
+        ));
         let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
             JSFunction::shared(function.arrow().arrow()).arrow(),
             (*this).isolate,
         );
         JSFunction::ensure_feedback_vector(
             (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle(function),
+            DirectHandle::from_handle(function),
             &raw mut is_compiled_scope,
         );
         check!(
@@ -507,8 +484,7 @@ impl BytecodeGraphTester {
             c"function->shared()->HasBytecodeArray()"
         );
         rt::object!(zone = Zone::construct(Isolate::allocator((*this).isolate), c"GetFunction".as_ptr()));
-        let shared =
-            Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow()), (*this).isolate);
+        let shared = Handle::with_object(JSFunction::shared(function.arrow().arrow()), (*this).isolate);
         rt::object!(
             compilation_info = OptimizedCompilationInfo::construct_with_zone(
                 zone,
@@ -518,7 +494,7 @@ impl BytecodeGraphTester {
                 CodeKind::TURBOFAN_JS
             )
         );
-        let code = DirectHandle::<Code>::from_handle(
+        let code = DirectHandle::from_handle(
             Pipeline::generate_code_for_testing(compilation_info, (*this).isolate).to_handle_checked(),
         );
         JSFunction::update_optimized_code(
@@ -541,7 +517,7 @@ pub struct BytecodeGraphTesterVtable {
 pub static BYTECODE_GRAPH_TESTER_VTABLE: rt::Const<(rt::VTable<BytecodeGraphTesterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeGraphTesterVtable {
             destroy: BytecodeGraphTester::destroy,
             delete: |p0| unsafe {
@@ -600,7 +576,7 @@ impl RunBytecodeGraphBuilderTest {
     #[inline]
     pub unsafe fn test_bytecode_graph_builder_named_store(this: *mut Self, shard: usize) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 8] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1.val = 20;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"p1.type = 'int'; return p1.type;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"int".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"p1.name = 'def'; return p1[\"name\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; p1.val = 20; return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1.type = 'int';".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"int".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; p1.val = 20; return p1[\"val\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10, name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 'abc';\n p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = 'def'; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; var b = 'def';\n p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc'; p1.name = b; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ name : 'abc'})".as_ptr())] }];
+        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 8] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1.val = 20;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"p1.type = 'int'; return p1.type;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"int".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"p1.name = 'def'; return p1[\"name\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; p1.val = 20; return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1.type = 'int';".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"int".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; p1.val = 20; return p1[\"val\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10, name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 'abc';\n p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = b;  p1.name = 'def'; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; var b = 'def';\n p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc';  p1.name = 'abc'; p1.name = b; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ name : 'abc'})".as_ptr())] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             'next: {
@@ -608,8 +584,8 @@ impl RunBytecodeGraphBuilderTest {
                     break 'next;
                 }
                 rt::local!(script, array<i8, 3072>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 3072>, 3072>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<3072, _>(script),
                     c"function %s(p1) { %s };\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -619,18 +595,14 @@ impl RunBytecodeGraphBuilderTest {
                 );
                 let mut tester = BytecodeGraphTester::new(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    array::<i8, 3072>::data_mut(script),
+                    array::data_mut(script),
                 );
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -640,7 +612,7 @@ impl RunBytecodeGraphBuilderTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -656,7 +628,7 @@ impl RunBytecodeGraphBuilderTest {
     pub unsafe fn test_bytecode_graph_builder_keyed_store(this: *mut Self, shard: usize) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<2, Handle<Object>, 3>; 8] = [ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"p1[p2] = 20; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()), Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[100] = 'def';".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b = 100; p1[b] = 'def'; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; p1[p2] = 20; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr()), Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[100] = 20;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 10})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b = p2; p1[b] = 'def'; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  p1[p2] = 'def'; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  p1[p2] = 'def'; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ 100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }];
+        let mut snippets: [ExpectedSnippet<2, Handle<Object>, 3>; 8] = [ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"p1[p2] = 20; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()), Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[100] = 'def';".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b = 100; p1[b] = 'def'; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; p1[p2] = 20; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr()), Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[100] = 20;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 10})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b = p2; p1[b] = 'def'; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  p1[p2] = 'def'; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  p1[p2] = 'def'; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"def".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ 100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             'next: {
@@ -664,8 +636,8 @@ impl RunBytecodeGraphBuilderTest {
                     break 'next;
                 }
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1, p2) { %s };\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -673,17 +645,13 @@ impl RunBytecodeGraphBuilderTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             0,
                         ),
@@ -693,7 +661,7 @@ impl RunBytecodeGraphBuilderTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i)
                         )
                         .deref_object()
@@ -709,7 +677,7 @@ impl RunBytecodeGraphBuilderTest {
     pub unsafe fn test_bytecode_graph_builder_globals(this: *mut Self, shard: usize) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\n function f() { return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 321))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\nfunction f() { global = 123; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 123))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'abc'};\nfunction f() { return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 456;\nfunction f() { 'use strict'; return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 456))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 987;\nfunction f() { 'use strict'; global = 789; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 789))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'xyz'};\nfunction f() { 'use strict'; return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() {\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nreturn global; };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() { 'use strict';\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nglobal = 'xyz'; return global };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() { return typeof(undeclared_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var defined_var = 10; function f() { return typeof(defined_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\n function f() { return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 321))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\nfunction f() { global = 123; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 123))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'abc'};\nfunction f() { return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 456;\nfunction f() { 'use strict'; return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 456))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 987;\nfunction f() { 'use strict'; global = 789; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 789))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'xyz'};\nfunction f() { 'use strict'; return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() {\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nreturn global; };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() { 'use strict';\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nglobal = 'xyz'; return global };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() { return typeof(undeclared_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var defined_var = 10; function f() { return typeof(defined_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             'next: {
@@ -721,14 +689,9 @@ impl RunBytecodeGraphBuilderTest {
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -765,7 +728,7 @@ impl RunBytecodeGraphBuilderTest {
                         c"';\n".as_ptr(),
                     );
                 }
-                let mut filler = rt::room!(crate::lib::string::string);
+                let mut filler = rt::room!(string);
                 stringstream::str(&raw mut filler, filler_os);
                 let _filler = rt::guard(&raw mut filler);
                 rt::object!(script_os = stringstream::construct());
@@ -846,24 +809,19 @@ impl RunBytecodeGraphBuilderTest {
                     ),
                     c"(0);\n".as_ptr(),
                 );
-                let mut script = rt::room!(crate::lib::string::string);
+                let mut script = rt::room!(string);
                 stringstream::str(&raw mut script, script_os);
                 let _script = rt::guard(&raw mut script);
                 let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
                 let factory = Isolate::factory(isolate);
-                let mut tester =
-                    BytecodeGraphTester::new(isolate, crate::lib::string::string::c_str(&raw const script));
+                let mut tester = BytecodeGraphTester::new(isolate, string::c_str_i8(&raw const script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
                 for a in 0..3i32 {
-                    let return_val = DirectHandle::<Object>::from_handle(
+                    let return_val = DirectHandle::from_handle(
                         BytecodeGraphCallableObject::call(
                             &raw mut callable,
-                            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                            Handle::from_handle(FactoryBase::<Factory>::new_number_from_int(
                                 factory as *mut FactoryBase<Factory>,
                                 a,
                             )),
@@ -871,7 +829,7 @@ impl RunBytecodeGraphBuilderTest {
                         .to_handle_checked(),
                     );
                     check_eq!(
-                        cast::<TaggedObject, TaggedSmi, Smi, Object>(return_val.deref_object()).value(),
+                        cast::<Smi, Object, _, TaggedSmi>(return_val.deref_object()).value(),
                         *(TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANTS_RESULTS.p() as *const i32).offset(a as isize),
                         c"Cast<Smi>(*return_val).value() == results[a]"
                     );
@@ -898,7 +856,7 @@ pub struct RunBytecodeGraphBuilderTestVtable {
 pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_VTABLE: rt::Const<(rt::VTable<RunBytecodeGraphBuilderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunBytecodeGraphBuilderTestVtable {
             destroy: RunBytecodeGraphBuilderTest::destroy,
             delete: |p0| unsafe {
@@ -922,104 +880,107 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 15] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return null;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Null>(
-                    FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return true;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<True>(
-                    FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return false;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<False>(
-                    FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return 0;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return +1;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return -1;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return +127;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 127),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return -128;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -128),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return 0.001;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.001),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return 3.7e-60;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.7e-60),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return -3.7e60;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, -3.7e60),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return '';".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, rt::EMPTY.as_ptr()),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return 'catfood';".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"catfood".as_ptr()),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return NaN;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<HeapNumber>(
-                    FactoryBase::<Factory>::nan_value(factory as *mut FactoryBase<Factory>),
-                )],
-            },
-        ];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 15] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return null;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::null_value(
+                        factory as *mut FactoryBase<Factory>,
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return true;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
+                        factory as *mut FactoryBase<Factory>,
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return false;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
+                        factory as *mut FactoryBase<Factory>,
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return 0;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return +1;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return -1;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return +127;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 127),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return -128;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -128),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return 0.001;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.001),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return 3.7e-60;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.7e-60),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return -3.7e60;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, -3.7e60),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return '';".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                        this as *mut TestWithIsolate,
+                        rt::EMPTY.as_ptr(),
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return 'catfood';".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                        this as *mut TestWithIsolate,
+                        c"catfood".as_ptr(),
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return NaN;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::nan_value(
+                        factory as *mut FactoryBase<Factory>,
+                    ))],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -1027,16 +988,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -1056,7 +1012,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderReturnStatements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 374)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 374), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 374), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_return_statements_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderReturnStatements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 374)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 374), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 374), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_return_statements_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1091,7 +1047,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_RETURN_STATEME
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderReturnStatementsTest::destroy,
         delete: |p0| unsafe {
@@ -1118,31 +1074,31 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 5] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return 1 + 1;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return 20 - 30;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return 4 * 100;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 400),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return 100 / 5;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return 25 % 7;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4),
                 )],
             },
@@ -1151,8 +1107,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -1160,16 +1116,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -1191,7 +1142,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PRIMITIVE_EXPR
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_primitive_expressions_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PRIMITIVE_EXPRESSIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderPrimitiveExpressions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 407), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 407), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_primitive_expressions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderPrimitiveExpressions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 407), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 407), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_primitive_expressions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1226,7 +1177,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PRIMITIVE_EXPR
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderPrimitiveExpressionsTest::destroy,
         delete: |p0| unsafe {
@@ -1257,15 +1208,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 + p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -70,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -73,
                     )),
@@ -1274,15 +1225,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 + p2 + 3;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1139044,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         300,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1138741,
                     )),
@@ -1291,15 +1242,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 - p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1100,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1000,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -100,
                     )),
@@ -1308,15 +1259,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 * p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -100000,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1000,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -100,
                     )),
@@ -1325,15 +1276,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 / p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1000,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -100,
                     )),
@@ -1342,15 +1293,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 % p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         5,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         373,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         16,
                     )),
@@ -1359,15 +1310,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 + p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         9.999,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         3.333,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         6.666,
                     )),
@@ -1376,15 +1327,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 - p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         -3.333,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         3.333,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         6.666,
                     )),
@@ -1393,15 +1344,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 * p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         3.333 * 6.666,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         3.333,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         6.666,
                     )),
@@ -1410,15 +1361,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 / p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         2.25,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         9.0,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         4.0,
                     )),
@@ -1427,15 +1378,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p1 + p2;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abcdef".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abc".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"def".as_ptr(),
                     )),
@@ -1446,8 +1397,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1, p2) { %s }\n%s(0, 0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -1455,21 +1406,17 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             1,
                         ),
@@ -1479,7 +1426,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i)
                         )
                         .deref_object()
@@ -1498,7 +1445,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TWO_PARAMETER_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_two_parameter_tests_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TWO_PARAMETER_TESTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTwoParameterTests".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 431), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 431), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_two_parameter_tests_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTwoParameterTests".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 431), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 431), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_two_parameter_tests_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1533,7 +1480,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TWO_PARAMETER_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTwoParameterTestsTest::destroy,
         delete: |p0| unsafe {
@@ -1557,13 +1504,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 6] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1[\"name\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1[\"val\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10, name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b;\n b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; var b;\n b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ name : 'abc'})".as_ptr())] }];
+        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 6] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"return p1[\"name\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; return p1[\"val\"];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10, name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b;\n b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({name : 'abc'})".as_ptr())] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"'use strict'; var b;\n b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name;  b = p1.name; return p1.name;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ name : 'abc'})".as_ptr())] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -1571,17 +1518,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -1591,7 +1534,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -1609,46 +1552,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_LOAD_TES
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_named_load_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderNamedLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                486,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                486,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                486,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_load_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNamedLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 486)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 486), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 486), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1683,7 +1587,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_LOAD_TES
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedLoadTest::destroy,
         delete: |p0| unsafe {
@@ -1707,13 +1611,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<2, Handle<Object>, 3>; 8] = [ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()), Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[100];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b = 100; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr()), Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[100];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 10})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b = p2; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2]; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ 100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }];
+        let mut snippets: [ExpectedSnippet<2, Handle<Object>, 3>; 8] = [ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()), Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"return p1[100];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b = 100; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[p2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10 })".as_ptr()), Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"val".as_ptr()))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; return p1[100];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 10})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b = p2; return p1[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<2, Handle<Object>, 3> { code_snippet: c"'use strict'; var b;\n b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2];  b = p1[p2]; return p1[p2];\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())), TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({ 100 : 'abc'})".as_ptr()), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1, p2) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -1721,21 +1625,17 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             1,
                         ),
@@ -1745,7 +1645,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i)
                         )
                         .deref_object()
@@ -1763,46 +1663,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_LOAD_TES
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_load_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderKeyedLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                518,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                518,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                518,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_load_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderKeyedLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 518)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 518), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 518), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1837,7 +1698,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_LOAD_TES
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedLoadTest::destroy,
         delete: |p0| unsafe {
@@ -1872,7 +1733,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE_0_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_0_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNamedStore_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNamedStore_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1897,7 +1758,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE_1_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_1_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNamedStore_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNamedStore_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 564), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_named_store_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1946,7 +1807,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE0_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore0Test::destroy,
         delete: |p0| unsafe {
@@ -1977,7 +1838,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NAMED_STORE1_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNamedStore1Test::destroy,
         delete: |p0| unsafe {
@@ -2012,7 +1873,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE_0_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_0_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderKeyedStore_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 566)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderKeyedStore_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 566)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2037,7 +1898,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE_1_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_1_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderKeyedStore_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 566)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderKeyedStore_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 566)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 566), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_keyed_store_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2086,7 +1947,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE0_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore0Test::destroy,
         delete: |p0| unsafe {
@@ -2117,7 +1978,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_KEYED_STORE1_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderKeyedStore1Test::destroy,
         delete: |p0| unsafe {
@@ -2145,7 +2006,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1.func();".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         25,
                     )),
@@ -2158,7 +2019,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1.func('abc');".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abc".as_ptr(),
                     )),
@@ -2171,7 +2032,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1.func(1, 2, 3, 4, 5, 6, 7, 8);".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         36,
                     )),
@@ -2186,8 +2047,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s({func() {}});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -2195,17 +2056,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -2215,7 +2072,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -2234,7 +2091,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PROPERTY_CALL_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_property_call_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PROPERTY_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderPropertyCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 568), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_property_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderPropertyCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 568), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_property_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2269,7 +2126,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_PROPERTY_CALL_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderPropertyCallTest::destroy,
         delete: |p0| unsafe {
@@ -2293,7 +2150,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter() { this.count = 20; }\nfunction f() {\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0) { this.count = 17; this.x = arg0; }\nfunction f() {\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0, arg1) {\n  this.count = 17; this.x = arg0; this.y = arg1;\n}\nfunction f() {\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 25))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter() { this.count = 20; }\nfunction f() {\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0) { this.count = 17; this.x = arg0; }\nfunction f() {\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0, arg1) {\n  this.count = 17; this.x = arg0; this.y = arg1;\n}\nfunction f() {\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 25))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
@@ -2302,14 +2159,9 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest {
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -2330,7 +2182,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_NEW_TEST_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_call_new_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_NEW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCallNew".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 596)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 596), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 596), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_new_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCallNew".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 596)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 596), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 596), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_new_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2365,7 +2217,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_NEW_TEST_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallNewTest::destroy,
         delete: |p0| unsafe {
@@ -2389,7 +2241,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter() { this.count = 20; }\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0) { this.count = 17; this.x = arg0; }\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0, arg1) {\n    this.count = 17; this.x = arg0; this.y = arg1;\n  }\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 25))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter() { this.count = 20; }\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0) { this.count = 17; this.x = arg0; }\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0, arg1) {\n    this.count = 17; this.x = arg0; this.y = arg1;\n  }\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 25))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
@@ -2398,14 +2250,9 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest {
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -2427,7 +2274,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_CLOSURE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_create_closure_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_CLOSURE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateClosure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 631)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 631), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 631), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_closure_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateClosure".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 631)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 631), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 631), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_closure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2462,7 +2309,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_CLOSURE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateClosureTest::destroy,
         delete: |p0| unsafe {
@@ -2490,11 +2337,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"function f(arg0) { return %MaxSmi(); }\nf()".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         Smi::MAX_VALUE,
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -2502,7 +2349,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"function f(arg0) { return %IsArray(arg0) }\nf(undefined)".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"[1, 2, 3]".as_ptr()),
@@ -2511,11 +2358,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"function f(arg0) { return %Add(arg0, 2) }\nf(1)".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         5,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
@@ -2530,15 +2377,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest {
                     (*(&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)).code_snippet,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -2548,7 +2391,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -2566,46 +2409,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_RUNTIME_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_call_runtime_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_RUNTIME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderCallRuntime".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                666,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                666,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                666,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_runtime_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCallRuntime".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 666)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 666), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 666), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_runtime_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2640,7 +2444,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_RUNTIME_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallRuntimeTest::destroy,
         delete: |p0| unsafe {
@@ -2671,7 +2475,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS_0_TEST
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_0_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderGlobals_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 688)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderGlobals_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 688)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2692,7 +2496,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS_1_TEST
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_1_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderGlobals_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 688)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderGlobals_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 688)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 688), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_globals_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2741,7 +2545,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS0_TEST_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals0Test::destroy,
         delete: |p0| unsafe {
@@ -2772,7 +2576,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_GLOBALS1_TEST_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderGlobals1Test::destroy,
         delete: |p0| unsafe {
@@ -2803,7 +2607,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_OBJECT_TEST
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_to_object_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderToObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 690)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 690), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 690), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_to_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderToObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 690)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 690), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 690), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_to_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2838,7 +2642,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_OBJECT_TEST
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderToObjectTest::destroy,
         delete: |p0| unsafe {
@@ -2865,53 +2669,53 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 8] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = 'val'; var obj = {[a] : 10}; return obj.val;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = 20; var obj = {[a] : 10}; return obj['20'];".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = 20; var obj = {[a] : 10}; return obj[20];".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = {val:23}; var obj = {[a] : 10}; return obj[a];".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = {val:23}; var obj = {[a] : 10}; return obj['[object Object]'];".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = {toString : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                     .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var a = {valueOf : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                     .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet:
                     c"var a = {[Symbol.toPrimitive] : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                         .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(
                     FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
@@ -2920,8 +2724,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -2929,16 +2733,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -2959,7 +2758,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_NAME_TEST_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_to_name_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_NAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderToName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 694)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 694), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 694), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_to_name_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderToName".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 694)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 694), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 694), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_to_name_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2993,7 +2792,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TO_NAME_TEST_V
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderToNameTest::destroy,
         delete: |p0| unsafe {
@@ -3021,7 +2820,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3030,10 +2829,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
@@ -3042,10 +2841,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3053,10 +2852,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3065,10 +2864,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3076,10 +2875,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return !p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abc".as_ptr(),
                     )),
@@ -3090,8 +2889,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -3099,17 +2898,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -3119,7 +2914,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -3137,46 +2932,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOGICAL_NOT_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_logical_not_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOGICAL_NOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderLogicalNot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                735,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                735,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                735,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_logical_not_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLogicalNot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 735)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 735), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 735), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_logical_not_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3211,7 +2967,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOGICAL_NOT_TE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLogicalNotTest::destroy,
         delete: |p0| unsafe {
@@ -3239,7 +2995,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"object".as_ptr(),
                     )),
@@ -3249,11 +3005,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"undefined".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3261,11 +3017,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"number".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3274,11 +3030,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"boolean".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3286,11 +3042,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"string".as_ptr(),
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abc".as_ptr(),
                     )),
@@ -3301,8 +3057,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -3310,17 +3066,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -3330,7 +3082,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -3348,7 +3100,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TYPE_OF_TEST_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_type_of_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TYPE_OF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTypeOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 761), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 761), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_type_of_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTypeOf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 761), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 761), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_type_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3382,7 +3134,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TYPE_OF_TEST_V
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTypeOfTest::destroy,
         delete: |p0| unsafe {
@@ -3410,22 +3162,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'number';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-                        factory as *mut FactoryBase<Factory>,
-                        1.1,
-                    )),
-                ],
-            },
-            ExpectedSnippet::<1, Handle<Object>, 2> {
-                code_snippet: c"return typeof p1 === 'string';".as_ptr(),
-                return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
-                        factory as *mut FactoryBase<Factory>,
-                    )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                         factory as *mut FactoryBase<Factory>,
                         1.1,
                     )),
@@ -3434,10 +3174,22 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'string';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
+                        factory as *mut FactoryBase<Factory>,
+                        1.1,
+                    )),
+                ],
+            },
+            ExpectedSnippet::<1, Handle<Object>, 2> {
+                code_snippet: c"return typeof p1 === 'string';".as_ptr(),
+                return_value_and_parameters: [
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
+                        factory as *mut FactoryBase<Factory>,
+                    )),
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"string".as_ptr(),
                     )),
@@ -3446,10 +3198,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'string';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3457,21 +3209,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'undefined';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                        factory as *mut FactoryBase<Factory>,
-                    )),
-                ],
-            },
-            ExpectedSnippet::<1, Handle<Object>, 2> {
-                code_snippet: c"return typeof p1 === 'object';".as_ptr(),
-                return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
-                        factory as *mut FactoryBase<Factory>,
-                    )),
-                    Handle::<Object>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -3479,7 +3220,18 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'object';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
+                        factory as *mut FactoryBase<Factory>,
+                    )),
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::null_value(
+                        factory as *mut FactoryBase<Factory>,
+                    )),
+                ],
+            },
+            ExpectedSnippet::<1, Handle<Object>, 2> {
+                code_snippet: c"return typeof p1 === 'object';".as_ptr(),
+                return_value_and_parameters: [
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3488,7 +3240,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'function';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3497,19 +3249,19 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'symbol';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
+                    Handle::<Object>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
                 ],
             },
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'symbol';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"string".as_ptr(),
                     )),
@@ -3518,10 +3270,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return typeof p1 === 'other';".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                         factory as *mut FactoryBase<Factory>,
                         1.1,
                     )),
@@ -3532,8 +3284,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -3541,17 +3293,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -3561,7 +3309,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -3580,7 +3328,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TYPE_O
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_type_of_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TYPE_OF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCompareTypeOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 788)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 788), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 788), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_type_of_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCompareTypeOf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 788)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 788), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 788), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_type_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3615,7 +3363,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TYPE_O
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTypeOfTest::destroy,
         delete: |p0| unsafe {
@@ -3643,11 +3391,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return ++p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         11,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3656,11 +3404,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1++;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3669,11 +3417,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1++ + 10;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         15.23,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         5.23,
                     )),
@@ -3682,11 +3430,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return 20 + ++p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         27.23,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         6.23,
                     )),
@@ -3695,11 +3443,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return --p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         9.8,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         10.8,
                     )),
@@ -3708,11 +3456,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1--;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         10.8,
                     )),
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         factory as *mut FactoryBase<Factory>,
                         10.8,
                     )),
@@ -3721,11 +3469,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1-- + 10;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         20,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3734,11 +3482,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return 20 + --p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         29,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3747,7 +3495,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1.val--;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3757,7 +3505,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return ++p1['val'];".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         11,
                     )),
@@ -3767,7 +3515,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return ++p1[1];".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         11,
                     )),
@@ -3777,11 +3525,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c" function inner() { return p1 } return --p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         9,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3790,11 +3538,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c" function inner() { return p1 } return p1--;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3803,10 +3551,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return ++p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::nan_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::nan_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"String".as_ptr(),
                     )),
@@ -3817,8 +3565,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -3826,17 +3574,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -3846,7 +3590,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -3865,7 +3609,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COUNT_OPERATIO
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_count_operation_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COUNT_OPERATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCountOperation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 830)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 830), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 830), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_count_operation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCountOperation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 830)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 830), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 830), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_count_operation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3900,7 +3644,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COUNT_OPERATIO
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCountOperationTest::destroy,
         delete: |p0| unsafe {
@@ -3928,7 +3672,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return delete p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3937,7 +3681,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"delete p1.val; return p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3946,7 +3690,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"delete p1.name; return p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3959,7 +3703,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"'use strict'; return delete p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3968,7 +3712,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"'use strict'; delete p1.val; return p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -3977,7 +3721,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"'use strict'; delete p1.name; return p1.val;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -3992,8 +3736,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -4001,17 +3745,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -4021,7 +3761,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -4039,7 +3779,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_TEST_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 876)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 876), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 876), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 876)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 876), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 876), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4073,7 +3813,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_TEST_VT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -4097,29 +3837,24 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {return delete this;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { return delete obj[1]; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { 'use strict';  return delete obj[1];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"obj = {1 : 10, 2 : 20};function f() { delete obj[1]; return obj[2];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {  var obj = {1 : 10, 2 : 20};  function inner() { return obj[1]; };  return delete obj[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {return delete this;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { return delete obj[1]; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { 'use strict';  return delete obj[1];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"obj = {1 : 10, 2 : 20};function f() { delete obj[1]; return obj[2];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {  var obj = {1 : 10, 2 : 20};  function inner() { return obj[1]; };  return delete obj[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s %s({});".as_ptr(),
                     rt::va!(
                         (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4141,7 +3876,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_GLOBAL_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_global_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_GLOBAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDeleteGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 907)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 907), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 907), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_global_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDeleteGlobal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 907)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 907), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 907), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4176,7 +3911,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_GLOBAL_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteGlobalTest::destroy,
         delete: |p0| unsafe {
@@ -4208,23 +3943,23 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 2] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return delete y;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<True>(
-                    FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return delete z;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<False>(
-                    FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
         ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
@@ -4232,16 +3967,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest {
                         function_epilogue
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4263,7 +3993,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_LOOKUP_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_lookup_slot_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_LOOKUP_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDeleteLookupSlot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 957), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 957), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_lookup_slot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDeleteLookupSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 957), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 957), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_delete_lookup_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4298,7 +4028,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DELETE_LOOKUP_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDeleteLookupSlotTest::destroy,
         delete: |p0| unsafe {
@@ -4324,50 +4054,53 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest {
         let factory = Isolate::factory(isolate);
         let function_prologue: *const i8 = c"var f;var x = 12;y = 10;var obj = {val:3.1414};var z = 30;function f1() {  var z = 20;  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t; t();\");}f1();".as_ptr();
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 12.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return obj.val;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.1414),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return typeof x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"return typeof dummy;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"x = 23; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"'use strict'; obj.val = 23.456; return obj.val;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.456),
-                )],
-            },
-        ];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 12.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return obj.val;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.1414),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return typeof x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                        this as *mut TestWithIsolate,
+                        c"number".as_ptr(),
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"return typeof dummy;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                        this as *mut TestWithIsolate,
+                        c"undefined".as_ptr(),
+                    ))],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"x = 23; return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"'use strict'; obj.val = 23.456; return obj.val;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.456),
+                    )],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
@@ -4375,16 +4108,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest {
                         function_epilogue
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4405,46 +4133,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderLookupSlot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                993,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                993,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                993,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 993)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 993), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 993), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4479,7 +4168,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_TE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotTest::destroy,
         delete: |p0| unsafe {
@@ -4506,32 +4195,33 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest {
         // Testing with eval called in the current context.
         let inner_eval_prologue: *const i8 = c"var x = 0; function inner() {".as_ptr();
         let inner_eval_epilogue: *const i8 = c"}; return inner();".as_ptr();
-        let mut inner_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"eval(''); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-        ];
+        let mut inner_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"eval(''); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(inner_eval_snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s %s %s } ; %s() ;".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -4542,16 +4232,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4567,32 +4252,33 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest {
         // Testing with eval called in a parent context.
         let outer_eval_prologue: *const i8 = rt::EMPTY.as_ptr();
         let outer_eval_epilogue: *const i8 = c"function inner() { return x; }; return inner();".as_ptr();
-        let mut outer_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"var x = 0; eval('');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"var x = 0; eval('var x = 1');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"'use strict'; var x = 0; eval('var x = 1');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-        ];
+        let mut outer_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"var x = 0; eval('');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"var x = 0; eval('var x = 1');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"'use strict'; var x = 0; eval('var x = 1');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(outer_eval_snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s %s %s } ; %s() ;".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -4603,16 +4289,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4634,7 +4315,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_CONTEXT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_context_slot_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_CONTEXT_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupContextSlot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1032)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1032), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1032), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_context_slot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupContextSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1032)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1032), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1032), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_context_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4669,7 +4350,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_CONTEXT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupContextSlotTest::destroy,
         delete: |p0| unsafe {
@@ -4696,32 +4377,33 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest {
         // Testing with eval called in the current context.
         let inner_eval_prologue: *const i8 = c"x = 0; function inner() {".as_ptr();
         let inner_eval_epilogue: *const i8 = c"}; return inner();".as_ptr();
-        let mut inner_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"eval(''); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-        ];
+        let mut inner_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"eval(''); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(inner_eval_snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s %s %s } ; %s() ;".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -4732,16 +4414,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4757,32 +4434,33 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest {
         // Testing with eval called in a parent context.
         let outer_eval_prologue: *const i8 = rt::EMPTY.as_ptr();
         let outer_eval_epilogue: *const i8 = c"function inner() { return x; }; return inner();".as_ptr();
-        let mut outer_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"x = 0; eval('');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"x = 0; eval('var x = 1');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
-                )],
-            },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
-                code_snippet: c"'use strict'; x = 0; eval('var x = 1');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(
-                    FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
-                )],
-            },
-        ];
+        let mut outer_eval_snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] =
+            [
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"x = 0; eval('');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"x = 0; eval('var x = 1');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 1.0),
+                    )],
+                },
+                ExpectedSnippet::<0, Handle<Object>, 1> {
+                    code_snippet: c"'use strict'; x = 0; eval('var x = 1');".as_ptr(),
+                    return_value_and_parameters: [Handle::<Object>::from_handle(
+                        FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 0.0),
+                    )],
+                },
+            ];
         let mut i: usize = 0;
         while i < arraysize!(outer_eval_snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s %s %s } ; %s() ;".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -4793,16 +4471,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4824,7 +4497,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_GLOBAL_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_global_slot_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_GLOBAL_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupGlobalSlot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1083)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1083), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1083), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_global_slot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupGlobalSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1083)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1083), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1083), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_global_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4859,7 +4532,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_GLOBAL_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupGlobalSlotTest::destroy,
         delete: |p0| unsafe {
@@ -4885,13 +4558,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest {
         let factory = Isolate::factory(isolate);
         let function_prologue: *const i8 = c"var f;var x = 12;y = 10;var obj = {val:3.1414};var z = 30;function f1() {  var z = 20;  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t; t();\");}f1();".as_ptr();
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 12.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return typeof x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x = 23;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"'use strict';y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return obj.val = 23.456;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.456))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 12.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return typeof x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x = 23;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"'use strict';y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return obj.val = 23.456;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 23.456))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 3072>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 3072>, 3072>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<3072, _>(script),
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
@@ -4899,16 +4572,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest {
                         function_epilogue
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 3072>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -4930,7 +4598,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_WI
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_wide_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_WIDE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupSlotWide".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1134)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1134), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1134), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_wide_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLookupSlotWide".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1134)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1134), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1134), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_lookup_slot_wide_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4965,7 +4633,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOOKUP_SLOT_WI
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLookupSlotWideTest::destroy,
         delete: |p0| unsafe {
@@ -4991,14 +4659,14 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"g = function(){ return 2 }; eval(''); return g();".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(2),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"g = function(){ return 2 }; eval('g = function() {return 3}');\nreturn g();".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(3),
                     isolate,
                 ))],
@@ -5007,7 +4675,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest {
                 code_snippet:
                     c"g = { x: function(){ return this.y }, y: 20 };\neval('g = { x: g.x, y: 30 }');\nreturn g.x();"
                         .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(30),
                     isolate,
                 ))],
@@ -5017,8 +4685,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -5026,16 +4694,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -5057,7 +4720,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_LOOKUP_SL
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_call_lookup_slot_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_LOOKUP_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCallLookupSlot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1174)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1174), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1174), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_lookup_slot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCallLookupSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1174)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1174), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1174), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_call_lookup_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5092,7 +4755,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CALL_LOOKUP_SL
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCallLookupSlotTest::destroy,
         delete: |p0| unsafe {
@@ -5118,28 +4781,28 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 16] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return eval('1;');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(1),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return eval('100 * 20;');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(2000),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; return eval('x + 20;');".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(30),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; eval('x = 33;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(33),
                     isolate,
                 ))],
@@ -5147,89 +4810,95 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest {
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"'use strict'; var x = 20; var z = 0;\neval('var x = 33; z = x;'); return x + z;"
                     .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(53),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"eval('var x = 33;'); eval('var y = x + 20'); return x + y;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(86),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 1; eval('for(i = 0; i < 10; i++) x = x + 1;'); return x".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(11),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; eval('var x = 20;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 1; eval('\"use strict\"; var x = 2;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(1),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"'use strict'; var x = 1; eval('var x = 2;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(1),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; eval('x + 20;'); return typeof x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"number".as_ptr(),
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"eval('var y = 10;'); return typeof unallocated;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"undefined".as_ptr(),
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"'use strict'; eval('var y = 10;'); return typeof unallocated;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"undefined".as_ptr(),
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"eval('var x = 10;'); return typeof x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"number".as_ptr(),
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = {}; eval('var x = 10;'); return typeof x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"number".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"number".as_ptr(),
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"'use strict'; var x = {}; eval('var x = 10;'); return typeof x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(
-                    TestWithIsolate::make_string(this as *mut TestWithIsolate, c"object".as_ptr()),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(
+                    this as *mut TestWithIsolate,
+                    c"object".as_ptr(),
+                ))],
             },
         ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -5237,16 +4906,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -5267,7 +4931,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_TEST_TEST
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1200)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1200), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1200), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1200)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1200), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1200), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5301,7 +4965,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_TEST_VTAB
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalTest::destroy,
         delete: |p0| unsafe {
@@ -5328,22 +4992,22 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"var x = 10; return eval('x + p1;');".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(30), isolate)),
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(20), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(30), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(20), isolate)),
                 ],
             },
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"var x = 10; eval('p1 = x;'); return p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(10), isolate)),
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(20), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(10), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(20), isolate)),
                 ],
             },
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"var a = 10;function inner() { return eval('a + p1;');}return inner();".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(30), isolate)),
-                    Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(20), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(30), isolate)),
+                    Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(20), isolate)),
                 ],
             },
         ];
@@ -5351,8 +5015,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -5360,17 +5024,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -5380,7 +5040,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -5398,46 +5058,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_PARAMS_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_params_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_PARAMS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderEvalParams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1246,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1246,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1246,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_params_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderEvalParams".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1246)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1246), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1246), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_params_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5472,7 +5093,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_PARAMS_TE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalParamsTest::destroy,
         delete: |p0| unsafe {
@@ -5495,7 +5116,7 @@ pub struct RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest {
 impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() { eval('function f() { z = 33; }; f()'); };function f() { add_global(); return z; }; f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(33), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() {\n eval('\"use strict\"; function f() { y = 33; };      try { f() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() { eval('function f() { z = 33; }; f()'); };function f() { add_global(); return z; }; f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(33), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() {\n eval('\"use strict\"; function f() { y = 33; };      try { f() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
@@ -5504,14 +5125,9 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest {
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -5532,46 +5148,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_GLOBAL_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_global_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_GLOBAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderEvalGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1272,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1272,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1272,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_global_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderEvalGlobal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1272)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1272), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1272), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_eval_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5606,7 +5183,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_EVAL_GLOBAL_TE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderEvalGlobalTest::destroy,
         delete: |p0| unsafe {
@@ -5627,19 +5204,15 @@ pub unsafe fn get_compare_result(
     rhs_value: DirectHandle<Object>,
 ) -> bool {
     match opcode {
-        TokenValue::Eq => Maybe::<bool>::from_just_move(&mut Object::equals(isolate, lhs_value, rhs_value)),
-        TokenValue::NotEq => !Maybe::<bool>::from_just_move(&mut Object::equals(isolate, lhs_value, rhs_value)),
+        TokenValue::Eq => Maybe::from_just_move(&mut Object::equals(isolate, lhs_value, rhs_value)),
+        TokenValue::NotEq => !Maybe::from_just_move(&mut Object::equals(isolate, lhs_value, rhs_value)),
         TokenValue::EqStrict => Object::strict_equals(lhs_value.deref_object(), rhs_value.deref_object()),
         TokenValue::NotEqStrict => !Object::strict_equals(lhs_value.deref_object(), rhs_value.deref_object()),
-        TokenValue::LessThan => Maybe::<bool>::from_just_move(&mut Object::less_than(isolate, lhs_value, rhs_value)),
-        TokenValue::LessThanEq => {
-            Maybe::<bool>::from_just_move(&mut Object::less_than_or_equal(isolate, lhs_value, rhs_value))
-        }
-        TokenValue::GreaterThan => {
-            Maybe::<bool>::from_just_move(&mut Object::greater_than(isolate, lhs_value, rhs_value))
-        }
+        TokenValue::LessThan => Maybe::from_just_move(&mut Object::less_than(isolate, lhs_value, rhs_value)),
+        TokenValue::LessThanEq => Maybe::from_just_move(&mut Object::less_than_or_equal(isolate, lhs_value, rhs_value)),
+        TokenValue::GreaterThan => Maybe::from_just_move(&mut Object::greater_than(isolate, lhs_value, rhs_value)),
         TokenValue::GreaterThanEq => {
-            Maybe::<bool>::from_just_move(&mut Object::greater_than_or_equal(isolate, lhs_value, rhs_value))
+            Maybe::from_just_move(&mut Object::greater_than_or_equal(isolate, lhs_value, rhs_value))
         }
         _ => unreachable!(),
     }
@@ -5670,53 +5243,44 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let mut lhs_values: [Handle<Object>; 5] = [
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 10,
             )),
-            Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                 factory as *mut FactoryBase<Factory>,
                 3.45,
             )),
-            Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
-                this as *mut TestWithIsolate,
-                c"abc".as_ptr(),
-            )),
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())),
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 SMI_MAX,
             )),
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 SMI_MIN,
             )),
         ];
         let mut rhs_values: [Handle<Object>; 7] = [
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 10,
             )),
-            Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
-                this as *mut TestWithIsolate,
-                c"10".as_ptr(),
-            )),
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"10".as_ptr())),
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 20,
             )),
-            Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
-                this as *mut TestWithIsolate,
-                c"abc".as_ptr(),
-            )),
-            Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+            Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abc".as_ptr())),
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                 factory as *mut FactoryBase<Factory>,
                 3.45,
             )),
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 SMI_MAX,
             )),
-            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                 factory as *mut FactoryBase<Factory>,
                 SMI_MIN,
             )),
@@ -5725,8 +5289,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest {
         while i < rt::len(COMPARE_OPERATORS.p()) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1, p2) { %s }\n%s({}, {});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -5734,18 +5298,14 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
                 let mut j: usize = 0;
                 while j < arraysize!(lhs_values) {
                     let mut k: usize = 0;
                     while k < arraysize!(rhs_values) {
-                        let return_value = DirectHandle::<Object>::from_handle(
+                        let return_value = DirectHandle::from_handle(
                             BytecodeGraphCallableObjectHandle::call(
                                 &raw mut callable,
                                 *(&raw mut lhs_values as *mut Handle<Object>).add(j),
@@ -5756,14 +5316,14 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest {
                         let result = get_compare_result(
                             isolate,
                             *(COMPARE_OPERATORS.p() as *const TokenValue).add(i),
-                            DirectHandle::<Object>::from_handle(*(&raw mut lhs_values as *mut Handle<Object>).add(j)),
-                            DirectHandle::<Object>::from_handle(*(&raw mut rhs_values as *mut Handle<Object>).add(k)),
+                            DirectHandle::from_handle(*(&raw mut lhs_values as *mut Handle<Object>).add(j)),
+                            DirectHandle::from_handle(*(&raw mut rhs_values as *mut Handle<Object>).add(k)),
                         );
                         check!(
                             Object::same_value(
                                 return_value.deref_object(),
                                 TaggedObject::from_tagged_impl(
-                                    FactoryBase::<Factory>::to_boolean(factory as *mut FactoryBase<Factory>, result)
+                                    FactoryBase::to_boolean(factory as *mut FactoryBase<Factory>, result)
                                         .deref()
                                         .base
                                         .base
@@ -5786,7 +5346,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TEST_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCompare".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1344)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1344), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1344), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCompare".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1344)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1344), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1344), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_compare_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5821,7 +5381,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_COMPARE_TEST_V
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCompareTest::destroy,
         delete: |p0| unsafe {
@@ -5849,11 +5409,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"val".as_ptr(),
                     )),
@@ -5862,11 +5422,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"[]".as_ptr()),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"length".as_ptr(),
                     )),
@@ -5875,11 +5435,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"[]".as_ptr()),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"toString".as_ptr(),
                     )),
@@ -5888,11 +5448,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"toString".as_ptr(),
                     )),
@@ -5901,11 +5461,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"abc".as_ptr(),
                     )),
@@ -5914,11 +5474,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -5927,11 +5487,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({10 : 'val'})".as_ptr()),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
@@ -5940,11 +5500,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: c"return p2 in p1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({10 : 'val'})".as_ptr()),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
@@ -5955,8 +5515,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1, p2) { %s }\n%s({}, {});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -5964,21 +5524,17 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             1,
                         ),
@@ -5988,7 +5544,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i)
                         )
                         .deref_object()
@@ -6006,7 +5562,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_IN_TEST_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_test_in_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_IN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTestIn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1377)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1377), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1377), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_test_in_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTestIn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1377)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1377), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1377), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_test_in_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6040,7 +5596,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_IN_TEST_V
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInTest::destroy,
         delete: |p0| unsafe {
@@ -6068,7 +5624,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1 instanceof Object;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                     TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"({val : 10})".as_ptr()),
@@ -6077,10 +5633,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return p1 instanceof String;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(
+                    Handle::<Object>::from_handle(TestWithIsolate::make_string(
                         this as *mut TestWithIsolate,
                         c"string".as_ptr(),
                     )),
@@ -6089,10 +5645,10 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"var cons = function() {};var obj = new cons();return obj instanceof cons;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
-                    Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>,
                     )),
                 ],
@@ -6102,8 +5658,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s(p1) { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -6111,17 +5667,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -6131,7 +5683,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -6150,7 +5702,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_INSTANCE_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_test_instance_of_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_INSTANCE_OF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTestInstanceOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1417)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1417), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1417), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_test_instance_of_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTestInstanceOf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1417)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1417), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1417), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_test_instance_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6185,7 +5737,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TEST_INSTANCE_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTestInstanceOfTest::destroy,
         delete: |p0| unsafe {
@@ -6208,13 +5760,13 @@ pub struct RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest {
 impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(3), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(6), isolate))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(3), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(6), isolate))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -6222,16 +5774,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -6252,7 +5799,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_CATCH_TEST
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_try_catch_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_CATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTryCatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1445)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1445), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1445), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_catch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTryCatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1445)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1445), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1445), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_catch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6287,7 +5834,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_CATCH_TEST
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryCatchTest::destroy,
         delete: |p0| unsafe {
@@ -6310,13 +5857,13 @@ pub struct RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test {
 impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(4), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(13), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(27), isolate))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(4), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(13), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(27), isolate))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -6324,16 +5871,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -6354,46 +5896,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY1_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally1_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderTryFinally1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1472,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1472,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1472,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally1_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTryFinally1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1472)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1472), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1472), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6428,7 +5931,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY1_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally1Test::destroy,
         delete: |p0| unsafe {
@@ -6465,8 +5968,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -6474,24 +5977,20 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
-                let message = Message::get(Local::<Message>::arrow(&BytecodeGraphTester::check_throws_return_message(
-                    &raw mut tester,
-                )));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
+                let message =
+                    Message::get(Local::arrow(&BytecodeGraphTester::check_throws_return_message(&raw mut tester)));
                 let expected_string = TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8, 1>).add(i)).return_value(),
                 );
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<String>::arrow(&raw const message) as *const Value,
-                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::<
-                            TestWithPlatform,
-                            { CountersMode::NoCounters as u32 },
-                        >::v8_isolate(
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const message) as *const Value,
+                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::v8_isolate(
                             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                         )),
-                        Local::<Value>::from_local(expected_string)
+                        Local::from_local(expected_string)
                     )),
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
@@ -6506,46 +6005,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY2_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally2_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderTryFinally2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1508,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1508,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1508,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally2_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderTryFinally2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1508)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1508), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1508), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_try_finally2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6580,7 +6040,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_TRY_FINALLY2_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2TestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderTryFinally2Test::destroy,
         delete: |p0| unsafe {
@@ -6631,8 +6091,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -6640,24 +6100,20 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
-                let message = Message::get(Local::<Message>::arrow(&BytecodeGraphTester::check_throws_return_message(
-                    &raw mut tester,
-                )));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
+                let message =
+                    Message::get(Local::arrow(&BytecodeGraphTester::check_throws_return_message(&raw mut tester)));
                 let expected_string = TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
                     (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8, 1>).add(i)).return_value(),
                 );
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<String>::arrow(&raw const message) as *const Value,
-                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::<
-                            TestWithPlatform,
-                            { CountersMode::NoCounters as u32 },
-                        >::v8_isolate(
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const message) as *const Value,
+                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::v8_isolate(
                             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                         )),
-                        Local::<Value>::from_local(expected_string)
+                        Local::from_local(expected_string)
                     )),
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
@@ -6672,7 +6128,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_THROW_TEST_TES
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_throw_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1532)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1532), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1532), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1532)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1532), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1532), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6706,7 +6162,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_THROW_TEST_VTA
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderThrowTest::destroy,
         delete: |p0| unsafe {
@@ -6729,26 +6185,21 @@ pub struct RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest {
 impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner';   (function() {x}); }return(x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x}; }return(innerFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"inner outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x;};   {     let x = 'innermost ';     var innerMostFunc = function() {return x + innerFunc();};   }   x = 'inner_changed '; } return(innerMostFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"innermost inner_changed outer".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner';   (function() {x}); }return(x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x}; }return(innerFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"inner outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x;};   {     let x = 'innermost ';     var innerMostFunc = function() {return x + innerFunc();};   }   x = 'inner_changed '; } return(innerMostFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"innermost inner_changed outer".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s".as_ptr(),
                     rt::va!((*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    c"f".as_ptr(),
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, c"f".as_ptr());
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -6769,7 +6220,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONTEXT_TEST_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_context_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1559)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1559), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1559), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1559)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1559), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1559), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6804,7 +6255,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONTEXT_TEST_V
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderContextTest::destroy,
         delete: |p0| unsafe {
@@ -6828,27 +6279,23 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 4] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function Outer() {  var outerVar = 2;  function Inner(innerArg) {    this.innerFunc = function () {     return outerVar * innerArg;    };  };  this.getInnerFunc = function GetInner() {     return new Inner(3).innerFunc;   }}var f = new Outer().getInnerFunc();f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6)), Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function Outer() {  var outerVar = 2;  function Inner(innerArg) {    this.innerFunc = function () {     outerVar = innerArg; return outerVar;    };  };  this.getInnerFunc = function GetInner() {     return new Inner(10).innerFunc;   }}var f = new Outer().getInnerFunc();f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function testOuter(outerArg) { this.testinnerFunc = function testInner(innerArg) {   return innerArg + outerArg; }}var f = new testOuter(10).testinnerFunc;f(0);".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 14)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function testOuter(outerArg) { var outerVar = outerArg * 2; this.testinnerFunc = function testInner(innerArg) {   outerVar = outerVar + innerArg; return outerVar; }}var f = new testOuter(10).testinnerFunc;f(0);".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 24)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4))] }];
+        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 4] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function Outer() {  var outerVar = 2;  function Inner(innerArg) {    this.innerFunc = function () {     return outerVar * innerArg;    };  };  this.getInnerFunc = function GetInner() {     return new Inner(3).innerFunc;   }}var f = new Outer().getInnerFunc();f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6)), Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function Outer() {  var outerVar = 2;  function Inner(innerArg) {    this.innerFunc = function () {     outerVar = innerArg; return outerVar;    };  };  this.getInnerFunc = function GetInner() {     return new Inner(10).innerFunc;   }}var f = new Outer().getInnerFunc();f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function testOuter(outerArg) { this.testinnerFunc = function testInner(innerArg) {   return innerArg + outerArg; }}var f = new testOuter(10).testinnerFunc;f(0);".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 14)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"function testOuter(outerArg) { var outerVar = outerArg * 2; this.testinnerFunc = function testInner(innerArg) {   outerVar = outerVar + innerArg; return outerVar; }}var f = new testOuter(10).testinnerFunc;f(0);".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 24)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s".as_ptr(),
                     rt::va!((*(&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)).code_snippet),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    c"f".as_ptr(),
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, c"f".as_ptr());
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -6858,7 +6305,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -6877,7 +6324,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOAD_CONTEXT_N
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_load_context_no_cell_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOAD_CONTEXT_NO_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLoadContextNoCell".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1614)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1614), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1614), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_load_context_no_cell_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderLoadContextNoCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1614)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1614), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1614), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_load_context_no_cell_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6912,7 +6359,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_LOAD_CONTEXT_N
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderLoadContextNoCellTest::destroy,
         delete: |p0| unsafe {
@@ -6939,63 +6386,58 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersT
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f() {return arguments[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f(a) {return arguments[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f() {'use strict'; return arguments[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f(a) {'use strict'; return arguments[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f(...restArgs) {return restArgs[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"function f(a, ...restArgs) {return restArgs[0];}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
         ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s\n%s();".as_ptr(),
                     rt::va!(
                         (*(&raw mut snippets as *mut ExpectedSnippet<0, Handle<Object>, 1>).add(i)).code_snippet,
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -7017,7 +6459,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMEN
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_no_parameters_test_test_info()
  {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMENTS_NO_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateArgumentsNoParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1678)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1678), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1678), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_no_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateArgumentsNoParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1678)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1678), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1678), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_no_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7053,7 +6495,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMEN
     rt::Const<(rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTestVtable {
             destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsNoParametersTest::destroy,
             delete: |p0| unsafe {
@@ -7077,38 +6519,34 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<3, Handle<Object>, 4>; 7] = [ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {return arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {return arguments[3];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) { b = c; return arguments[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; return arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; return arguments[3];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; b = c; return arguments[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function inline_func(a, b) { return arguments[0] }function f(a, b, c) {return inline_func(b, c) + arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 30))] }];
+        let mut snippets: [ExpectedSnippet<3, Handle<Object>, 4>; 7] = [ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {return arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {return arguments[3];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) { b = c; return arguments[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; return arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; return arguments[3];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, c) {'use strict'; b = c; return arguments[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function inline_func(a, b) { return arguments[0] }function f(a, b, c) {return inline_func(b, c) + arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 30))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s\n%s();".as_ptr(),
                     rt::va!(
                         (*(&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i)).code_snippet,
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandleHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandleHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandleHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             1,
                         ),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             2,
                         ),
@@ -7118,7 +6556,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i)
                         )
                         .deref_object()
@@ -7137,7 +6575,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMEN
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1707)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1707), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1707), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateArguments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1707)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1707), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1707), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7172,7 +6610,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_ARGUMEN
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateArgumentsTest::destroy,
         delete: |p0| unsafe {
@@ -7196,38 +6634,34 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<3, Handle<Object>, 4>; 6] = [ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(...restArgs) {return restArgs[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, ...restArgs) {return restArgs[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, ...restArgs) {return arguments[2];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, ...restArgs) { return restArgs[2];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, ...restArgs) { return arguments[0] + restArgs[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function inline_func(a, ...restArgs) { return restArgs[0] }function f(a, b, c) {return inline_func(b, c) + arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 31)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 30))] }];
+        let mut snippets: [ExpectedSnippet<3, Handle<Object>, 4>; 6] = [ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(...restArgs) {return restArgs[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, ...restArgs) {return restArgs[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, b, ...restArgs) {return arguments[2];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, ...restArgs) { return restArgs[2];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function f(a, ...restArgs) { return arguments[0] + restArgs[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 4)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<3, Handle<Object>, 4> { code_snippet: c"function inline_func(a, ...restArgs) { return restArgs[0] }function f(a, b, c) {return inline_func(b, c) + arguments[0];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 31)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 30))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s\n%s();".as_ptr(),
                     rt::va!(
                         (*(&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i)).code_snippet,
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandleHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandleHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandleHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             1,
                         ),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i),
                             2,
                         ),
@@ -7237,7 +6671,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<3, Handle<Object>, 4>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<3, Handle<Object>, 4>).add(i)
                         )
                         .deref_object()
@@ -7256,7 +6690,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_REST_AR
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_create_rest_arguments_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_REST_ARGUMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateRestArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1752)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1752), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1752), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_rest_arguments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderCreateRestArguments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1752)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1752), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1752), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_create_rest_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7291,7 +6725,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CREATE_REST_AR
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderCreateRestArgumentsTest::destroy,
         delete: |p0| unsafe {
@@ -7315,13 +6749,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 7] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /abd/.exec('cccabbdd');".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Null>(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /AbC/i.exec('ssaBC')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBC'.match(/AbC/i)[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"AbC".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 7] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /abd/.exec('cccabbdd');".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /AbC/i.exec('ssaBC')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBC'.match(/AbC/i)[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"AbC".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 4096>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 4096>, 4096>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<4096, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -7329,16 +6763,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 4096>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -7360,7 +6789,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_REGEXP_LITERAL
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_regexp_literals_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_REGEXP_LITERALS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderRegExpLiterals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1794)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1794), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1794), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_regexp_literals_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderRegExpLiterals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1794)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1794), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1794), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_regexp_literals_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7395,7 +6824,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_REGEXP_LITERAL
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderRegExpLiteralsTest::destroy,
         delete: |p0| unsafe {
@@ -7419,13 +6848,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return ['a', 'b', 'c'][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"c".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, a++, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 103))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, ++a, a + 2, a + 3][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 101))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 9.2;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;return [a, ++a, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(factory as *mut FactoryBase<Factory>, 12.34))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [[1, 2, 3], ['a', 'b', 'c']][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"a".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1t".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return ['a', 'b', 'c'][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"c".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, a++, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 103))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, ++a, a + 2, a + 3][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 101))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 9.2;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;return [a, ++a, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(factory as *mut FactoryBase<Factory>, 12.34))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [[1, 2, 3], ['a', 'b', 'c']][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"a".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1t".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 4096>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 4096>, 4096>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<4096, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -7433,16 +6862,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 4096>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -7464,7 +6888,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ARRAY_LITERALS
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_array_literals_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ARRAY_LITERALS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderArrayLiterals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1822)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1822), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1822), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_array_literals_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderArrayLiterals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1822)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1822), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1822), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_array_literals_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7499,7 +6923,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ARRAY_LITERALS
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderArrayLiteralsTest::destroy,
         delete: |p0| unsafe {
@@ -7524,31 +6948,31 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 18] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\nreturn { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }['name'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(factory as *mut FactoryBase<Factory>, 1.23))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; var b = 'val'; return { name: 'string', val: a }[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func: function() { return 'test' } }.func();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { get a() { return 22; } }.a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 22))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 123; return { 1: a }[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 123))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return Object.getPrototypeOf({ __proto__: null });".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Null>(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { [a]: 1 }.test;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"testing".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"proto_str".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 987))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\nreturn { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }['name'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(factory as *mut FactoryBase<Factory>, 1.23))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; var b = 'val'; return { name: 'string', val: a }[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func: function() { return 'test' } }.func();".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { get a() { return 22; } }.a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 22))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 123; return { 1: a }[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 123))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return Object.getPrototypeOf({ __proto__: null });".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { [a]: 1 }.test;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"testing".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"proto_str".as_ptr()))] },
+            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 987))] },
         ];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 4096>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 4096>, 4096>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<4096, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -7556,16 +6980,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 4096>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -7587,7 +7006,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_OBJECT_LITERAL
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_object_literals_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_OBJECT_LITERALS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderObjectLiterals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1857)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1857), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1857), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_object_literals_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderObjectLiterals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1857)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1857), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1857), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_object_literals_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7622,7 +7041,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_OBJECT_LITERAL
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderObjectLiteralsTest::destroy,
         delete: |p0| unsafe {
@@ -7646,13 +7065,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 14] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) return 1;\nreturn -1;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) return 1;\nreturn -1;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) { return 1; } else { return -1; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) { return 1; } else { return -1; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return -10;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 51))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return 100;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 9))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return 100;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -2)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -11))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 20, c;if (p1 >= 0) {\n   if (b > 0) { c = 2; } else { c = 3; }\n} else {\n   if (b < -10) { c = -2; } else { c = -1; }\n}return c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 20, c = 10;if (p1 >= 0) {\n   if (b < 0) { c = 2; }\n} else {\n   if (b < -10) { c = -2; } else { c = -1; }\n}return c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var x = 2, a = 10, b = 20, c, d;x = 0;if (a) {\n   b = x;   if (b > 0) { c = 2; } else { c = 3; }\n   x = 4; d = 2;} else {\n   d = 3;\n}x = d;function f1() {x}return x + c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 5)), Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1))] }];
+        let mut snippets: [ExpectedSnippet<1, Handle<Object>, 2>; 14] = [ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) return 1;\nreturn -1;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) return 1;\nreturn -1;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) { return 1; } else { return -1; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 1) { return 1; } else { return -1; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return -10;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 51))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return 100;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 9))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 > 50) {\n  return 1;\n} else if (p1 < 10) {\n   return 10;\n} else {\n   return 100;\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -2)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -11))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"if (p1 >= 0) {\n   if (p1 > 10) { return 2; } else { return 1; }\n} else {\n   if (p1 < -10) { return -2; } else { return -1; }\n}".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -10))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 20, c;if (p1 >= 0) {\n   if (b > 0) { c = 2; } else { c = 3; }\n} else {\n   if (b < -10) { c = -2; } else { c = -1; }\n}return c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var b = 20, c = 10;if (p1 >= 0) {\n   if (b < 0) { c = 2; }\n} else {\n   if (b < -10) { c = -2; } else { c = -1; }\n}return c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<1, Handle<Object>, 2> { code_snippet: c"var x = 2, a = 10, b = 20, c, d;x = 0;if (a) {\n   b = x;   if (b > 0) { c = 2; } else { c = 3; }\n   x = 4; d = 2;} else {\n   d = 3;\n}x = d;function f1() {x}return x + c;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 5)), Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, -1))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -7660,17 +7079,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -7680,7 +7095,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -7698,44 +7113,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_IF_TEST_TEST_I
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_if_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_IF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderIf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1914,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1914,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                1914,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest>,
-                    UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest,
-                >(TestFactoryImpl::<
-                    RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest,
-                >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_if_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderIf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1914)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1914), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 1914), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_if_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7769,7 +7147,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_IF_TEST_VTABLE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderIfTest::destroy,
         delete: |p0| unsafe {
@@ -7797,11 +7175,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return (p1 > 1) ? 1 : -1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -7810,11 +7188,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return (p1 > 1) ? 1 : -1;".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
@@ -7823,11 +7201,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return (p1 > 50) ? 1 : ((p1 < 10) ? 10 : -10);".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -7836,11 +7214,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: c"return (p1 > 50) ? 1 : ((p1 < 10) ? 10 : -10);".as_ptr(),
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         20,
                     )),
@@ -7851,8 +7229,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -7860,17 +7238,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -7880,7 +7254,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -7899,7 +7273,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONDITIONAL_OP
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_conditional_operator_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONDITIONAL_OPERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConditionalOperator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2021)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2021), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2021), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_conditional_operator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConditionalOperator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2021)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2021), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2021), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_conditional_operator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7934,7 +7308,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONDITIONAL_OP
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConditionalOperatorTest::destroy,
         delete: |p0| unsafe {
@@ -7963,11 +7337,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
@@ -7976,11 +7350,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -7989,11 +7363,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
@@ -8002,11 +7376,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         4,
                     )),
@@ -8015,11 +7389,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         9,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         9,
                     )),
@@ -8028,11 +7402,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         5,
                     )),
@@ -8041,11 +7415,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         6,
                     )),
@@ -8056,8 +7430,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8065,17 +7439,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -8085,7 +7455,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -8103,7 +7473,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_TEST_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderSwitch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2049)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2049), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2049), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderSwitch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2049)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2049), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2049), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8137,7 +7507,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_TEST_VT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchTest::destroy,
         delete: |p0| unsafe {
@@ -8166,11 +7536,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
@@ -8179,11 +7549,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -8192,11 +7562,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
@@ -8205,11 +7575,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         4,
                     )),
@@ -8218,11 +7588,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         5,
                     )),
@@ -8231,11 +7601,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         10,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         9,
                     )),
@@ -8244,11 +7614,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
             ExpectedSnippet::<1, Handle<Object>, 2> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         4,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         6,
                     )),
@@ -8259,8 +7629,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1) { %s };\n%s(0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8268,17 +7638,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObject);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObject>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObject::call(
                         &raw mut callable,
-                        ExpectedSnippet::<1, Handle<Object>, 2>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i),
                             0,
                         ),
@@ -8288,7 +7654,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<1, Handle<Object>, 2>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<1, Handle<Object>, 2>).add(i)
                         )
                         .deref_object()
@@ -8306,46 +7672,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_MERGE_T
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_merge_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderSwitchMerge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2094,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2094,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2094,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest>,
-                        UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest,
-                    >(TestFactoryImpl::<
-                        RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest,
-                    >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_merge_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderSwitchMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2094)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2094), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2094), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_switch_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8380,7 +7707,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_SWITCH_MERGE_T
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderSwitchMergeTest::destroy,
         delete: |p0| unsafe {
@@ -8409,15 +7736,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
@@ -8426,15 +7753,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
@@ -8443,15 +7770,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -8460,15 +7787,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
@@ -8477,15 +7804,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
@@ -8494,15 +7821,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         3,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
@@ -8511,15 +7838,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         1,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
@@ -8528,15 +7855,15 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
             ExpectedSnippet::<2, Handle<Object>, 3> {
                 code_snippet: switch_code,
                 return_value_and_parameters: [
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         -2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         2,
                     )),
-                    Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                         factory as *mut FactoryBase<Factory>,
                         0,
                     )),
@@ -8547,8 +7874,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 2048>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 2048>, 2048>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<2048, _>(script),
                     c"function %s(p1, p2) { %s };\n%s(0, 0);".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8556,21 +7883,17 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 2048>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallableObjectHandle);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallableObjectHandle>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value = DirectHandle::from_handle(
                     BytecodeGraphCallableObjectHandle::call(
                         &raw mut callable,
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             0,
                         ),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::parameter(
+                        ExpectedSnippet::parameter(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i),
                             1,
                         ),
@@ -8580,7 +7903,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest {
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
-                        ExpectedSnippet::<2, Handle<Object>, 3>::return_value_2(
+                        ExpectedSnippet::return_value_2(
                             (&raw mut snippets as *mut ExpectedSnippet<2, Handle<Object>, 3>).add(i)
                         )
                         .deref_object()
@@ -8599,7 +7922,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NESTED_SWITCH_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_nested_switch_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NESTED_SWITCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNestedSwitch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2141)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2141), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2141), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_nested_switch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderNestedSwitch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2141)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2141), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2141), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_nested_switch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8634,7 +7957,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_NESTED_SWITCH_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderNestedSwitchTest::destroy,
         delete: |p0| unsafe {
@@ -8658,13 +7981,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nmy_heart: {\n  x = x + 1;\n  break my_heart;\n  x = x + 2;\n}\nreturn x;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\noutta_here: {\n  for (var x = 0; x < 10; ++x) {\n    for (var y = 0; y < 3; ++y) {\n      ++sum;\n      if (x + y == 12) { break outta_here; }\n    }\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3e01))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nmy_heart: {\n  x = x + 1;\n  break my_heart;\n  x = x + 2;\n}\nreturn x;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\noutta_here: {\n  for (var x = 0; x < 10; ++x) {\n    for (var y = 0; y < 3; ++y) {\n      ++sum;\n      if (x + y == 12) { break outta_here; }\n    }\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3e01))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8672,16 +7995,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -8703,7 +8021,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_BREAKABLE_BLOC
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_breakable_blocks_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_BREAKABLE_BLOCKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderBreakableBlocks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2199)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2199), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2199), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_breakable_blocks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderBreakableBlocks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2199)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2199), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2199), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_breakable_blocks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8738,7 +8056,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_BREAKABLE_BLOC
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderBreakableBlocksTest::destroy,
         delete: |p0| unsafe {
@@ -8762,13 +8080,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (x < 1) { x *= 100; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0; while (x < 7) { y += x * x; x += 1; } return y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 91))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (true) { x += 1; if (x == 10) break; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (false) { x += 1; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nwhile (true) {\n  while (x < 10) {\n    x = x * x + 1;\n  }  x += 1;\n  break;\n}\nreturn x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 27))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\nwhile (x < 7) {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n}\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 16))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (x < 1) { x *= 100; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0; while (x < 7) { y += x * x; x += 1; } return y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 91))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (true) { x += 1; if (x == 10) break; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (false) { x += 1; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nwhile (true) {\n  while (x < 10) {\n    x = x * x + 1;\n  }  x += 1;\n  break;\n}\nreturn x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 27))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\nwhile (x < 7) {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n}\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 16))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8776,16 +8094,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -8806,7 +8119,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WHILE_TEST_TES
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_while_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WHILE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderWhile".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2237)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2237), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2237), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_while_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderWhile".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2237)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2237), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2237), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_while_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8840,7 +8153,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WHILE_TEST_VTA
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderWhileTest::destroy,
         delete: |p0| unsafe {
@@ -8864,13 +8177,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 5] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x *= 100; } while (x < 100); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x = x * x + 1; } while (x < 7) return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 26))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x += 1; } while (false); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\ndo {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n} while (x < 7);\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 16))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0, sum = 0;\ndo {\n  do {\n    ++sum;\n    ++x;\n  } while (sum < 1 || x < 2)\n  do {\n    ++x;\n  } while (x < 1)\n} while (sum < 3)\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.0))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 5] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x *= 100; } while (x < 100); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x = x * x + 1; } while (x < 7) return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 26))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x += 1; } while (false); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\ndo {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n} while (x < 7);\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 16))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0, sum = 0;\ndo {\n  do {\n    ++sum;\n    ++x;\n  } while (sum < 1 || x < 2)\n  do {\n    ++x;\n  } while (x < 1)\n} while (sum < 3)\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(factory as *mut FactoryBase<Factory>, 3.0))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -8878,16 +8191,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -8908,44 +8216,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DO_TEST_TEST_I
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_do_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderDo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2283,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2283,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2283,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest>,
-                    UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest,
-                >(TestFactoryImpl::<
-                    RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest,
-                >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_do_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2283)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2283), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2283), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_do_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8979,7 +8250,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DO_TEST_VTABLE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDoTest::destroy,
         delete: |p0| unsafe {
@@ -9003,13 +8274,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 11] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0;; x = 2 * x + 1) { if (x > 10) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; true; x = 2 * x + 1) { if (x > 100) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 127))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; false; x = 2 * x + 1) { if (x > 100) return x; } return 0;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) { x = x; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) {} return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 200; x += 1) {\n  if (x % 2) continue;\n  if (sum > 10) break;\n  sum += x;\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 12))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  if (w == 1) break;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 3; w++) {\n  if (w == 1) continue;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 18))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 1; x < 10; x += 2) {\n  for (var y = x; y < x + 2; y++) {\n    sum += y * y;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 385))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 50))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 11] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0;; x = 2 * x + 1) { if (x > 10) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; true; x = 2 * x + 1) { if (x > 100) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 127))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; false; x = 2 * x + 1) { if (x > 100) return x; } return 0;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) { x = x; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) {} return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 200; x += 1) {\n  if (x % 2) continue;\n  if (sum > 10) break;\n  sum += x;\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 12))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  if (w == 1) break;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 3; w++) {\n  if (w == 1) continue;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 18))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 1; x < 10; x += 2) {\n  for (var y = x; y < x + 2; y++) {\n    sum += y * y;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 385))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 50))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9017,16 +8288,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9047,44 +8313,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_TEST_TEST_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_for_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(crate::lib::string::string::with_s(
-                c"RunBytecodeGraphBuilderTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"BytecodeGraphBuilderFor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(crate::lib::string::string::with_s(
-                    c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2329,
-            ))
-            .0,
-            get_type_id_run_bytecode_graph_builder_test(),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2329,
-            ),
-            SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(),
-                2329,
-            ),
-            UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest>,
-                    UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest,
-                >(TestFactoryImpl::<
-                    RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest,
-                >::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderFor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2329)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2329), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2329), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9118,7 +8347,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_TEST_VTABL
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForTest::destroy,
         delete: |p0| unsafe {
@@ -9142,13 +8371,13 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 8] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nvar empty = null;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 100;\nvar empty = 1;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x in [ 10, 20, 30 ]) {}\nreturn 2;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var last = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  last = x;\n}\nreturn +last;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  first = +x;\n  if (first > 0) break;\n}\nreturn first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  if (first >= 0) continue;\n  first = x;\n}\nreturn +first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 21))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    if (sum == 7) break;\n    if (sum == 6) continue;\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 8] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nvar empty = null;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 100;\nvar empty = 1;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x in [ 10, 20, 30 ]) {}\nreturn 2;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var last = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  last = x;\n}\nreturn +last;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  first = +x;\n  if (first > 0) break;\n}\nreturn first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  if (first >= 0) continue;\n  first = x;\n}\nreturn +first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 21))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    if (sum == 7) break;\n    if (sum == 6) continue;\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, 6))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9156,16 +8385,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9186,7 +8410,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_IN_TEST_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_for_in_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_IN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderForIn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2420)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2420), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2420), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_in_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderForIn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2420)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2420), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2420), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_in_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9220,7 +8444,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_IN_TEST_VT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForInTest::destroy,
         delete: |p0| unsafe {
@@ -9243,13 +8467,13 @@ pub struct RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest {
 impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 12] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(22), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"raboof".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(6), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"12undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"foo".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"fooar".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"125674".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1234567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1234undefined567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle::<string::String>(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"dcba".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 12] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(22), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"raboof".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(6), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"12undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"foo".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"fooar".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"125674".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1234567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1234undefined567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"dcba".as_ptr()))] }];
         let mut i: usize = 0;
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9257,16 +8481,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9287,7 +8506,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_OF_TEST_TE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_for_of_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_OF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderForOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2489)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2489), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2489), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_of_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderForOf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2489)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2489), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2489), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_for_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9321,7 +8540,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_FOR_OF_TEST_VT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderForOfTest::destroy,
         delete: |p0| unsafe {
@@ -9356,7 +8575,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_0_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANTS_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test>, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9381,7 +8600,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_1_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANTS_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test>, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9406,7 +8625,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_2_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANTS_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test>, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9431,7 +8650,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_3_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANTS_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test>, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpWithConstantsAndWideConstants_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2578)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2578), UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test>(TestFactoryImpl::<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test>::new_run_bytecode_graph_builder_test_jump_with_constants_and_wide_constants_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9508,7 +8727,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
     rt::VTable<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0TestVtable {
         destroy: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants0Test::destroy,
         delete: |p0| unsafe {
@@ -9539,7 +8758,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
     rt::VTable<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1TestVtable {
         destroy: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants1Test::destroy,
         delete: |p0| unsafe {
@@ -9570,7 +8789,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
     rt::VTable<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2TestVtable {
         destroy: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants2Test::destroy,
         delete: |p0| unsafe {
@@ -9601,7 +8820,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_JUMP_WITH_CONSTANTS_AND_WIDE_CONSTANT
     rt::VTable<RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3TestVtable {
         destroy: RunBytecodeGraphBuilderTestJumpWithConstantsAndWideConstants3Test::destroy,
         delete: |p0| unsafe {
@@ -9627,14 +8846,14 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"with({x:42}) return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(42),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"with({}) { var y = 10; return y;}".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
@@ -9642,7 +8861,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest {
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var y = {x:42}; function inner() {   var x = 20;   with(y) return x;}return inner();"
                     .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(42),
                     isolate,
                 ))],
@@ -9650,7 +8869,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest {
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var y = {x:42}; function inner(o) {   var x = 20;   with(o) return x;}return inner(y);"
                     .as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(42),
                     isolate,
                 ))],
@@ -9660,8 +8879,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9669,16 +8888,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9700,7 +8914,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WITH_STATEMENT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_with_statement_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WITH_STATEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderWithStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2580)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2580), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2580), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_with_statement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderWithStatement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2580)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2580), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2580), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_with_statement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9735,7 +8949,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_WITH_STATEMENT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderWithStatementTest::destroy,
         delete: |p0| unsafe {
@@ -9763,76 +8977,76 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 12] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"const x = 3; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(3),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x = 10; x = x + 20; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(30),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x = 10; x = 20; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x; x = 20; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; { let x = 30; } return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x = 10; { let x = 20; } return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; eval('let x = 20;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; eval('const x = 20;'); return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; { const x = 20; } return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var x = 10; { const x = 20; return x;} return -1;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
@@ -9840,7 +9054,7 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet:
                     c"var a = 10;\nfor (var i = 0; i < 10; ++i) {\n const x = i;\n a = a + x;\n}\nreturn a;\n".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(55),
                     isolate,
                 ))],
@@ -9851,8 +9065,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9860,16 +9074,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9887,8 +9096,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -9896,16 +9105,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest {
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -9927,7 +9131,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARAT
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstDeclaration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2615)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2615), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2615), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstDeclaration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2615)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2615), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2615), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9962,7 +9166,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARAT
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationTest::destroy,
         delete: |p0| unsafe {
@@ -9989,30 +9193,30 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsT
         let mut snippets: [ExpectedSnippet<0, Handle<Object>, 1>; 4] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"const x = 3; function f1() {return x;}; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(3),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x = 10; x = x + 20; function f1() {return x;}; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(30),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x; x = 20; function f1() {return x;}; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"let x; function f1() {return x;}; return x;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                    FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
-                )],
+                return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    factory as *mut FactoryBase<Factory>,
+                ))],
             },
         ];
         // Tests for sloppy mode.
@@ -10020,8 +9224,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsT
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -10029,16 +9233,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsT
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -10056,8 +9255,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsT
         while i < arraysize!(snippets) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -10065,16 +9264,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsT
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -10096,7 +9290,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARAT
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_lookup_slots_test_test_info()
  {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARATION_LOOKUP_SLOTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstDeclarationLookupSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2673)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2673), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2673), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_lookup_slots_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstDeclarationLookupSlots".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2673)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2673), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2673), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_declaration_lookup_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10132,7 +9326,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_DECLARAT
     rt::Const<(rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTestVtable {
             destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstDeclarationLookupSlotsTest::destroy,
             delete: |p0| unsafe {
@@ -10161,42 +9355,42 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTes
         let mut const_decl: [ExpectedSnippet<0, Handle<Object>, 1>; 6] = [
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return outerConst;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(10),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"return outerLet;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(20),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"outerLet = 30; return outerLet;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(30),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var outerLet = 40; return outerLet;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(40),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"var outerConst = 50; return outerConst;".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(50),
                     isolate,
                 ))],
             },
             ExpectedSnippet::<0, Handle<Object>, 1> {
                 code_snippet: c"try { outerConst = 30 } catch(e) { return -1; }".as_ptr(),
-                return_value_and_parameters: [Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+                return_value_and_parameters: [Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(
                     Smi::from_int(-1),
                     isolate,
                 ))],
@@ -10206,8 +9400,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTes
         while i < arraysize!(const_decl) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         prologue,
@@ -10215,16 +9409,11 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTes
                         epilogue
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
                 let mut callable = rt::room!(BytecodeGraphCallable);
-                BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-                    &raw mut callable,
-                    &raw mut tester,
-                    FUNCTION_NAME.p() as *const i8,
-                );
-                let return_value = DirectHandle::<Object>::from_handle(
-                    BytecodeGraphCallable::call(&raw mut callable).to_handle_checked(),
-                );
+                BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
+                let return_value =
+                    DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
                 check!(
                     Object::same_value(
                         return_value.deref_object(),
@@ -10246,7 +9435,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_IN_LOOKU
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_const_in_lookup_context_chain_test_test_info()
  {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_IN_LOOKUP_CONTEXT_CHAIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstInLookupContextChain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2714)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2714), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2714), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_in_lookup_context_chain_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderConstInLookupContextChain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2714)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2714), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2714), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_const_in_lookup_context_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10282,7 +9471,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_CONST_IN_LOOKU
     (rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderConstInLookupContextChainTest::destroy,
         delete: |p0| unsafe {
@@ -10340,8 +9529,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest 
         while i < arraysize!(illegal_const_decl) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -10349,24 +9538,20 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest 
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
-                let message = Message::get(Local::<Message>::arrow(&BytecodeGraphTester::check_throws_return_message(
-                    &raw mut tester,
-                )));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
+                let message =
+                    Message::get(Local::arrow(&BytecodeGraphTester::check_throws_return_message(&raw mut tester)));
                 let expected_string = TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
                     (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8, 1>).add(i)).return_value(),
                 );
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<String>::arrow(&raw const message) as *const Value,
-                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::<
-                            TestWithPlatform,
-                            { CountersMode::NoCounters as u32 },
-                        >::v8_isolate(
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const message) as *const Value,
+                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::v8_isolate(
                             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                         )),
-                        Local::<Value>::from_local(expected_string)
+                        Local::from_local(expected_string)
                     )),
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
@@ -10378,8 +9563,8 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest 
         while i < arraysize!(illegal_const_decl) {
             {
                 rt::local!(script, array<i8, 1024>);
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(script),
+                snprintf(
+                    <span<i8>>::from_array_mut::<1024, _>(script),
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         FUNCTION_NAME.p() as *const i8,
@@ -10387,24 +9572,20 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest 
                         FUNCTION_NAME.p() as *const i8
                     ),
                 );
-                let mut tester = BytecodeGraphTester::new(isolate, array::<i8, 1024>::data_mut(script));
-                let message = Message::get(Local::<Message>::arrow(&BytecodeGraphTester::check_throws_return_message(
-                    &raw mut tester,
-                )));
+                let mut tester = BytecodeGraphTester::new(isolate, array::data_mut(script));
+                let message =
+                    Message::get(Local::arrow(&BytecodeGraphTester::check_throws_return_message(&raw mut tester)));
                 let expected_string = TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
                     (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8, 1>).add(i)).return_value(),
                 );
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<String>::arrow(&raw const message) as *const Value,
-                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::<
-                            TestWithPlatform,
-                            { CountersMode::NoCounters as u32 },
-                        >::v8_isolate(
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const message) as *const Value,
+                        v8_isolate::Isolate::get_current_context(WithIsolateMixin::v8_isolate(
                             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                         )),
-                        Local::<Value>::from_local(expected_string)
+                        Local::from_local(expected_string)
                     )),
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
@@ -10420,7 +9601,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ILLEGAL_CONST_
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_illegal_const_declaration_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ILLEGAL_CONST_DECLARATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderIllegalConstDeclaration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2761)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2761), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2761), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_illegal_const_declaration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderIllegalConstDeclaration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2761)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2761), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2761), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_illegal_const_declaration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10455,7 +9636,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_ILLEGAL_CONST_
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderIllegalConstDeclarationTest::destroy,
         delete: |p0| unsafe {
@@ -10518,7 +9699,7 @@ pub struct CountBreakDebugDelegateVtable {
 pub static COUNT_BREAK_DEBUG_DELEGATE_VTABLE: rt::Const<(rt::VTable<CountBreakDebugDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CountBreakDebugDelegateVtable {
             destroy: CountBreakDebugDelegate::destroy,
             delete: |p0| unsafe {
@@ -10576,34 +9757,30 @@ impl RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest {
         let mut delegate = CountBreakDebugDelegate::new();
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         set_debug_delegate(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw mut delegate as *mut DebugDelegate,
         );
         let snippet = ExpectedSnippet::<0, Handle<Object>, 1> {
             code_snippet: c"function f() {  debugger;}f();".as_ptr(),
-            return_value_and_parameters: [Handle::<Object>::from_handle::<Undefined>(
-                FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            )],
+            return_value_and_parameters: [Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ))],
         };
         let mut tester = BytecodeGraphTester::new(isolate, snippet.code_snippet);
         let mut callable = rt::room!(BytecodeGraphCallable);
-        BytecodeGraphTester::get_callable::<BytecodeGraphCallable>(
-            &raw mut callable,
-            &raw mut tester,
-            FUNCTION_NAME.p() as *const i8,
-        );
+        BytecodeGraphTester::get_callable(&raw mut callable, &raw mut tester, FUNCTION_NAME.p() as *const i8);
         let return_value =
-            DirectHandle::<Object>::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
+            DirectHandle::from_handle(BytecodeGraphCallable::call(&raw mut callable).to_handle_checked());
         set_debug_delegate(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<DebugDelegate>(),
+            ptr::null_mut(),
         );
         check!(
-            return_value.is_identical_to::<Object>(snippet.return_value()),
+            return_value.is_identical_to(snippet.return_value()),
             c"return_value.is_identical_to(snippet.return_value())"
         );
         check_eq!(2, delegate.debug_break_count, c"2 == delegate.debug_break_count");
@@ -10616,7 +9793,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DEBUGGER_STATE
 
 pub unsafe fn start_run_bytecode_graph_builder_test_bytecode_graph_builder_debugger_statement_test_test_info() {
     *RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DEBUGGER_STATEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDebuggerStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2819)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2819), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2819), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest>, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_debugger_statement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunBytecodeGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeGraphBuilderDebuggerStatement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2819)).0, get_type_id_run_bytecode_graph_builder_test(), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2819), SuiteApiResolver::<RunBytecodeGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-bytecode-graph-builder-unittest.cc".as_ptr(), 2819), UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest>(TestFactoryImpl::<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest>::new_run_bytecode_graph_builder_test_bytecode_graph_builder_debugger_statement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10651,7 +9828,7 @@ pub static RUN_BYTECODE_GRAPH_BUILDER_TEST_BYTECODE_GRAPH_BUILDER_DEBUGGER_STATE
     rt::VTable<RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTestVtable {
         destroy: RunBytecodeGraphBuilderTestBytecodeGraphBuilderDebuggerStatementTest::destroy,
         delete: |p0| unsafe {

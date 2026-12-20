@@ -17,7 +17,6 @@ use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_han
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
-use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::heap_object::{HeapObject, is_js_object_heap_object};
@@ -26,7 +25,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
-use crate::src::snapshot::deserializer::{Deserializer, SnapshotTrustLevel};
+use crate::src::snapshot::deserializer::{Deserializer, SnapshotTrustLevel, deserializer_section_isolate};
 use crate::src::snapshot::serializer_deserializer::{DeserializeEmbedderFieldsCallback, SerializerDeserializer};
 use crate::src::snapshot::snapshot_data::{SerializedData, SnapshotData};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
@@ -34,9 +33,12 @@ use crate::src::tracing::trace_event::{
     ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS, ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS, NO_ID,
     ScopedTracer, TraceEventHelper, add_trace_event,
 };
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::TracingController;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_embedder_data_array, src::objects::heap_object::is_native_context};
 
 /// Deserializes the context-dependent object graph rooted at a given object.
 /// The ContextDeserializer is not expected to deserialize any code objects.
@@ -87,7 +89,7 @@ impl rt::Destroy for ContextDeserializer {
 pub static CONTEXT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextDeserializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContextDeserializerVtable {
             destroy: ContextDeserializer::destroy,
             delete: |p0| unsafe {
@@ -95,7 +97,7 @@ pub static CONTEXT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextDeserialize
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
+                Deserializer::<Isolate>::visit_root_pointers::<{ deserializer_section_isolate::TRUSTED }>(
                     p0 as *mut Deserializer<Isolate>,
                     Root::from_raw(p1),
                     p2,
@@ -119,7 +121,7 @@ pub static CONTEXT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextDeserialize
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
+                Deserializer::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
@@ -157,7 +159,7 @@ impl ContextDeserializer {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"V8.DeserializeContext".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -170,23 +172,23 @@ impl ContextDeserializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::object!(
             histogram_timer = NestedTimedHistogramScope::construct(
                 Counters::snapshot_deserialize_context(Isolate::counters(isolate)),
-                std::ptr::null_mut::<Isolate>()
+                ptr::null_mut()
             )
         );
         rt::object!(d = Self::construct(isolate, data, can_rehash));
         let maybe_result = Self::deserialize(d, isolate, global_proxy, embedder_fields_deserializer);
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotData::raw_data(data).size() as i32;
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            print_f(
+            printf(
                 c"[Deserializing context #%zu (%d bytes) took %0.3f ms]\n".as_ptr(),
                 rt::va!(context_index, bytes, ms),
             );
@@ -195,9 +197,7 @@ impl ContextDeserializer {
         if !maybe_result.to_handle(&raw mut result) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(
-            result,
-        ))
+        MaybeDirectHandle::from_direct_handle(cast::<Context, Object, _, DirectHandle<Context>>(result))
     }
 }
 
@@ -213,13 +213,13 @@ impl ContextDeserializer {
     ) -> MaybeDirectHandle<Object> {
         // Replace serialized references to the global proxy and its map with the
         // given global proxy and its map.
-        Deserializer::<Isolate>::add_attached_object(
+        Deserializer::add_attached_object(
             this as *mut Deserializer<Isolate>,
-            DirectHandle::<HeapObject>::from_direct_handle_js_global_proxy(global_proxy),
+            DirectHandle::from_direct_handle_js_global_proxy(global_proxy),
         );
-        Deserializer::<Isolate>::add_attached_object(
+        Deserializer::add_attached_object(
             this as *mut Deserializer<Isolate>,
-            DirectHandle::<HeapObject>::from_direct_handle_map(direct_handle_tagged::<Tagged<Map>, Map>(
+            DirectHandle::from_direct_handle_map(direct_handle_tagged::<Map, Tagged<Map>>(
                 HeapObject::map(global_proxy.arrow().arrow().arrow() as *const HeapObject),
                 isolate,
             )),
@@ -228,20 +228,21 @@ impl ContextDeserializer {
         // changed and logging should be added to notify the profiler et al. of
         // the new code, which also has to be flushed from instruction cache.
         let result =
-            DirectHandle::<Object>::from_direct_handle_heap_object(
-                Deserializer::<Isolate>::read_object::<V8FileLogger>(this as *mut Deserializer<Isolate>),
-            );
-        Deserializer::<Isolate>::deserialize_deferred_objects(this as *mut Deserializer<Isolate>);
+            DirectHandle::<Object>::from_direct_handle_heap_object(Deserializer::<Isolate>::read_object::<
+                { deserializer_section_isolate::TRUSTED },
+            >(this as *mut Deserializer<Isolate>));
+        rt::dcheck!(is_native_context(result.deref_object()));
+        Deserializer::deserialize_deferred_objects(this as *mut Deserializer<Isolate>);
         Self::deserialize_embedder_fields(
             this,
-            cast::<DirectHandle<Object>, DirectHandle<NativeContext>, NativeContext, Object>(result),
+            cast::<NativeContext, Object, _, _>(result),
             embedder_fields_deserializer,
         );
         Self::deserialize_api_wrapper_fields(this, &raw const embedder_fields_deserializer.api_wrapper_callback);
         Deserializer::<Isolate>::post_process_exposed_trusted_objects(this as *mut Deserializer<Isolate>);
-        Deserializer::<Isolate>::log_new_map_events::<V8FileLogger>(this as *mut Deserializer<Isolate>);
-        if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
-            Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
+        Deserializer::<Isolate>::log_new_map_events(this as *mut Deserializer<Isolate>);
+        if Deserializer::should_rehash(this as *const Deserializer<Isolate>) {
+            Deserializer::rehash(this as *mut Deserializer<Isolate>);
         }
         MaybeDirectHandle::from_direct_handle(result)
     }
@@ -259,7 +260,7 @@ impl PlainBuffer {
     pub unsafe fn new() -> Self { Self { data: UniquePtrArray_2::<[i8; 0], *mut i8>::new(), capacity: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut i8 { (*this).data.get() }
@@ -287,58 +288,48 @@ impl ContextDeserializer {
         context: DirectHandle<NativeContext>,
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
     ) {
-        if !SnapshotByteSource::has_more(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
-            || SnapshotByteSource::peek(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
+        if !SnapshotByteSource::has_more(Deserializer::source(this as *mut Deserializer<Isolate>))
+            || SnapshotByteSource::peek(Deserializer::source(this as *mut Deserializer<Isolate>))
                 != SerializerDeserializer::EMBEDDER_FIELDS_DATA
         {
             return;
         }
         // Consume `EMBEDDER_FIELDS_DATA`.
-        SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
+        SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>));
         rt::object!(
-            no_js = DisallowJavascriptExecution::construct_with_isolate(Deserializer::<Isolate>::isolate(
+            no_js = DisallowJavascriptExecution::construct_with_isolate(Deserializer::isolate(
                 this as *const Deserializer<Isolate>
             ))
         );
         rt::object!(
-            no_compile = DisallowCompilation::construct_with_isolate(Deserializer::<Isolate>::isolate(
+            no_compile = DisallowCompilation::construct_with_isolate(Deserializer::isolate(
                 this as *const Deserializer<Isolate>
             ))
         );
         // Buffer is reused across various deserializations. We always copy N bytes
         // into the backing and pass that N bytes to the embedder via StartupData.
         rt::scoped!(PlainBuffer, buffer = PlainBuffer::new());
-        let mut code =
-            SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>)) as i32;
+        let mut code = SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
         while code != SerializerDeserializer::SYNCHRONIZE as i32 {
             {
-                let _scope = rt::scoped(HandleScope::new(Deserializer::<Isolate>::isolate(
-                    this as *const Deserializer<Isolate>,
-                )));
-                let heap_object = DirectHandle::<HeapObject>::from_handle(cast::<
-                    Handle<HeapObject>,
-                    Handle<HeapObject>,
-                    HeapObject,
-                    HeapObject,
-                >(
-                    Deserializer::<Isolate>::get_back_referenced_object(this as *mut Deserializer<Isolate>),
+                let _scope = rt::scoped(HandleScope::new(Deserializer::isolate(this as *const Deserializer<Isolate>)));
+                let heap_object = DirectHandle::from_handle(cast::<HeapObject, HeapObject, _, Handle<HeapObject>>(
+                    Deserializer::get_back_referenced_object(this as *mut Deserializer<Isolate>),
                 ));
                 let index =
-                    SnapshotByteSource::get_uint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
-                        as i32;
+                    SnapshotByteSource::get_uint30(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
                 let size =
-                    SnapshotByteSource::get_uint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
-                        as i32;
+                    SnapshotByteSource::get_uint30(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
                 PlainBuffer::ensure_capacity(&raw mut buffer, size as usize);
                 SnapshotByteSource::copy_raw(
-                    Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>),
+                    Deserializer::source(this as *mut Deserializer<Isolate>),
                     PlainBuffer::data(&raw mut buffer) as *mut rt::c_void,
                     size as usize,
                 );
                 if is_js_object_heap_object(heap_object.deref_heap_object()) {
-                    let obj =
-                        cast::<DirectHandle<HeapObject>, DirectHandle<JSObject>, JSObject, HeapObject>(heap_object);
+                    let obj = cast::<JSObject, HeapObject, _, DirectHandle<JSObject>>(heap_object);
                     let callback = embedder_fields_deserializer.js_object_callback;
+                    rt::dcheck!(callback.callback.is_some());
                     rt::known(callback.callback)(
                         rt::same_bytes(Utils::to_local_js_object(obj)),
                         index,
@@ -346,7 +337,9 @@ impl ContextDeserializer {
                         callback.data,
                     );
                 } else {
+                    rt::dcheck!(is_embedder_data_array(heap_object.deref_heap_object()));
                     let callback = embedder_fields_deserializer.context_callback;
+                    rt::dcheck!(callback.callback.is_some());
                     rt::known(callback.callback)(
                         rt::same_bytes(Utils::to_local_native_context(context)),
                         index,
@@ -355,7 +348,7 @@ impl ContextDeserializer {
                     );
                 }
             }
-            code = SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>)) as i32;
+            code = SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
         }
     }
 
@@ -363,21 +356,21 @@ impl ContextDeserializer {
         this: *mut Self,
         api_wrapper_callback: *const DeserializeAPIWrapperCallback,
     ) {
-        if !SnapshotByteSource::has_more(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
-            || SnapshotByteSource::peek(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
+        if !SnapshotByteSource::has_more(Deserializer::source(this as *mut Deserializer<Isolate>))
+            || SnapshotByteSource::peek(Deserializer::source(this as *mut Deserializer<Isolate>))
                 != SerializerDeserializer::API_WRAPPER_FIELDS_DATA
         {
             return;
         }
         // Consume `API_WRAPPER_FIELDS_DATA`.
-        SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
+        SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>));
         rt::object!(
-            no_js = DisallowJavascriptExecution::construct_with_isolate(Deserializer::<Isolate>::isolate(
+            no_js = DisallowJavascriptExecution::construct_with_isolate(Deserializer::isolate(
                 this as *const Deserializer<Isolate>
             ))
         );
         rt::object!(
-            no_compile = DisallowCompilation::construct_with_isolate(Deserializer::<Isolate>::isolate(
+            no_compile = DisallowCompilation::construct_with_isolate(Deserializer::isolate(
                 this as *const Deserializer<Isolate>
             ))
         );
@@ -386,37 +379,29 @@ impl ContextDeserializer {
         rt::scoped!(PlainBuffer, buffer = PlainBuffer::new());
         // The block for `API_WRAPPER_FIELDS_DATA` consists of consecutive `kNewObject`
         // blocks that are in the end terminated with a `SYNCHRONIZE`.
-        let mut code =
-            SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>)) as i32;
+        let mut code = SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
         while code != SerializerDeserializer::SYNCHRONIZE as i32 {
             {
-                let _scope = rt::scoped(HandleScope::new(Deserializer::<Isolate>::isolate(
-                    this as *const Deserializer<Isolate>,
-                )));
-                let js_object = DirectHandle::<JSObject>::from_handle(cast::<
-                    Handle<HeapObject>,
-                    Handle<JSObject>,
-                    JSObject,
-                    HeapObject,
-                >(
-                    Deserializer::<Isolate>::get_back_referenced_object(this as *mut Deserializer<Isolate>),
+                let _scope = rt::scoped(HandleScope::new(Deserializer::isolate(this as *const Deserializer<Isolate>)));
+                let js_object = DirectHandle::from_handle(cast::<JSObject, HeapObject, _, Handle<JSObject>>(
+                    Deserializer::get_back_referenced_object(this as *mut Deserializer<Isolate>),
                 ));
                 let size =
-                    SnapshotByteSource::get_uint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>))
-                        as i32;
+                    SnapshotByteSource::get_uint30(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
                 PlainBuffer::ensure_capacity(&raw mut buffer, size as usize);
                 SnapshotByteSource::copy_raw(
-                    Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>),
+                    Deserializer::source(this as *mut Deserializer<Isolate>),
                     PlainBuffer::data(&raw mut buffer) as *mut rt::c_void,
                     size as usize,
                 );
+                rt::dcheck!((*api_wrapper_callback).callback.is_some());
                 rt::known((*api_wrapper_callback).callback)(
                     rt::same_bytes(Utils::to_local_js_object(js_object)),
                     StartupData { data: PlainBuffer::data(&raw mut buffer), raw_size: size },
                     (*api_wrapper_callback).data,
                 );
             }
-            code = SnapshotByteSource::get(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>)) as i32;
+            code = SnapshotByteSource::get(Deserializer::source(this as *mut Deserializer<Isolate>)) as i32;
         }
     }
 }

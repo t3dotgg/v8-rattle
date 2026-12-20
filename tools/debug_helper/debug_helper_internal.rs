@@ -6,7 +6,7 @@
 
 use crate::gen_::torque_generated::class_debug_readers::TqObjectVisitor;
 use crate::include::v8_internal::PTR_COMPR_CAGE_RESERVATION_SIZE;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{Delete, allocator};
 use crate::lib::string::{add_str_copy, string};
 use crate::lib::vector::{VectorObjectProperty, VectorStructProperty, vector};
@@ -44,8 +44,8 @@ impl PropertyBase {
 
     #[inline]
     pub unsafe fn set_fields_on_public_view(this: *mut Self, public_view: *mut debug_helper::PropertyBase) {
-        (*public_view).name = string::c_str(&raw const (*this).name);
-        (*public_view).type_ = string::c_str(&raw const (*this).type_);
+        (*public_view).name = string::c_str_i8(&raw const (*this).name);
+        (*public_view).type_ = string::c_str_i8(&raw const (*this).type_);
     }
 }
 
@@ -65,7 +65,7 @@ impl StructProperty {
     pub unsafe fn destroy(this: *mut Self) { PropertyBase::destroy(this as *mut PropertyBase); }
 }
 
-rt::forward!(StructProperty as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StructProperty as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StructProperty {
     #[inline]
@@ -111,15 +111,13 @@ pub struct ObjectProperty {
 impl ObjectProperty {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>::destroy(
-            &raw mut (*this).struct_fields_raw,
-        );
+        vector::destroy(&raw mut (*this).struct_fields_raw);
         VectorStructProperty::destroy_5(&raw mut (*this).struct_fields);
         PropertyBase::destroy(this as *mut PropertyBase);
     }
 }
 
-rt::forward!(ObjectProperty as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ObjectProperty as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ObjectProperty {
     #[inline]
@@ -141,8 +139,7 @@ impl ObjectProperty {
         (*this).size = size;
         (*this).struct_fields = VectorStructProperty::new_move(struct_fields);
         (*this).kind = kind;
-        (*this).struct_fields_raw =
-            vector::<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>::new();
+        (*this).struct_fields_raw = vector::new();
     }
 
     #[inline]
@@ -155,22 +152,14 @@ impl ObjectProperty {
         (*this).public_view.num_values = (*this).num_values;
         (*this).public_view.size = (*this).size;
         (*this).public_view.num_struct_fields = VectorStructProperty::size(&raw const (*this).struct_fields);
-        vector::<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>::clear(
-            &raw mut (*this).struct_fields_raw,
-        );
+        vector::clear(&raw mut (*this).struct_fields_raw);
         for property in rt::each(
             VectorStructProperty::begin_mut(&raw mut (*this).struct_fields).__i,
             VectorStructProperty::end_mut(&raw mut (*this).struct_fields).__i,
         ) {
-            vector::<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>::push_back_move(
-                &raw mut (*this).struct_fields_raw,
-                StructProperty::get_public_view((*property).arrow()),
-            );
+            vector::push_back(&raw mut (*this).struct_fields_raw, StructProperty::get_public_view((*property).arrow()));
         }
-        (*this).public_view.struct_fields = vector::<
-            *mut debug_helper::StructProperty,
-            allocator<*mut debug_helper::StructProperty>,
-        >::data_mut(&raw mut (*this).struct_fields_raw);
+        (*this).public_view.struct_fields = vector::data_mut(&raw mut (*this).struct_fields_raw);
         (*this).public_view.kind = (*this).kind;
         &raw mut (*this).public_view
     }
@@ -201,18 +190,16 @@ pub struct ObjectPropertiesResult {
 impl ObjectPropertiesResult {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*const i8, allocator<*const i8>>::destroy(&raw mut (*this).guessed_types_raw);
-        vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::destroy(
-            &raw mut (*this).properties_raw,
-        );
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).guessed_types);
+        vector::destroy(&raw mut (*this).guessed_types_raw);
+        vector::destroy(&raw mut (*this).properties_raw);
+        vector::destroy_2(&raw mut (*this).guessed_types);
         VectorObjectProperty::destroy_5(&raw mut (*this).properties);
         string::destroy(&raw mut (*this).type_);
         string::destroy(&raw mut (*this).brief);
     }
 }
 
-rt::forward!(ObjectPropertiesResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ObjectPropertiesResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ObjectPropertiesResult {
     #[inline]
@@ -226,10 +213,9 @@ impl ObjectPropertiesResult {
         (*this).brief = string::new_copy(brief);
         (*this).type_ = string::new_copy(type_);
         (*this).properties = VectorObjectProperty::new();
-        (*this).guessed_types = vector::<string, allocator<string>>::new();
-        (*this).properties_raw =
-            vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::new();
-        (*this).guessed_types_raw = vector::<*const i8, allocator<*const i8>>::new();
+        (*this).guessed_types = vector::new();
+        (*this).properties_raw = vector::new();
+        (*this).guessed_types_raw = vector::new();
     }
 
     #[inline]
@@ -248,7 +234,7 @@ impl ObjectPropertiesResult {
             &mut rt::scoped(string::new_copy(type_)).0,
         );
         VectorObjectProperty::assign_move_object_property(&raw mut (*this).properties, properties);
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*this).guessed_types, guessed_types);
+        vector::assign_move_move(&raw mut (*this).guessed_types, guessed_types);
     }
 
     #[inline]
@@ -263,39 +249,27 @@ impl ObjectPropertiesResult {
     #[inline]
     pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::ObjectPropertiesResult {
         (*this).public_view.base_.type_check_result = (*this).type_check_result;
-        (*this).public_view.base_.brief = string::c_str(&raw const (*this).brief);
-        (*this).public_view.base_.type_ = string::c_str(&raw const (*this).type_);
+        (*this).public_view.base_.brief = string::c_str_i8(&raw const (*this).brief);
+        (*this).public_view.base_.type_ = string::c_str_i8(&raw const (*this).type_);
         (*this).public_view.base_.num_properties = VectorObjectProperty::size(&raw const (*this).properties);
-        vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::clear(
-            &raw mut (*this).properties_raw,
-        );
+        vector::clear(&raw mut (*this).properties_raw);
         for property in rt::each(
             VectorObjectProperty::begin_mut(&raw mut (*this).properties).__i,
             VectorObjectProperty::end_mut(&raw mut (*this).properties).__i,
         ) {
-            vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::push_back_move(
-                &raw mut (*this).properties_raw,
-                ObjectProperty::get_public_view((*property).arrow()),
-            );
+            vector::push_back(&raw mut (*this).properties_raw, ObjectProperty::get_public_view((*property).arrow()));
         }
-        (*this).public_view.base_.properties = vector::<
-            *mut debug_helper::ObjectProperty,
-            allocator<*mut debug_helper::ObjectProperty>,
-        >::data_mut(&raw mut (*this).properties_raw);
+        (*this).public_view.base_.properties = vector::data_mut(&raw mut (*this).properties_raw);
         (*this).public_view.base_.num_guessed_types =
-            vector::<string, allocator<string>>::size(&raw const (*this).guessed_types);
-        vector::<*const i8, allocator<*const i8>>::clear(&raw mut (*this).guessed_types_raw);
+            vector::<string, allocator<string>>::size_string(&raw const (*this).guessed_types);
+        vector::clear(&raw mut (*this).guessed_types_raw);
         for guess in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*this).guessed_types).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*this).guessed_types).__i,
+            vector::begin_mut(&raw mut (*this).guessed_types).__i,
+            vector::end_mut(&raw mut (*this).guessed_types).__i,
         ) {
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut (*this).guessed_types_raw,
-                string::c_str(guess),
-            );
+            vector::push_back(&raw mut (*this).guessed_types_raw, string::c_str_i8(guess));
         }
-        (*this).public_view.base_.guessed_types =
-            vector::<*const i8, allocator<*const i8>>::data_mut(&raw mut (*this).guessed_types_raw);
+        (*this).public_view.base_.guessed_types = vector::data_mut(&raw mut (*this).guessed_types_raw);
         (*this).public_view.base = this;
         &raw mut (*this).public_view as *mut debug_helper::ObjectPropertiesResult
     }
@@ -321,43 +295,32 @@ pub struct StackFrameResult {
 impl StackFrameResult {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::destroy(
-            &raw mut (*this).properties_raw,
-        );
+        vector::destroy(&raw mut (*this).properties_raw);
         VectorObjectProperty::destroy_5(&raw mut (*this).properties);
     }
 }
 
-rt::forward!(StackFrameResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StackFrameResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StackFrameResult {
     #[inline]
     pub unsafe fn construct(this: *mut Self, properties: *mut VectorObjectProperty) {
         (*this).properties = VectorObjectProperty::new();
-        (*this).properties_raw =
-            vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::new();
+        (*this).properties_raw = vector::new();
         VectorObjectProperty::assign_move_object_property(&raw mut (*this).properties, properties);
     }
 
     #[inline]
     pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::StackFrameResult {
         (*this).public_view.base_.num_properties = VectorObjectProperty::size(&raw const (*this).properties);
-        vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::clear(
-            &raw mut (*this).properties_raw,
-        );
+        vector::clear(&raw mut (*this).properties_raw);
         for property in rt::each(
             VectorObjectProperty::begin_mut(&raw mut (*this).properties).__i,
             VectorObjectProperty::end_mut(&raw mut (*this).properties).__i,
         ) {
-            vector::<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>::push_back_move(
-                &raw mut (*this).properties_raw,
-                ObjectProperty::get_public_view((*property).arrow()),
-            );
+            vector::push_back(&raw mut (*this).properties_raw, ObjectProperty::get_public_view((*property).arrow()));
         }
-        (*this).public_view.base_.properties = vector::<
-            *mut debug_helper::ObjectProperty,
-            allocator<*mut debug_helper::ObjectProperty>,
-        >::data_mut(&raw mut (*this).properties_raw);
+        (*this).public_view.base_.properties = vector::data_mut(&raw mut (*this).properties_raw);
         (*this).public_view.base = this;
         &raw mut (*this).public_view as *mut debug_helper::StackFrameResult
     }

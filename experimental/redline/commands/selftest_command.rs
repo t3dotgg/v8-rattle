@@ -4,19 +4,19 @@
 //
 // From experimental/redline/commands/selftest_command.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::base::file_util::redline_data_dir;
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{redline_error, string_printf};
 use crate::experimental::redline::base::time_util::Stopwatch;
-use crate::experimental::redline::base::v8_runtime::SyntaxChecker;
 use crate::experimental::redline::commands::command::{Command, EXIT_FAILURE, EXIT_OK, EXIT_USAGE};
 use crate::experimental::redline::commands::selftest_checker::Checker;
 use crate::experimental::redline::commands::selftest_selection::{
     run_node_kind_checks, run_preset_checks, run_selection_checks,
 };
-use crate::experimental::redline::copies::lib::memory;
-use crate::experimental::redline::copies::lib::algorithm::any_of_str;
+use crate::experimental::redline::copies::lib::memory::eq;
 use crate::experimental::redline::core_::component::Component;
 use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::core_::random::Random;
@@ -25,7 +25,7 @@ use crate::experimental::redline::core_::tunable::TunableRegistry;
 use crate::experimental::redline::corpus::corpus::Corpus;
 use crate::experimental::redline::corpus::feature_weights::{FeatureWeights, FeatureWeightsParams};
 use crate::experimental::redline::d8::cov::{
-    HEADER_SIZE, Header, MAGIC, MAX_BUILD_ID_SIZE, MAX_REGIONS, Mode, Region, VERSION, max_edges, region_kind,
+    HEADER_SIZE, Header, MAGIC, MAX_BUILD_ID_SIZE, MAX_REGIONS, Region, VERSION, max_edges, mode, region_kind,
 };
 use crate::experimental::redline::engine::config::FuzzConfig;
 use crate::experimental::redline::engine::crash::{CrashSignature, make_reprl_bundle};
@@ -44,22 +44,27 @@ use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::minimizer::minimizer::{MinimizationResult, Minimizer, MinimizerOptions};
 use crate::imports::{__errno_location, close, mmap, munmap, pwrite, shm_open, strcmp, strerror, strtoll};
 use crate::lib::algorithm;
-use crate::lib::algorithm::{find_string, find_wrap_iter_2, find_wrap_iter_4, set_intersection};
+use crate::lib::algorithm::{any_of, find_string, find_wrap_iter_2, find_wrap_iter_4, set_intersection};
 use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
 use crate::lib::functional::{function, function_3};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, back_inserter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{back_inserter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::math::abs_f64;
 use crate::lib::memory::{
-    ProgramPtr, UniquePtrProgram, allocator, default_delete, eq_unique_ptr, eq_x_const, shared_ptr, unique_ptr,
+    ProgramPtr, UniquePtrProgram, UniquePtrStringTreeNode, allocator, default_delete, eq_unique_ptr, eq_value,
+    shared_ptr, unique_ptr,
 };
 use crate::lib::set::{SetStringString, SetU32Allocator};
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{
+    add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq_str, string,
+};
 use crate::lib::string_view::string_view;
+use crate::lib::tree::__tree_node;
 use crate::lib::type_traits::{CallWithSeed, Call_3};
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorU32PairF64, VectorU32PairU32, eq, vector};
+use crate::lib::vector::{VectorU32PairF64, VectorU32PairU32, vector};
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
+use crate::src::copies::lib::vector::{eq_string, eq_u32};
 
 // "redline selftest": end-to-end checks of the execution layer against a
 // real target. Modeled on Fuzzilli's startup tests, extended with the
@@ -87,7 +92,7 @@ pub unsafe fn run_or_fail(
     result: *mut ScriptRunnerResult,
 ) -> bool {
     rt::scoped!(string, error = string::new());
-    if !ScriptRunner::run(runner, string::to_string_view(script), result, &raw mut error) {
+    if !ScriptRunner::run(runner, string::to_basic_string_view(script), result, &raw mut error) {
         {
             rt::temp!(t, string);
             add_str_copy(t.p(), c"execution failed: ".as_ptr(), &raw const error);
@@ -104,14 +109,15 @@ pub unsafe fn run_or_fail(
 pub unsafe fn default_testdata_dir(ret: *mut string) {
     rt::object!(
         string,
-        selection =
-            redline_data_dir(&rt::scoped(string::with_s(c"testdata/selection".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+        selection = redline_data_dir(
+            &rt::scoped(string::with_value(c"testdata/selection".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        )
     );
     if !string::empty(selection) {
         string::substr(ret, selection, 0, string::rfind_2(selection, b'/' as i8, usize::MAX));
         return;
     }
-    redline_data_dir(ret, &rt::scoped(string::with_s(c"testdata".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    redline_data_dir(ret, &rt::scoped(string::with_value(c"testdata".as_ptr(), rt::zeroed!(allocator<i8>))).0);
 }
 
 /// Offline: the profiles of the random d8 flags. The Turbolev profile must not
@@ -131,11 +137,8 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
         while i < 500 && string::empty(ret) {
             {
                 rt::object!(vector<string, allocator<string>>, range = random_d8_flags(&raw mut rng, profile, &rt::scoped(vector::<string, allocator<string>>::new()).0));
-                for flag in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
-                    if any_of_str(allowed.begin(), allowed.end(), move |name: *const i8| eq_str(flag, name)) {
+                for flag in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    if any_of(allowed.begin(), allowed.end(), move |name: *const i8| eq_str(flag, name)) {
                         continue;
                     }
                     for prefix in rt::values(prefixes.begin(), prefixes.end()) {
@@ -160,14 +163,14 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
             c"random flags: the profile names parse".as_ptr(),
             parse_d8_flag_profile(
                 {
-                    *t.p() = string::with_s(c"turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 &raw mut parsed,
             ) && matches!(parsed, D8FlagProfile::Turbolev)
                 && parse_d8_flag_profile(
                     {
-                        *t_2.p() = string::with_s(c"maglev".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_2.p() = string::with_value(c"maglev".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw mut parsed,
@@ -175,13 +178,13 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                 && matches!(parsed, D8FlagProfile::Maglev)
                 && !parse_d8_flag_profile(
                     {
-                        *t_3.p() = string::with_s(c"turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_3.p() = string::with_value(c"turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw mut parsed,
                 ),
             {
-                *t_4.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_4.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
         );
@@ -255,7 +258,7 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
         checker,
         c"random flags: the turbolev profile draws Maglev assertions".as_ptr(),
         turbolev_has_maglev_assert,
-        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     let mut turbolev_only = rt::room!(string);
     draws_any(
@@ -294,11 +297,8 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
     };
     let value_of = |flag: *const string| -> isize {
         let eq = string::find_2(flag, b'=' as i8, 0);
-        (if eq == usize::MAX {
-            -1i64
-        } else {
-            strtoll(string::c_str(flag).add(eq).add(1), std::ptr::null_mut::<*mut i8>(), 10)
-        }) as isize
+        (if eq == usize::MAX { -1i64 } else { strtoll(string::c_str_i8(flag).add(eq).add(1), ptr::null_mut(), 10) })
+            as isize
     };
     rt::scoped!(string, bad_draw = string::new());
     {
@@ -315,14 +315,11 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                     rt::object!(names = SetStringString::construct());
                     let mut size: isize = -1;
                     let mut chaos = false;
-                    for flag in rt::each(
-                        vector::<string, allocator<string>>::begin_mut(flags).__i,
-                        vector::<string, allocator<string>>::end_mut(flags).__i,
-                    ) {
+                    for flag in rt::each(vector::begin_mut(flags).__i, vector::end_mut(flags).__i) {
                         let mut name = rt::room!(string);
                         name_of(&raw mut name, flag);
                         let _name = rt::guard(&raw mut name);
-                        if !SetStringString::insert_copy_string(names, &raw const name).second {
+                        if !SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(names, &raw const name).second {
                             {
                                 rt::temp!(t_2, string);
                                 add_str_copy(t_2.p(), c"two ".as_ptr(), &raw const name);
@@ -330,16 +327,10 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                             }
                         } else if eq_str(&raw const name, c"--max-inlined-bytecode-size".as_ptr()) {
                             size = value_of(flag);
-                        } else if eq_str(&raw const name, c"--max-inlined-bytecode-size-cumulative".as_ptr())
-                            && (size < 0 || value_of(flag) < size)
-                        {
+                        } else if eq_str(&raw const name, c"--max-inlined-bytecode-size-cumulative".as_ptr()) && (size < 0 || value_of(flag) < size) {
                             {
                                 rt::temp!(t_2, string);
-                                add_copy_copy_str(
-                                    t_2.p(),
-                                    flag,
-                                    c" without a smaller --max-inlined-bytecode-size".as_ptr(),
-                                );
+                                add_string_copy(t_2.p(), flag, c" without a smaller --max-inlined-bytecode-size".as_ptr());
                                 string::assign_move(&raw mut bad_draw, t_2.live());
                             }
                         } else if eq_str(&raw const name, c"--scavenger-chaos-mode".as_ptr()) {
@@ -347,7 +338,7 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                         } else if eq_str(&raw const name, c"--scavenger-chaos-mode-threshold".as_ptr()) && !chaos {
                             {
                                 rt::temp!(t_2, string);
-                                add_copy_copy_str(t_2.p(), flag, c" without --scavenger-chaos-mode".as_ptr());
+                                add_string_copy(t_2.p(), flag, c" without --scavenger-chaos-mode".as_ptr());
                                 string::assign_move(&raw mut bad_draw, t_2.live());
                             }
                         }
@@ -356,11 +347,14 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                         if {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, string);
-                            *t_2.p() = string::with_s(c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() =
+                                string::with_value(c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>));
                             SetStringString::count_string(names, t_2.live()) > 0
                                 && SetStringString::count_string(names, {
-                                    *t_3.p() =
-                                        string::with_s(c"--verify-bytecode-light".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t_3.p() = string::with_value(
+                                        c"--verify-bytecode-light".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_3.live()
                                 }) > 0
                         } {
@@ -371,11 +365,11 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                         } else if {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, string);
-                            *t_2.p() = string::with_s(c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
                             SetStringString::count_string(names, t_2.live()) > 0
                                 && SetStringString::count_string(names, {
                                     *t_3.p() =
-                                        string::with_s(c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        string::with_value(c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_3.live()
                                 }) > 0
                         } {
@@ -387,17 +381,17 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, string);
                             rt::temp!(t_4, string);
-                            *t_2.p() = string::with_s(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
                             SetStringString::count_string(names, t_2.live()) > 0
                                 && (SetStringString::count_string(names, {
-                                    *t_3.p() = string::with_s(
+                                    *t_3.p() = string::with_value(
                                         c"--stress-concurrent-inlining".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t_3.live()
                                 }) > 0
                                     || SetStringString::count_string(names, {
-                                        *t_4.p() = string::with_s(
+                                        *t_4.p() = string::with_value(
                                             c"--stress-concurrent-inlining-attach-code".as_ptr(),
                                             rt::zeroed!(allocator<i8>),
                                         );
@@ -488,10 +482,7 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
         for _ in 0..100i32 {
             {
                 rt::object!(vector<string, allocator<string>>, range = random_d8_flags(&raw mut rng, D8FlagProfile::Turbolev, fixed));
-                for flag in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
+                for flag in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     if string::rfind_str(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0 {
                         with_concurrent = with_concurrent.wrapping_add(1);
                         break;
@@ -511,18 +502,14 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
             );
     let no_fixed: i32 = fixed_draws(&rt::scoped(vector::<string, allocator<string>>::new()).0);
     let fixed_st: i32 = fixed_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
-            &rt::scoped([string::with_s(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+            &rt::scoped([string::with_value(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
         )))
         .0,
     );
     let fixed_assert: i32 = fixed_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
-            &rt::scoped([string::with_s(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+            &rt::scoped([string::with_value(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
         )))
         .0,
     );
@@ -552,13 +539,9 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
         let mut with_top_tier: i32 = 0;
         for _ in 0..100i32 {
             rt::object!(vector<string, allocator<string>>, flags = random_d8_flags(&raw mut rng, D8FlagProfile::Maglev, fixed));
-            if !eq_wrap_iter_wrap_iter::<string>(
-                find_string::<[i8; 21]>(
-                    vector::<string, allocator<string>>::begin(flags),
-                    vector::<string, allocator<string>>::end(flags),
-                    rt::literal(b"--maglev-as-top-tier\0"),
-                ),
-                vector::<string, allocator<string>>::end(flags),
+            if !eq_wrap_iter_wrap_iter(
+                find_string(vector::begin(flags), vector::end(flags), rt::literal(b"--maglev-as-top-tier\0")),
+                vector::end(flags),
             ) {
                 with_top_tier = with_top_tier.wrapping_add(1);
             }
@@ -566,59 +549,51 @@ pub unsafe fn run_d8_flag_profile_checks(checker: *mut Checker) {
         with_top_tier
     };
     let sanitized_has_top_tier = |other: *const i8| -> bool {
-        rt::scoped!(vector<string, allocator<string>>, flags = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_s(c"--maglev-as-top-tier".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(other, rt::zeroed!(allocator<i8>))]).0)));
+        rt::scoped!(vector<string, allocator<string>>, flags = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(&rt::scoped([string::with_value(c"--maglev-as-top-tier".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(other, rt::zeroed!(allocator<i8>))]).0)));
         sanitize_d8_flags(&raw mut flags, &rt::scoped(vector::<string, allocator<string>>::new()).0);
-        !eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 21]>(
-                vector::<string, allocator<string>>::begin_mut(&raw mut flags),
-                vector::<string, allocator<string>>::end_mut(&raw mut flags),
+        !eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(&raw mut flags),
+                vector::end_mut(&raw mut flags),
                 rt::literal(b"--maglev-as-top-tier\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(&raw mut flags),
+            vector::end_mut(&raw mut flags),
         )
     };
     let set_top_tier =
         TunableRegistry::set(registry, string_view::of(c"flags.maglev_as_top_tier"), 1.0, &raw mut error);
     let top_no_fixed: i32 = top_tier_draws(&rt::scoped(vector::<string, allocator<string>>::new()).0);
     let top_no_turbofan: i32 = top_tier_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
-            &rt::scoped([string::with_s(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+            &rt::scoped([string::with_value(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
         )))
         .0,
     );
     let top_turbolev: i32 = top_tier_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
             &rt::scoped([
-                string::with_s(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
-                string::with_s(c"--turbolev".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--turbolev".as_ptr(), rt::zeroed!(allocator<i8>)),
             ])
             .0,
         )))
         .0,
     );
     let top_no_maglev: i32 = top_tier_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
             &rt::scoped([
-                string::with_s(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
-                string::with_s(c"--no-maglev".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--no-maglev".as_ptr(), rt::zeroed!(allocator<i8>)),
             ])
             .0,
         )))
         .0,
     );
     let top_disabled: i32 = top_tier_draws(
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
             &rt::scoped([
-                string::with_s(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
-                string::with_s(c"--disable-optimizing-compilers".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--disable-optimizing-compilers".as_ptr(), rt::zeroed!(allocator<i8>)),
             ])
             .0,
         )))
@@ -659,8 +634,10 @@ pub unsafe fn run_crash_signature_checks(checker: *mut Checker) {
     let trace = move |ret: *mut string, top: *const i8, depth: i32| {
         rt::scoped!(
             string,
-            text =
-                string::with_s(c"Received signal 11 SEGV_MAPERR 7ffd00000ff8\n\n".as_ptr(), rt::zeroed!(allocator<i8>))
+            text = string::with_value(
+                c"Received signal 11 SEGV_MAPERR 7ffd00000ff8\n\n".as_ptr(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
         string::add_assign_2(&raw mut text, c"==== C stack trace ===============================\n\n".as_ptr());
         {
@@ -677,7 +654,7 @@ pub unsafe fn run_crash_signature_checks(checker: *mut Checker) {
                 string::add_assign(&raw mut text, t.live());
             }
         }
-        add_copy_copy_str(ret, &raw const text, c"[end of stack trace]\n".as_ptr());
+        add_string_copy(ret, &raw const text, c"[end of stack trace]\n".as_ptr());
     };
     rt::local!(a, CrashSignature);
     {
@@ -701,10 +678,10 @@ pub unsafe fn run_crash_signature_checks(checker: *mut Checker) {
             c"crash signature: a stack overflow does not depend on the faulting frame".as_ptr(),
             CrashSignature::eq(a, b),
             {
-                add_copy(
+                add_string_string_copy(
                     t_2.p(),
                     {
-                        add_copy_copy_str(t.p(), &raw const (*a).text, c" vs ".as_ptr());
+                        add_string_copy(t.p(), &raw const (*a).text, c" vs ".as_ptr());
                         t.live()
                     },
                     &raw const (*b).text,
@@ -738,7 +715,7 @@ pub unsafe fn run_crash_signature_checks(checker: *mut Checker) {
         ),
         &raw const (*c).text,
     );
-    rt::object!(d = CrashSignature::from_output(5, 0, &rt::scoped(string::with_s(c"abort: CSA_DCHECK failed: Torque assert 'Is<A>(o)' failed [src/builtins/cast.tq:1025] [gen/torque-generated/src/builtins/regexp-test-tq-csa.cc:174]\n\nStacktrace:\n".as_ptr(), rt::zeroed!(allocator<i8>))).0));
+    rt::object!(d = CrashSignature::from_output(5, 0, &rt::scoped(string::with_value(c"abort: CSA_DCHECK failed: Torque assert 'Is<A>(o)' failed [src/builtins/cast.tq:1025] [gen/torque-generated/src/builtins/regexp-test-tq-csa.cc:174]\n\nStacktrace:\n".as_ptr(), rt::zeroed!(allocator<i8>))).0));
     Checker::check(
         checker,
         c"crash signature: a failed CSA_DCHECK names its builtin and message".as_ptr(),
@@ -751,13 +728,11 @@ pub unsafe fn run_crash_signature_checks(checker: *mut Checker) {
 pub unsafe fn run_reprl_bundle_checks(checker: *mut Checker) {
     rt::scoped!(string, bundle = string::new());
     let ok = make_reprl_bundle(
-        &rt::scoped(string::with_s(c"// header\n//\n".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<
-            string,
-        >::of(
+        &rt::scoped(string::with_value(c"// header\n//\n".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
             &rt::scoped([
-                string::with_s(c"let x = 1;".as_ptr(), rt::zeroed!(allocator<i8>)),
-                string::with_s(c"let x = 2;\n".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"let x = 1;".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"let x = 2;\n".as_ptr(), rt::zeroed!(allocator<i8>)),
             ])
             .0,
         )))
@@ -777,35 +752,31 @@ pub unsafe fn run_reprl_bundle_checks(checker: *mut Checker) {
         checker,
         c"bundle: a script with the marker prefix is refused".as_ptr(),
         !make_reprl_bundle(
-            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([string::with_s(
-                        c"s = '// JS_BUNDLE_MODULE:a.mjs';".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    )])
-                    .0,
-                ),
-            ))
+            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([string::with_value(
+                    c"s = '// JS_BUNDLE_MODULE:a.mjs';".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                )])
+                .0,
+            )))
             .0,
             &raw mut bundle,
         ),
-        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     Checker::check(
         checker,
         c"bundle: a header line that is not a comment is refused".as_ptr(),
         !make_reprl_bundle(
-            &rt::scoped(string::with_s(c"// a\nvar b;\n".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([string::with_s(c"1;".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
-                ),
-            ))
+            &rt::scoped(string::with_value(c"// a\nvar b;\n".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([string::with_value(c"1;".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+            )))
             .0,
             &raw mut bundle,
         ),
-        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
 }
 
@@ -817,16 +788,16 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
     if !Checker::check(
         checker,
         c"coverage header: create a coverage map".as_ptr(),
-        !eq_unique_ptr::<CoverageMap, default_delete<CoverageMap>>(map, std::ptr::null_mut::<rt::c_void>()),
+        !eq_unique_ptr(map, ptr::null_mut()),
         &raw const error,
     ) {
         return;
     }
-    let fd = shm_open(string::c_str(CoverageMap::shm_name(map.arrow())), 2, 0);
+    let fd = shm_open(string::c_str_i8(CoverageMap::shm_name(map.arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
-        mmap(std::ptr::null_mut::<rt::c_void>(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
+        mmap(ptr::null_mut(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
     };
     if fd >= 0 {
         close(fd);
@@ -836,7 +807,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
         checker,
         c"coverage header: map the shared memory".as_ptr(),
         mapped,
-        &rt::scoped(string::with_s(
+        &rt::scoped(string::with_value(
             if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
             rt::zeroed!(allocator<i8>),
         ))
@@ -867,7 +838,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
     header.version = VERSION;
     header.header_size = HEADER_SIZE;
     header.shm_size = CoverageMap::SHM_SIZE as u32;
-    header.mode = Mode::InlineBoolFlag as u32;
+    header.mode = mode::INLINE_BOOL_FLAG;
     header.bits_per_edge = 1;
     header.num_edges = 90;
     header.max_edges = max_edges(header.shm_size as usize, 1);
@@ -904,7 +875,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
                         rt::va!(
                             CoverageMap::num_edges(map.arrow()),
                             CoverageMap::mode_name(map.arrow()),
-                            string::c_str({
+                            string::c_str_i8({
                                 CoverageMap::build_id(t_3.p(), map.arrow());
                                 t_3.live()
                             })
@@ -918,7 +889,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
         let bits = shm.offset(HEADER_SIZE as isize);
         *bits.offset((5i32 / 8) as isize) |= (1u32 << (5i32 % 8)) as u8;
         *bits.offset((85i32 / 8) as isize) |= (1u32 << (85i32 % 8)) as u8;
-        rt::scoped!(vector<u32, allocator<u32>>, expected = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[5, 85])));
+        rt::scoped!(vector<u32, allocator<u32>>, expected = vector::from_initializer_list(initializer_list::<u32>::of(&[5, 85])));
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, vector<u32, allocator<u32>>);
@@ -926,7 +897,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
             Checker::check(
                 checker,
                 c"coverage header: bits after the header".as_ptr(),
-                eq::<u32>(
+                eq_u32(
                     {
                         CoverageMap::current_edges(t.p(), map.arrow());
                         t.live()
@@ -937,7 +908,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
                     string_printf(
                         t_3.p(),
                         c"%zu edges".as_ptr(),
-                        rt::va!(vector::<u32, allocator<u32>>::size({
+                        rt::va!(vector::<u32, allocator<u32>>::size_u32({
                             CoverageMap::current_edges(t_2.p(), map.arrow());
                             t_2.live()
                         })),
@@ -969,15 +940,15 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
     ];
     bad[0].header.magic = 0;
     bad[1].header.regions[1].count = 11;
-    bad[2].header.mode = Mode::None as u32;
-    bad[3].header.mode = Mode::Inline8bitCounters as u32;
+    bad[2].header.mode = mode::NONE;
+    bad[3].header.mode = mode::INLINE8BIT_COUNTERS;
     for b in rt::each_in(&raw mut bad) {
         rt::scoped!(unique_ptr<CoverageMap, default_delete<CoverageMap>>, fresh = CoverageMap::create(9997, &raw mut error));
-        if eq_unique_ptr::<CoverageMap, default_delete<CoverageMap>>(fresh, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_unique_ptr(fresh, ptr::null_mut()) {
             Checker::check(checker, c"coverage header: create a coverage map".as_ptr(), false, &raw const error);
             break;
         }
-        let mut bad_fd = shm_open(string::c_str(CoverageMap::shm_name(fresh.arrow())), 2, 0);
+        let mut bad_fd = shm_open(string::c_str_i8(CoverageMap::shm_name(fresh.arrow())), 2, 0);
         if bad_fd >= 0 {
             if pwrite(bad_fd, &raw const (*b).header as *const rt::c_void, size_of::<Header>(), 0)
                 != size_of::<Header>() as isize
@@ -992,7 +963,7 @@ pub unsafe fn run_coverage_header_checks(checker: *mut Checker) {
             string_printf(t.p(), c"coverage header: reject %s".as_ptr(), rt::va!((*b).name));
             Checker::check(
                 checker,
-                string::c_str(t.live()),
+                string::c_str_i8(t.live()),
                 bad_fd >= 0 && !CoverageMap::finish_initialization(fresh.arrow(), &raw mut reason),
                 &raw const reason,
             );
@@ -1021,25 +992,25 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         checker,
         c"coverage counters: AFL bucket table".as_ptr(),
         buckets_ok,
-        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     rt::scoped!(string, error = string::new());
     rt::scoped!(unique_ptr<CoverageMap, default_delete<CoverageMap>>, map = CoverageMap::create(9999, &raw mut error));
     if !Checker::check(
         checker,
         c"coverage counters: create a coverage map".as_ptr(),
-        !eq_unique_ptr::<CoverageMap, default_delete<CoverageMap>>(map, std::ptr::null_mut::<rt::c_void>()),
+        !eq_unique_ptr(map, ptr::null_mut()),
         &raw const error,
     ) {
         return;
     }
     // A target with 80 code edges, 10 builtins blocks and 10 optimized code
     // features writes this header.
-    let fd = shm_open(string::c_str(CoverageMap::shm_name(map.arrow())), 2, 0);
+    let fd = shm_open(string::c_str_i8(CoverageMap::shm_name(map.arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
-        mmap(std::ptr::null_mut::<rt::c_void>(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
+        mmap(ptr::null_mut(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
     };
     if fd >= 0 {
         close(fd);
@@ -1049,7 +1020,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         checker,
         c"coverage counters: map the shared memory".as_ptr(),
         mapped,
-        &rt::scoped(string::with_s(
+        &rt::scoped(string::with_value(
             if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
             rt::zeroed!(allocator<i8>),
         ))
@@ -1078,7 +1049,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
     header.version = VERSION;
     header.header_size = HEADER_SIZE;
     header.shm_size = CoverageMap::SHM_SIZE as u32;
-    header.mode = Mode::Inline8bitCounters as u32;
+    header.mode = mode::INLINE8BIT_COUNTERS;
     header.bits_per_edge = 8;
     header.num_edges = 100;
     header.max_edges = max_edges(header.shm_size as usize, 8);
@@ -1088,7 +1059,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
     header.regions[2] = Region { kind: region_kind::OPTIMIZED, first: 91, count: 10 };
     memcpy(shm as *mut rt::c_void, &raw mut header as *const rt::c_void, size_of::<Header>());
     rt::scoped!(CoverageMapWatch, watch = CoverageMapWatch::new());
-    vector::<u32, allocator<u32>>::assign_initializer_list(&raw mut watch.edges, initializer_list::<u32>::of(&[7, 5]));
+    vector::<u32, allocator<u32>>::assign_initializer_list_u32(
+        &raw mut watch.edges,
+        initializer_list::<u32>::of(&[7, 5]),
+    );
     CoverageMap::set_watch(map.arrow(), &mut rt::scoped(CoverageMapWatch::new_copy(&raw const watch)).0);
     let ok = CoverageMap::finish_initialization(map.arrow(), &raw mut error);
     Checker::check(checker, c"coverage counters: read the header".as_ptr(), ok, &raw const error);
@@ -1101,7 +1075,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 CoverageMap::counters_mode(map.arrow())
                     && CoverageMap::real_edges(map.arrow()) == 100
                     && CoverageMap::counted_edges(map.arrow()) == 90
-                    && vector::<u32, allocator<u32>>::size(CoverageMap::watched(map.arrow())) == 12
+                    && vector::<u32, allocator<u32>>::size_u32(CoverageMap::watched(map.arrow())) == 12
                     && CoverageMap::num_edges(map.arrow()) == 100 + 12 * CoverageMap::BUCKETS,
                 {
                     string_printf(
@@ -1110,7 +1084,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                         rt::va!(
                             CoverageMap::num_edges(map.arrow()),
                             CoverageMap::counted_edges(map.arrow()),
-                            vector::<u32, allocator<u32>>::size(CoverageMap::watched(map.arrow()))
+                            vector::<u32, allocator<u32>>::size_u32(CoverageMap::watched(map.arrow()))
                         ),
                     );
                     t.live()
@@ -1124,7 +1098,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         CoverageMap::refresh(map.arrow());
         // Edge 5 is watched edge 0 (bucket 2), edge 91 is watched edge 2
         // (bucket 7). Bucket features start at 101.
-        rt::scoped!(vector<u32, allocator<u32>>, expected = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[5, 50, 91, 103, 124])));
+        rt::scoped!(vector<u32, allocator<u32>>, expected = vector::from_initializer_list(initializer_list::<u32>::of(&[5, 50, 91, 103, 124])));
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, vector<u32, allocator<u32>>);
@@ -1132,7 +1106,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             Checker::check(
                 checker,
                 c"coverage counters: hit bits and bucket features".as_ptr(),
-                eq::<u32>(
+                eq_u32(
                     {
                         CoverageMap::current_edges(t.p(), map.arrow());
                         t.live()
@@ -1144,7 +1118,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                         t_3.p(),
                         c"%zu features, %u counted edges".as_ptr(),
                         rt::va!(
-                            vector::<u32, allocator<u32>>::size({
+                            vector::<u32, allocator<u32>>::size_u32({
                                 CoverageMap::current_edges(t_2.p(), map.arrow());
                                 t_2.live()
                             }),
@@ -1163,7 +1137,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         *counters.add(15) = 128;
         *counters.add(99) = 9;
         CoverageMap::refresh(map.arrow());
-        rt::scoped!(vector<u32, allocator<u32>>, packed = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[8, 12, 15, 99, 185])));
+        rt::scoped!(vector<u32, allocator<u32>>, packed = vector::from_initializer_list(initializer_list::<u32>::of(&[8, 12, 15, 99, 185])));
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, vector<u32, allocator<u32>>);
@@ -1171,7 +1145,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             Checker::check(
                 checker,
                 c"coverage counters: packed hit bits".as_ptr(),
-                eq::<u32>(
+                eq_u32(
                     {
                         CoverageMap::current_edges(t.p(), map.arrow());
                         t.live()
@@ -1182,7 +1156,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                     string_printf(
                         t_3.p(),
                         c"%zu features".as_ptr(),
-                        rt::va!(vector::<u32, allocator<u32>>::size({
+                        rt::va!(vector::<u32, allocator<u32>>::size_u32({
                             CoverageMap::current_edges(t_2.p(), map.arrow());
                             t_2.live()
                         })),
@@ -1270,7 +1244,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         let claimed_packed: bool = {
             rt::temp!(t, vector<u32, allocator<u32>>);
             SharedCoverage::claim_new_edges(t.p(), &raw mut flaky, CoverageMap::bitmap(map.arrow()));
-            eq::<u32>(t.live(), &raw const packed)
+            eq_u32(t.live(), &raw const packed)
         };
         let denominator = CoverageMap::counted_edges(map.arrow()).wrapping_add(1) as f64;
         SharedCoverage::record_flaky(&raw mut flaky, 99, 1);
@@ -1310,7 +1284,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         *counters.add(91) = 200;
         CoverageMap::refresh(map.arrow());
         let params = FeatureWeightsParams::new();
-        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, weights = FeatureWeights::build(map.deref(), &raw const params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0), pair::<u32, f64>::with_u1_i32_i32(50, 0.3)]))).0, &rt::scoped(VectorU32PairU32::new()).0));
+        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, weights = FeatureWeights::build(map.deref(), &raw const params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0), pair::<u32, f64>::with_u1_i32_i32(50, 0.3)]))).0, &rt::scoped(VectorU32PairU32::new()).0));
         let near = |a: f64, b: f64| rt::math::fabs(a - b) < 1e-6;
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
@@ -1326,9 +1300,8 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                     && near(FeatureWeights::of(weights.arrow(), 103), 10.5)
                     && near(FeatureWeights::of(weights.arrow(), 124), 2.5)
                     && near(FeatureWeights::of(weights.arrow(), 10), 1.0)
-                    && eq::<u32>(FeatureWeights::target_edges(weights.arrow()), {
-                        *t.p() =
-                            vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[5, 50]));
+                    && eq_u32(FeatureWeights::target_edges(weights.arrow()), {
+                        *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[5, 50]));
                         t.live()
                     }),
                 {
@@ -1352,11 +1325,11 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         // A focus on code edges 40 to 60. The focus edges, the target edges and
         // the buckets of the targets are in the focus. Optimized code features are
         // excluded by default and included when optimized_in_focus is true.
-        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, focused = FeatureWeights::build(map.deref(), &raw const params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0)]))).0, &rt::scoped(VectorU32PairU32::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, u32>::with_u1_i32_u32(40, 60)]))).0));
+        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, focused = FeatureWeights::build(map.deref(), &raw const params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0)]))).0, &rt::scoped(VectorU32PairU32::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, u32>::with_u1_i32_u32(40, 60)]))).0));
         let mut opt_params = params;
         opt_params.optimized_in_focus = true;
-        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, focused_opt = FeatureWeights::build(map.deref(), &raw const opt_params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0)]))).0, &rt::scoped(VectorU32PairU32::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, u32>::with_u1_i32_u32(40, 60)]))).0));
-        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, weights_opt = FeatureWeights::build(map.deref(), &raw const opt_params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0), pair::<u32, f64>::with_u1_i32_i32(50, 0.3)]))).0, &rt::scoped(VectorU32PairU32::new()).0));
+        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, focused_opt = FeatureWeights::build(map.deref(), &raw const opt_params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0)]))).0, &rt::scoped(VectorU32PairU32::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, u32>::with_u1_i32_u32(40, 60)]))).0));
+        rt::scoped!(unique_ptr<FeatureWeights, default_delete<FeatureWeights>>, weights_opt = FeatureWeights::build(map.deref(), &raw const opt_params, &rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[pair::<u32, f64>::with_u1_i32_i32(5, 1.0), pair::<u32, f64>::with_u1_i32_i32(50, 0.3)]))).0, &rt::scoped(VectorU32PairU32::new()).0));
         {
             rt::temp!(t, string);
             Checker::check(
@@ -1406,10 +1379,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         rt::scoped!(string, sel_err = string::new());
         rt::scoped!(
             UniquePtrProgram,
-            seeds = SelectorRegistry::<Program>::create(
+            seeds = SelectorRegistry::create(
                 sel_reg,
                 &rt::scoped(SelectionConfig {
-                    strategy: string::with_s(c"rarity".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    strategy: string::with_value(c"rarity".as_ptr(), rt::zeroed!(allocator<i8>)),
                     params: JsonValue::new()
                 })
                 .0,
@@ -1418,10 +1391,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         );
         rt::scoped!(
             UniquePtrProgram,
-            partners = SelectorRegistry::<Program>::create(
+            partners = SelectorRegistry::create(
                 sel_reg,
                 &rt::scoped(SelectionConfig {
-                    strategy: string::with_s(c"rarity-partner".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    strategy: string::with_value(c"rarity-partner".as_ptr(), rt::zeroed!(allocator<i8>)),
                     params: JsonValue::new()
                 })
                 .0,
@@ -1446,7 +1419,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                     &raw mut sel_err
                 )
             );
-            vector::<u32, allocator<u32>>::assign_initializer_list(
+            vector::<u32, allocator<u32>>::assign_initializer_list_u32(
                 &raw mut (*pt.arrow()).edges,
                 initializer_list::<u32>::of(&[5]),
             );
@@ -1454,7 +1427,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 let mut e: u32 = 15;
                 while e < 155 {
                     if e != 50 {
-                        vector::<u32, allocator<u32>>::push_back_copy(&raw mut (*pt.arrow()).edges, e);
+                        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*pt.arrow()).edges, e);
                     }
                     e = e.wrapping_add(1);
                 }
@@ -1462,7 +1435,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             (*pt.arrow()).exec_time_us = if i == 9 { 1000i32 } else { 100000i32 } as usize;
             ProgramPtr::assign_move(
                 &raw mut last_target,
-                &mut rt::scoped(Corpus::add(rarity_corpus, <shared_ptr<Program>>::new_copy(pt))).0,
+                &mut rt::scoped(Corpus::add(rarity_corpus, shared_ptr::new_copy(pt))).0,
             );
             rt::scoped!(
                 shared_ptr<Program>,
@@ -1472,41 +1445,38 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                     &raw mut sel_err
                 )
             );
-            vector::<u32, allocator<u32>>::assign_initializer_list(
+            vector::<u32, allocator<u32>>::assign_initializer_list_u32(
                 &raw mut (*pn.arrow()).edges,
                 initializer_list::<u32>::of(&[10]),
             );
             (*pn.arrow()).exec_time_us = 1000;
             ProgramPtr::assign_move(
                 &raw mut last_non_target,
-                &mut rt::scoped(Corpus::add(rarity_corpus, <shared_ptr<Program>>::new_copy(pn))).0,
+                &mut rt::scoped(Corpus::add(rarity_corpus, shared_ptr::new_copy(pn))).0,
             );
         }
         let mut rng = Random::new(42);
         let mut partner_picked_target = false;
         for _ in 0..8i32 {
             rt::scoped!(ProgramPtr, p = Corpus::pick_partner(rarity_corpus, last_non_target.deref(), &raw mut rng));
-            if !eq_x_const::<Program>(p, std::ptr::null_mut::<rt::c_void>())
-                && eq::<u32>(
+            if !eq_value(p, ptr::null_mut())
+                && eq_u32(
                     &raw const (*p.arrow()).edges,
-                    &rt::scoped(vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[
-                        5,
-                    ])))
-                    .0,
+                    &rt::scoped(vector::from_initializer_list(initializer_list::<u32>::of(&[5]))).0,
                 )
             {
                 partner_picked_target = true;
             }
         }
-        FeatureWeights::set_active(std::ptr::null::<FeatureWeights>());
+        FeatureWeights::set_active(ptr::null());
         // Without active targets, pick() pops the max-energy seed first: the fast
         // program (1 ms) beats the slow one (100 ms) with equal edge rarity.
         rt::scoped!(
             UniquePtrProgram,
-            time_seeds = SelectorRegistry::<Program>::create(
+            time_seeds = SelectorRegistry::create(
                 sel_reg,
                 &rt::scoped(SelectionConfig {
-                    strategy: string::with_s(c"rarity".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    strategy: string::with_value(c"rarity".as_ptr(), rt::zeroed!(allocator<i8>)),
                     params: JsonValue::new()
                 })
                 .0,
@@ -1515,10 +1485,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         );
         rt::scoped!(
             UniquePtrProgram,
-            time_partners = SelectorRegistry::<Program>::create(
+            time_partners = SelectorRegistry::create(
                 sel_reg,
                 &rt::scoped(SelectionConfig {
-                    strategy: string::with_s(c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    strategy: string::with_value(c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>)),
                     params: JsonValue::new()
                 })
                 .0,
@@ -1540,12 +1510,12 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 &raw mut sel_err
             )
         );
-        vector::<u32, allocator<u32>>::assign_initializer_list(
+        vector::<u32, allocator<u32>>::assign_initializer_list_u32(
             &raw mut (*slow_p.arrow()).edges,
             initializer_list::<u32>::of(&[20]),
         );
         (*slow_p.arrow()).exec_time_us = 100000;
-        &mut rt::scoped(Corpus::add(time_corpus, <shared_ptr<Program>>::new_copy(slow_p))).0 as *mut ProgramPtr;
+        &mut rt::scoped(Corpus::add(time_corpus, shared_ptr::new_copy(slow_p))).0 as *mut ProgramPtr;
         rt::scoped!(
             shared_ptr<Program>,
             fast_p = Program::parse(
@@ -1554,20 +1524,20 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 &raw mut sel_err
             )
         );
-        vector::<u32, allocator<u32>>::assign_initializer_list(
+        vector::<u32, allocator<u32>>::assign_initializer_list_u32(
             &raw mut (*fast_p.arrow()).edges,
             initializer_list::<u32>::of(&[21]),
         );
         (*fast_p.arrow()).exec_time_us = 1000;
-        rt::scoped!(ProgramPtr, fast_added = Corpus::add(time_corpus, <shared_ptr<Program>>::new_copy(fast_p)));
+        rt::scoped!(ProgramPtr, fast_added = Corpus::add(time_corpus, shared_ptr::new_copy(fast_p)));
         rt::scoped!(ProgramPtr, first_pick = Corpus::pick(time_corpus, &raw mut rng));
-        let kept_target_5 = !eq_wrap_iter::<u32>(
-            find_wrap_iter_4::<u32>(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
+        let kept_target_5 = !eq_wrap_iter(
+            find_wrap_iter_4(
+                vector::begin_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
+                vector::end_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
                 5,
             ),
-            vector::<u32, allocator<u32>>::end_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
+            vector::end_mut(&raw mut (*(last_target.arrow() as *mut Program)).rare_edges),
         );
         {
             rt::temp!(t, string);
@@ -1575,23 +1545,21 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 checker,
                 c"coverage counters: rarity target retention and time weighting".as_ptr(),
                 kept_target_5
-                    && vector::<u32, allocator<u32>>::size(
+                    && vector::<u32, allocator<u32>>::size_u32(
                         &raw const (*(last_target.arrow() as *mut Program)).rare_edges,
                     ) == 128
-                    && vector::<u32, allocator<u32>>::empty(
-                        &raw const (*(last_non_target.arrow() as *mut Program)).rare_edges,
-                    )
+                    && vector::empty(&raw const (*(last_non_target.arrow() as *mut Program)).rare_edges)
                     && partner_picked_target
-                    && memory::eq(first_pick, fast_added),
+                    && eq(first_pick, fast_added),
                 {
                     string_printf(
                         t.p(),
                         c"target rare_edges %zu, non-target %zu".as_ptr(),
                         rt::va!(
-                            vector::<u32, allocator<u32>>::size(
+                            vector::<u32, allocator<u32>>::size_u32(
                                 &raw const (*(last_target.arrow() as *mut Program)).rare_edges
                             ),
-                            vector::<u32, allocator<u32>>::size(
+                            vector::<u32, allocator<u32>>::size_u32(
                                 &raw const (*(last_non_target.arrow() as *mut Program)).rare_edges
                             )
                         ),
@@ -1603,15 +1571,15 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         rt::scoped!(vector<string, allocator<string>>, base_flags = {
             rt::temp!(t, [string; 6]);
             let a_2 = t.p() as *mut string;
-            *a_2 = string::with_s(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a_2.add(1) = string::with_s(c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a_2.add(2) = string::with_s(c"--max-maglev-inlined-bytecode-size-small=0".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a_2.add(3) = string::with_s(c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a_2.add(4) = string::with_s(c"--verify-bytecode-light".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a_2.add(5) = string::with_s(c"--stress-concurrent-inlining".as_ptr(), rt::zeroed!(allocator<i8>));
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(t.live()))
+            *a_2 = string::with_value(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a_2.add(1) = string::with_value(c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a_2.add(2) = string::with_value(c"--max-maglev-inlined-bytecode-size-small=0".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a_2.add(3) = string::with_value(c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a_2.add(4) = string::with_value(c"--verify-bytecode-light".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a_2.add(5) = string::with_value(c"--stress-concurrent-inlining".as_ptr(), rt::zeroed!(allocator<i8>));
+            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()))
         });
-        rt::scoped!(vector<string, allocator<string>>, extra_flags = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_s(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"--maglev-assert".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+        rt::scoped!(vector<string, allocator<string>>, extra_flags = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(&rt::scoped([string::with_value(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"--maglev-assert".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
         // Keep all base flags, so that only sanitize_d8_flags removes flags.
         rt::scoped!(string, keep_error = string::new());
         let set_keep = TunableRegistry::set(
@@ -1622,67 +1590,59 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         );
         rt::object!(vector<string, allocator<string>>, combined = combine_d8_flags(&raw const base_flags, &raw const extra_flags, &raw mut rng, &rt::scoped(vector::<string, allocator<string>>::new()).0));
         TunableRegistry::reset(TunableRegistry::instance());
-        let stripped_orphan = eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 43]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+        let stripped_orphan = eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--max-maglev-eager-inlined-bytecode-size=0\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 43]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
+        ) && eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--max-maglev-inlined-bytecode-size-small=0\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 19]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
+        ) && eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--always-sparkplug\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 24]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
+        ) && eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--verify-bytecode-light\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 29]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
+        ) && eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--stress-concurrent-inlining\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
         );
-        let has_assert = !eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 16]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
-                rt::literal(b"--maglev-assert\0"),
-            ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && !eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 15]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
-                rt::literal(b"--no-sparkplug\0"),
-            ),
-            vector::<string, allocator<string>>::end_mut(combined),
-        ) && !eq_wrap_iter::<string>(
-            find_wrap_iter_2::<string, [i8; 23]>(
-                vector::<string, allocator<string>>::begin_mut(combined),
-                vector::<string, allocator<string>>::end_mut(combined),
+        let has_assert = !eq_wrap_iter(
+            find_wrap_iter_2(vector::begin_mut(combined), vector::end_mut(combined), rt::literal(b"--maglev-assert\0")),
+            vector::end_mut(combined),
+        ) && !eq_wrap_iter(
+            find_wrap_iter_2(vector::begin_mut(combined), vector::end_mut(combined), rt::literal(b"--no-sparkplug\0")),
+            vector::end_mut(combined),
+        ) && !eq_wrap_iter(
+            find_wrap_iter_2(
+                vector::begin_mut(combined),
+                vector::end_mut(combined),
                 rt::literal(b"--verify-bytecode-full\0"),
             ),
-            vector::<string, allocator<string>>::end_mut(combined),
+            vector::end_mut(combined),
         );
-        let st_count = algorithm::count::<__wrap_iter<*mut string>, *const [i8; 18]>(
-            vector::<string, allocator<string>>::begin_mut(combined),
-            vector::<string, allocator<string>>::end_mut(combined),
+        let st_count = algorithm::count(
+            vector::begin_mut(combined),
+            vector::end_mut(combined),
             rt::literal(b"--single-threaded\0"),
         );
         {
@@ -1695,7 +1655,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                     string_printf(
                         t.p(),
                         c"size %zu, st_count %td".as_ptr(),
-                        rt::va!(vector::<string, allocator<string>>::size(combined), st_count),
+                        rt::va!(vector::<string, allocator<string>>::size_string(combined), st_count),
                     );
                     t.live()
                 },
@@ -1713,7 +1673,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             checker,
             c"d8 flags: EffectiveTargetGuidedChance warmup and scaling".as_ptr(),
             formula_ok,
-            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let count_sentinel_draws = |completed: usize, hit: usize, populate_pool: bool| -> i32 {
             rt::object!(cfg = FuzzConfig::construct());
@@ -1727,7 +1687,7 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             let _fuzzer = rt::guard(fuzzer);
             Fuzzer::set_targets_for_test(
                 fuzzer,
-                &mut rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[
+                &mut rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[
                     pair::<u32, f64>::with_u1_i32_i32(5, 100.0),
                 ])))
                 .0,
@@ -1735,12 +1695,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             if populate_pool {
                 Fuzzer::record_target_flags(
                     fuzzer,
-                    &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                        initializer_list::<string>::of(
-                            &rt::scoped([string::with_s(c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>))])
-                                .0,
-                        ),
-                    ))
+                    &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                        &rt::scoped([string::with_value(c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>))])
+                            .0,
+                    )))
                     .0,
                     100.0,
                 );
@@ -1752,13 +1710,13 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
             let mut sentinel_count: i32 = 0;
             for _ in 0..400i32 {
                 rt::object!(vector<string, allocator<string>>, drawn = Fuzzer::draw_d8_flags(fuzzer, &raw mut draw_rng));
-                if !eq_wrap_iter::<string>(
-                    find_wrap_iter_2::<string, [i8; 21]>(
-                        vector::<string, allocator<string>>::begin_mut(drawn),
-                        vector::<string, allocator<string>>::end_mut(drawn),
+                if !eq_wrap_iter(
+                    find_wrap_iter_2(
+                        vector::begin_mut(drawn),
+                        vector::end_mut(drawn),
                         rt::literal(b"--sentinel-pool-flag\0"),
                     ),
-                    vector::<string, allocator<string>>::end_mut(drawn),
+                    vector::end_mut(drawn),
                 ) {
                     sentinel_count = sentinel_count.wrapping_add(1);
                 }
@@ -1841,12 +1799,12 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         rt::object!(st_cfg = FuzzConfig::construct());
         (*st_cfg).randomize_d8_flags = true;
         string::assign_str_2(&raw mut (*st_cfg).d8_flag_profile, c"turbolev".as_ptr());
-        vector::<string, allocator<string>>::assign_initializer_list_initializer_list_2(
+        vector::<string, allocator<string>>::assign_initializer_list_string(
             &raw mut (*st_cfg).target.args,
             initializer_list::<string>::of(
                 &rt::scoped([
-                    string::with_s(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    string::with_s(c"--maglev-non-eager-inlining".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"--maglev-non-eager-inlining".as_ptr(), rt::zeroed!(allocator<i8>)),
                 ])
                 .0,
             ),
@@ -1860,25 +1818,23 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         let _st_fuzzer = rt::guard(st_fuzzer);
         Fuzzer::set_targets_for_test(
             st_fuzzer,
-            &mut rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_4(initializer_list::of(&[
+            &mut rt::scoped(VectorU32PairF64::from_initializer_list_initializer_list_3(initializer_list::of(&[
                 pair::<u32, f64>::with_u1_i32_i32(5, 100.0),
             ])))
             .0,
         );
         Fuzzer::record_target_flags(
             st_fuzzer,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([
-                        string::with_s(c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(
-                            c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ),
-                    ])
-                    .0,
-                ),
-            ))
+            &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([
+                    string::with_value(c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(
+                        c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ),
+                ])
+                .0,
+            )))
             .0,
             100.0,
         );
@@ -1889,30 +1845,27 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
         let mut st_had_concurrent = false;
         for _ in 0..100i32 {
             rt::object!(vector<string, allocator<string>>, drawn = Fuzzer::draw_d8_flags(st_fuzzer, &raw mut st_rng));
-            if !eq_wrap_iter::<string>(
-                find_wrap_iter_2::<string, [i8; 21]>(
-                    vector::<string, allocator<string>>::begin_mut(drawn),
-                    vector::<string, allocator<string>>::end_mut(drawn),
+            if !eq_wrap_iter(
+                find_wrap_iter_2(
+                    vector::begin_mut(drawn),
+                    vector::end_mut(drawn),
                     rt::literal(b"--sentinel-pool-flag\0"),
                 ),
-                vector::<string, allocator<string>>::end_mut(drawn),
+                vector::end_mut(drawn),
             ) {
                 st_sentinel = st_sentinel.wrapping_add(1);
-                if !eq_wrap_iter::<string>(
-                    find_wrap_iter_2::<string, [i8; 43]>(
-                        vector::<string, allocator<string>>::begin_mut(drawn),
-                        vector::<string, allocator<string>>::end_mut(drawn),
+                if !eq_wrap_iter(
+                    find_wrap_iter_2(
+                        vector::begin_mut(drawn),
+                        vector::end_mut(drawn),
                         rt::literal(b"--max-maglev-eager-inlined-bytecode-size=0\0"),
                     ),
-                    vector::<string, allocator<string>>::end_mut(drawn),
+                    vector::end_mut(drawn),
                 ) {
                     st_size_zero = st_size_zero.wrapping_add(1);
                 }
             }
-            for flag in rt::each(
-                vector::<string, allocator<string>>::begin_mut(drawn).__i,
-                vector::<string, allocator<string>>::end_mut(drawn).__i,
-            ) {
+            for flag in rt::each(vector::begin_mut(drawn).__i, vector::end_mut(drawn).__i) {
                 if string::rfind_str(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0 {
                     st_had_concurrent = true;
                 }
@@ -1955,13 +1908,10 @@ pub unsafe fn run_coverage_counter_checks(checker: *mut Checker) {
                 min_check,
                 min_tree.get(),
                 {
-                    <function_3<*const string>>::construct_2::<RunCoverageCounterChecksClosure>(
-                        t.p(),
-                        RunCoverageCounterChecksClosure { _empty: 0 },
-                    );
+                    <function_3<*const string>>::construct_2(t.p(), RunCoverageCounterChecksClosure { _empty: 0 });
                     t.live()
                 },
-                std::ptr::null_mut::<SyntaxChecker>(),
+                ptr::null_mut(),
             )
         };
         let stmt_invocations = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
@@ -2033,16 +1983,16 @@ pub unsafe fn run_coverage_bits_checks(checker: *mut Checker) {
     if !Checker::check(
         checker,
         c"coverage bits: create a coverage map".as_ptr(),
-        !eq_unique_ptr::<CoverageMap, default_delete<CoverageMap>>(map, std::ptr::null_mut::<rt::c_void>()),
+        !eq_unique_ptr(map, ptr::null_mut()),
         &raw const error,
     ) {
         return;
     }
-    let fd = shm_open(string::c_str(CoverageMap::shm_name(map.arrow())), 2, 0);
+    let fd = shm_open(string::c_str_i8(CoverageMap::shm_name(map.arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
-        mmap(std::ptr::null_mut::<rt::c_void>(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
+        mmap(ptr::null_mut(), CoverageMap::SHM_SIZE, 1 | 2, 1, fd, 0)
     };
     if fd >= 0 {
         close(fd);
@@ -2052,7 +2002,7 @@ pub unsafe fn run_coverage_bits_checks(checker: *mut Checker) {
         checker,
         c"coverage bits: map the shared memory".as_ptr(),
         mapped,
-        &rt::scoped(string::with_s(
+        &rt::scoped(string::with_value(
             if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
             rt::zeroed!(allocator<i8>),
         ))
@@ -2082,7 +2032,7 @@ pub unsafe fn run_coverage_bits_checks(checker: *mut Checker) {
     header.version = VERSION;
     header.header_size = HEADER_SIZE;
     header.shm_size = CoverageMap::SHM_SIZE as u32;
-    header.mode = Mode::InlineBoolFlag as u32;
+    header.mode = mode::INLINE_BOOL_FLAG;
     header.bits_per_edge = 1;
     header.num_edges = 100;
     header.max_edges = max_edges(header.shm_size as usize, 1);
@@ -2155,7 +2105,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             &raw mut checker,
             c"selection: locate experimental/redline/testdata".as_ptr(),
             false,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"not found next to the binary; pass --testdata=DIR".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
@@ -2174,7 +2124,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
     }
     rt::object!(target = TargetOptions::construct());
     if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_USAGE;
     }
     // The respawn behaviour is part of what is tested; use a small value.
@@ -2184,7 +2134,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         rt::temp!(t, string);
         rt::printf(
             c"target: %s\n".as_ptr(),
-            rt::va!(string::c_str({
+            rt::va!(string::c_str_i8({
                 TargetOptions::command_line(t.p(), target);
                 t.live()
             })),
@@ -2194,7 +2144,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
     if !Checker::check(
         &raw mut checker,
         c"create runner".as_ptr(),
-        !eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>()),
+        !eq_unique_ptr(runner, ptr::null_mut()),
         &raw const error,
     ) {
         return EXIT_FAILURE;
@@ -2254,8 +2204,8 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                     rt::va!(
                         CoverageMap::mode_name(coverage),
                         (*header).bits_per_edge,
-                        string::c_str(&raw const regions),
-                        string::c_str({
+                        string::c_str_i8(&raw const regions),
+                        string::c_str_i8({
                             CoverageMap::build_id(t.p(), coverage);
                             t.live()
                         })
@@ -2271,7 +2221,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"empty script".as_ptr(),
-        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2291,7 +2241,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"uncaught exception".as_ptr(),
-        &rt::scoped(string::with_s(c"throw new Error('expected');".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"throw new Error('expected');".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2311,7 +2261,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"syntax error".as_ptr(),
-        &rt::scoped(string::with_s(c"let let = ;".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"let let = ;".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2332,8 +2282,11 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"fuzzout".as_ptr(),
-        &rt::scoped(string::with_s(c"redline('REDLINE_PRINT', 'hello fuzzout');".as_ptr(), rt::zeroed!(allocator<i8>)))
-            .0,
+        &rt::scoped(string::with_value(
+            c"redline('REDLINE_PRINT', 'hello fuzzout');".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        ))
+        .0,
         &raw mut result,
     ) {
         {
@@ -2348,13 +2301,13 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                     && string::find_str(&raw const result.execution.fuzzout, c"hello fuzzout".as_ptr(), 0)
                         != usize::MAX,
                 {
-                    add_str_string(
+                    add_string(
                         t_4.p(),
                         {
-                            add_copy(
+                            add_string_string_copy(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_2.p(),
                                         {
                                             describe(t.p(), &raw const result.execution);
@@ -2379,7 +2332,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"stdout".as_ptr(),
-        &rt::scoped(string::with_s(
+        &rt::scoped(string::with_value(
             c"print('hello stdout'); console.log('hello console');".as_ptr(),
             rt::zeroed!(allocator<i8>),
         ))
@@ -2395,13 +2348,13 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
             Checker::check(&raw mut checker, c"stdout is captured".as_ptr(), ok, {
-                add_str_string(
+                add_string(
                     t_4.p(),
                     {
-                        add_copy(
+                        add_string_string_copy(
                             t_3.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
                                         describe(t.p(), &raw const result.execution);
@@ -2425,7 +2378,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"stderr".as_ptr(),
-        &rt::scoped(string::with_s(c"console.error('to stderr')".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"console.error('to stderr')".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2436,7 +2389,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 c"stderr is captured".as_ptr(),
                 string::find_str(&raw const result.execution.stderr_output, c"to stderr".as_ptr(), 0) != usize::MAX,
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"stderr=\"".as_ptr(), &raw const result.execution.stderr_output);
@@ -2453,7 +2406,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"output isolation".as_ptr(),
-        &rt::scoped(string::with_s(c"print('second')".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"print('second')".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2465,7 +2418,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 string::find_str(&raw const result.execution.stdout_output, c"hello".as_ptr(), 0) == usize::MAX
                     && string::empty(&raw const result.execution.fuzzout),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"stdout=\"".as_ptr(), &raw const result.execution.stdout_output);
@@ -2500,7 +2453,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                     && elapsed >= timeout_us
                     && elapsed < timeout_us * 20,
                 {
-                    add(
+                    add_string_string(
                         t_3.p(),
                         {
                             describe(t.p(), &raw const result.execution);
@@ -2522,7 +2475,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"after timeout".as_ptr(),
-        &rt::scoped(string::with_s(c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2545,14 +2498,14 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             string,
             name = string_printf(c"redline('REDLINE_CRASH', %d) [%s]".as_ptr(), rt::va!((*c).kind, (*c).description))
         );
-        if !run_or_fail(&raw mut checker, runner.get(), string::c_str(name), script, &raw mut result) {
+        if !run_or_fail(&raw mut checker, runner.get(), string::c_str_i8(name), script, &raw mut result) {
             continue;
         }
         let crashed = Execution::crashed(&raw const result.execution);
         if (*c).required {
             {
                 rt::temp!(t, string);
-                Checker::check(&raw mut checker, string::c_str(name), crashed, {
+                Checker::check(&raw mut checker, string::c_str_i8(name), crashed, {
                     describe(t.p(), &raw const result.execution);
                     t.live()
                 });
@@ -2563,12 +2516,12 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
-                Checker::info(&raw mut checker, string::c_str(name), {
-                    add(
+                Checker::info(&raw mut checker, string::c_str_i8(name), {
+                    add_string_string(
                         t_4.p(),
                         {
                             add_str(t_2.p(), if crashed { c"crashes".as_ptr() } else { c"does not crash".as_ptr() }, {
-                                *t.p() = string::with_s(c" -- ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_value(c" -- ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             });
                             t_2.live()
@@ -2586,7 +2539,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             &raw mut checker,
             runner.get(),
             c"after crash".as_ptr(),
-            &rt::scoped(string::with_s(c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             &raw mut result,
         ) {
             {
@@ -2611,22 +2564,21 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"coverage A".as_ptr(),
-        &rt::scoped(string::with_s(program_a, rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(program_a, rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
-        vector::<u32, allocator<u32>>::assign_x(&raw mut edges_a, &raw const result.new_edges);
+        vector::<u32, allocator<u32>>::assign_value_u32(&raw mut edges_a, &raw const result.new_edges);
         {
             rt::temp!(t, string);
             Checker::check(
                 &raw mut checker,
                 c"first execution of a program finds new edges".as_ptr(),
-                Execution::succeeded(&raw const result.execution)
-                    && !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges),
+                Execution::succeeded(&raw const result.execution) && !vector::empty(&raw const result.new_edges),
                 {
                     string_printf(
                         t.p(),
                         c"%zu new edges, %u hit".as_ptr(),
-                        rt::va!(vector::<u32, allocator<u32>>::size(&raw const result.new_edges), result.edges_hit),
+                        rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges), result.edges_hit),
                     );
                     t.live()
                 },
@@ -2637,7 +2589,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"coverage A again".as_ptr(),
-        &rt::scoped(string::with_s(program_a, rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(program_a, rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2645,15 +2597,15 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             Checker::check(
                 &raw mut checker,
                 c"re-running the same program finds (almost) no new edges".as_ptr(),
-                vector::<u32, allocator<u32>>::size(&raw const result.new_edges).wrapping_mul(100)
-                    < vector::<u32, allocator<u32>>::size(&raw const edges_a).max(1),
+                vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges).wrapping_mul(100)
+                    < vector::<u32, allocator<u32>>::size_u32(&raw const edges_a).max(1),
                 {
                     string_printf(
                         t.p(),
                         c"%zu new edges on second run vs %zu on first".as_ptr(),
                         rt::va!(
-                            vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
-                            vector::<u32, allocator<u32>>::size(&raw const edges_a)
+                            vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges),
+                            vector::<u32, allocator<u32>>::size_u32(&raw const edges_a)
                         ),
                     );
                     t.live()
@@ -2665,7 +2617,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"coverage B".as_ptr(),
-        &rt::scoped(string::with_s(program_b, rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(program_b, rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2673,13 +2625,12 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             Checker::check(
                 &raw mut checker,
                 c"a different program finds new edges".as_ptr(),
-                Execution::succeeded(&raw const result.execution)
-                    && !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges),
+                Execution::succeeded(&raw const result.execution) && !vector::empty(&raw const result.new_edges),
                 {
                     string_printf(
                         t.p(),
                         c"%zu new edges".as_ptr(),
-                        rt::va!(vector::<u32, allocator<u32>>::size(&raw const result.new_edges)),
+                        rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges)),
                     );
                     t.live()
                 },
@@ -2690,7 +2641,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
         &raw mut checker,
         runner.get(),
         c"coverage of failing program".as_ptr(),
-        &rt::scoped(string::with_s(c"let q = []; q.push(1); throw 1;".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"let q = []; q.push(1); throw 1;".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         &raw mut result,
     ) {
         {
@@ -2699,13 +2650,13 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 &raw mut checker,
                 c"failed executions do not advance coverage".as_ptr(),
                 matches!(result.execution.outcome, Outcome::Failed)
-                    && vector::<u32, allocator<u32>>::empty(&raw const result.new_edges)
+                    && vector::empty(&raw const result.new_edges)
                     && result.edges_hit > 0,
                 {
                     string_printf(
                         t.p(),
                         c"%zu new edges, %u hit".as_ptr(),
-                        rt::va!(vector::<u32, allocator<u32>>::size(&raw const result.new_edges), result.edges_hit),
+                        rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges), result.edges_hit),
                     );
                     t.live()
                 },
@@ -2731,7 +2682,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 rt::scoped!(Execution, execution = Execution::new());
                 if !ScriptRunner::run_without_evaluation(
                     runner.arrow(),
-                    string_view::from_s((*probe).script),
+                    string_view::from_value((*probe).script),
                     (*target).timeout_us,
                     &raw mut execution,
                     &raw mut error,
@@ -2741,40 +2692,36 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 }
                 rt::object!(vector<u32, allocator<u32>>, current = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow())));
                 if i == 0 {
-                    vector::<u32, allocator<u32>>::assign_x(&raw mut all_runs, current);
+                    vector::<u32, allocator<u32>>::assign_value_u32(&raw mut all_runs, current);
                 } else {
                     rt::scoped!(vector<u32, allocator<u32>>, intersection = vector::<u32, allocator<u32>>::new());
-                    set_intersection::<__wrap_iter<*mut u32>, u32>(
-                        vector::<u32, allocator<u32>>::begin_mut(&raw mut all_runs),
-                        vector::<u32, allocator<u32>>::end_mut(&raw mut all_runs),
-                        vector::<u32, allocator<u32>>::begin_mut(current),
-                        vector::<u32, allocator<u32>>::end_mut(current),
-                        back_inserter::<vector<u32, allocator<u32>>>(&raw mut intersection),
+                    set_intersection(
+                        vector::begin_mut(&raw mut all_runs),
+                        vector::end_mut(&raw mut all_runs),
+                        vector::begin_mut(current),
+                        vector::end_mut(current),
+                        back_inserter(&raw mut intersection),
                     );
-                    vector::<u32, allocator<u32>>::swap(&raw mut all_runs, &raw mut intersection);
+                    vector::swap(&raw mut all_runs, &raw mut intersection);
                 }
-                SetU32Allocator::insert_copy_with_last::<__wrap_iter<*mut u32>>(
-                    any_run,
-                    vector::<u32, allocator<u32>>::begin_mut(current),
-                    vector::<u32, allocator<u32>>::end_mut(current),
-                );
+                SetU32Allocator::insert_copy_with_last(any_run, vector::begin_mut(current), vector::end_mut(current));
             }
             let stable_pct: f64 = if SetU32Allocator::empty(any_run) {
                 0.0
             } else {
-                100.0 * vector::<u32, allocator<u32>>::size(&raw const all_runs) as f64
+                100.0 * vector::<u32, allocator<u32>>::size_u32(&raw const all_runs) as f64
                     / SetU32Allocator::size(any_run) as f64
             };
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 string_printf(t.p(), c"edge nondeterminism of %s".as_ptr(), rt::va!((*probe).name));
-                Checker::info(&raw mut checker, string::c_str(t.live()), {
+                Checker::info(&raw mut checker, string::c_str_i8(t.live()), {
                     string_printf(
                         t_2.p(),
                         c"%zu edges in every one of 5 runs, %zu in at least one run (%.1f%% stable)".as_ptr(),
                         rt::va!(
-                            vector::<u32, allocator<u32>>::size(&raw const all_runs),
+                            vector::<u32, allocator<u32>>::size_u32(&raw const all_runs),
                             SetU32Allocator::size(any_run),
                             stable_pct
                         ),
@@ -2792,8 +2739,8 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 );
                 Checker::check(
                     &raw mut checker,
-                    string::c_str(t.live()),
-                    ok && !vector::<u32, allocator<u32>>::empty(&raw const all_runs) && stable_pct >= 75.0,
+                    string::c_str_i8(t.live()),
+                    ok && !vector::empty(&raw const all_runs) && stable_pct >= 75.0,
                     {
                         string_printf(t_2.p(), c"%.1f%%".as_ptr(), rt::va!(stable_pct));
                         t_2.live()
@@ -2809,7 +2756,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
     for _ in 0..runs {
         if !ScriptRunner::run(
             runner.arrow(),
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
             &raw mut result,
             &raw mut error,
         ) || !Execution::succeeded(&raw const result.execution)
@@ -2836,15 +2783,13 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
     {
         rt::object!(random_target = TargetOptions::construct_copy(target));
         let mut draws: i32 = 0;
-        <function<*mut vector<string, allocator<string>>>>::assign_move_::<RunSelftestClosure>(
+        function::assign_move_(
             &raw mut (*random_target).random_args,
             &mut RunSelftestClosure { draws: &raw mut draws },
         );
         rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, random_runner = ScriptRunner::create(random_target, 1, &raw mut error));
-        let mut ok = !eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(
-            random_runner,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) && ScriptRunner::initialize(random_runner.arrow(), &raw mut error);
+        let mut ok = !eq_unique_ptr(random_runner, ptr::null_mut())
+            && ScriptRunner::initialize(random_runner.arrow(), &raw mut error);
         rt::scoped!(vector<string, allocator<string>>, first = vector::<string, allocator<string>>::new());
         rt::scoped!(vector<string, allocator<string>>, second = vector::<string, allocator<string>>::new());
         rt::scoped!(vector<string, allocator<string>>, pinned = vector::<string, allocator<string>>::new());
@@ -2859,14 +2804,14 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 *ok =
                     *ok && ScriptRunner::run(
                         (*random_runner).arrow(),
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                         result,
                         error,
                     ) && Execution::succeeded(&raw const (*result).execution);
                 {
                     rt::temp!(t, vector<string, allocator<string>>);
                     ReprlChild::current_args(t.p(), ScriptRunner::child((*random_runner).arrow()));
-                    vector::<string, allocator<string>>::assign_move_move(args, t.live());
+                    vector::assign_move_move(args, t.live());
                 }
             }
         };
@@ -2874,7 +2819,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             {
                 rt::temp!(t, vector<string, allocator<string>>);
                 ReprlChild::current_args(t.p(), ScriptRunner::child(random_runner.arrow()));
-                vector::<string, allocator<string>>::assign_move_move(&raw mut first, t.live());
+                vector::assign_move_move(&raw mut first, t.live());
             }
             respawn(&raw mut second);
             ReprlChild::pin_(ScriptRunner::child(random_runner.arrow()), true);
@@ -2883,8 +2828,8 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             respawn(&raw mut released);
         }
         let starts_with = |args: *const vector<string, allocator<string>>, flag: *const i8| {
-            !vector::<string, allocator<string>>::empty(args)
-                && eq_str(vector::<string, allocator<string>>::front(args), flag)
+            !vector::<string, allocator<string>>::empty_string(args)
+                && eq_str(vector::<string, allocator<string>>::front_string(args), flag)
         };
         {
             rt::temp!(t, string);
@@ -2893,7 +2838,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 c"random flags: a new target gets new flags, a pinned one keeps them".as_ptr(),
                 ok && starts_with(&raw const first, c"--stress-ic".as_ptr())
                     && starts_with(&raw const second, c"--no-stress-ic".as_ptr())
-                    && crate::src::copies::lib::vector::eq(&raw const pinned, &raw const second)
+                    && eq_string(&raw const pinned, &raw const second)
                     && starts_with(&raw const released, c"--stress-ic".as_ptr())
                     && draws == 3,
                 {
@@ -2920,7 +2865,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             while ok && i < (*random_target).max_execs_before_respawn {
                 ok = ScriptRunner::run(
                     random_runner.arrow(),
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                     &raw mut result,
                     &raw mut error,
                 ) && Execution::succeeded(&raw const result.execution);
@@ -2930,21 +2875,21 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
             {
                 rt::temp!(t, vector<string, allocator<string>>);
                 ReprlChild::current_args(t.p(), ScriptRunner::child(random_runner.arrow()));
-                vector::<string, allocator<string>>::assign_move_move(&raw mut kept, t.live());
+                vector::assign_move_move(&raw mut kept, t.live());
             }
             ReprlChild::pin_(ScriptRunner::child(random_runner.arrow()), false);
             killed = !ReprlChild::is_running(ScriptRunner::child(random_runner.arrow()));
             ok =
                 ok && ScriptRunner::run(
                     random_runner.arrow(),
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                     &raw mut result,
                     &raw mut error,
                 ) && Execution::succeeded(&raw const result.execution);
             {
                 rt::temp!(t, vector<string, allocator<string>>);
                 ReprlChild::current_args(t.p(), ScriptRunner::child(random_runner.arrow()));
-                vector::<string, allocator<string>>::assign_move_move(&raw mut renewed, t.live());
+                vector::assign_move_move(&raw mut renewed, t.live());
             }
         }
         {
@@ -2953,7 +2898,7 @@ pub unsafe fn run_selftest(flags: *const Flags) -> i32 {
                 &raw mut checker,
                 c"random flags: unpinning replaces a target with old flags".as_ptr(),
                 ok && respawned
-                    && crate::src::copies::lib::vector::eq(&raw const kept, &raw const released)
+                    && eq_string(&raw const kept, &raw const released)
                     && killed
                     && starts_with(&raw const renewed, c"--no-stress-ic".as_ptr())
                     && draws == 4,
@@ -3040,15 +2985,13 @@ impl RunSelftestClosure {
         // Two harmless flags, so that the check can see which draw a target
         // process got.
         *ret = {
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([string::with_s(
-                        if *(*this).draws % 2 == 1 { c"--stress-ic".as_ptr() } else { c"--no-stress-ic".as_ptr() },
-                        rt::zeroed!(allocator<i8>),
-                    )])
-                    .0,
-                ),
-            )
+            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([string::with_value(
+                    if *(*this).draws % 2 == 1 { c"--stress-ic".as_ptr() } else { c"--no-stress-ic".as_ptr() },
+                    rt::zeroed!(allocator<i8>),
+                )])
+                .0,
+            ))
         };
     }
 }

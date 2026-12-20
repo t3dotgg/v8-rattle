@@ -23,7 +23,6 @@ use crate::gen_::src::inspector::protocol::Runtime::{
     RemoteObject, SerializationOptions, StackTrace, StackTraceId,
 };
 use crate::gen_::src::inspector::protocol::Schema::Domain;
-use crate::include::v8_maybe::Destroy;
 use crate::lib::absl::memory::memory;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
@@ -49,6 +48,10 @@ use crate::third_party::inspector_protocol::crdtp::cbor::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{span_equals_i8, span_less_than_i8};
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr};
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::Dtor;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -106,7 +109,7 @@ pub struct ContainerSerializer {
 
 impl ContainerSerializer {
     #[inline]
-    pub unsafe fn add_field<T: Copy, U: Copy>(this: *mut Self, field_name: span<i8, *const i8>, value: *const T)
+    pub unsafe fn add_field_2<T: Copy, U: Copy>(this: *mut Self, field_name: span<i8, *const i8>, value: *const T)
     where
         U: SerializeBreakLocation<T>,
     {
@@ -118,7 +121,7 @@ impl ContainerSerializer {
     }
 
     #[inline]
-    pub unsafe fn add_field_2<T: Copy, U: Copy>(this: *mut Self, field_name: span<i8, *const i8>, value: *const T)
+    pub unsafe fn add_field<T: Copy, U: Copy>(this: *mut Self, field_name: span<i8, *const i8>, value: *const T)
     where
         U: Serialize<T>,
     {
@@ -140,7 +143,7 @@ impl ContainerSerializer {
         if !(*value).base.base.base.base.base.has_value() {
             return;
         }
-        Self::add_field::<T, U>(this, field_name, optional::<T>::value(value));
+        Self::add_field_2::<_, U>(this, field_name, optional::value(value));
     }
 
     #[inline]
@@ -156,11 +159,7 @@ impl ContainerSerializer {
         ) {
             return;
         }
-        Self::add_field_2::<T, U>(
-            this,
-            field_name,
-            optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::value(value),
-        );
+        Self::add_field::<_, U>(this, field_name, optional_2::value(value));
     }
 
     #[inline]
@@ -174,7 +173,7 @@ impl ContainerSerializer {
         if !value.to_bool() {
             return;
         }
-        Self::add_field_2::<T, U>(this, field_name, value.deref());
+        Self::add_field::<_, U>(this, field_name, value.deref());
     }
 
     #[inline]
@@ -217,7 +216,7 @@ where
 {
     #[inline(always)]
     unsafe fn add_field(this: *mut Self, field_name: span<i8, *const i8>, value: *const T) {
-        ContainerSerializer::add_field_2::<T, U>(this, field_name, value)
+        ContainerSerializer::add_field::<T, U>(this, field_name, value)
     }
 }
 
@@ -244,7 +243,7 @@ impl ObjectSerializer {
     where
         U: SerializeBreakLocation<T>,
     {
-        ContainerSerializer::add_field::<T, U>(&raw mut (*this).serializer, name, field);
+        ContainerSerializer::add_field_2::<_, U>(&raw mut (*this).serializer, name, field);
     }
 
     #[inline]
@@ -255,7 +254,7 @@ impl ObjectSerializer {
     ) where
         U: SerializeBreakLocation<T>,
     {
-        ContainerSerializer::add_field_optional_2::<T, U>(&raw mut (*this).serializer, name, field);
+        ContainerSerializer::add_field_optional_2::<_, U>(&raw mut (*this).serializer, name, field);
     }
 
     #[inline]
@@ -266,7 +265,7 @@ impl ObjectSerializer {
     ) where
         U: Serialize<T>,
     {
-        ContainerSerializer::add_field_optional::<T, U>(&raw mut (*this).serializer, name, field);
+        ContainerSerializer::add_field_optional::<_, U>(&raw mut (*this).serializer, name, field);
     }
 
     #[inline]
@@ -316,10 +315,11 @@ pub struct DeserializerDescriptorField {
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraitsVector<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ProtocolTypeTraitsVector<vector<T, allocator<T>>> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn deserialize<U: Copy>(state: *mut DeserializerState, value: *mut vector<T, allocator<T>>) -> bool
     where
@@ -337,8 +337,8 @@ impl<T: Copy> ProtocolTypeTraitsVector<vector<T, allocator<T>>> {
         }
         CBORTokenizer::next(tokenizer);
         while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
-            vector::<T, allocator<T>>::emplace_back_2(value);
-            if !<U as DeserializeLocation<T>>::deserialize(state, vector::<T, allocator<T>>::back_mut(value)) {
+            vector::<T, allocator<T>>::emplace_back(value);
+            if !<U as DeserializeLocation<T>>::deserialize(state, vector::back_mut(value)) {
                 return false;
             }
             CBORTokenizer::next(tokenizer);
@@ -354,13 +354,14 @@ impl<T: Copy> ProtocolTypeTraitsVector<vector<T, allocator<T>>> {
         rt::local!(
             container_serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_array_start())
         );
-        for item in rt::each(vector::<T, allocator<T>>::begin(value).__i, vector::<T, allocator<T>>::end(value).__i) {
+        for item in rt::each(vector::begin(value).__i, vector::end(value).__i) {
             <U as SerializeBreakLocation<T>>::serialize(*item, bytes);
         }
         ContainerSerializer::encode_stop(container_serializer);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy>
     ProtocolTypeTraitsVector<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>
 {
@@ -384,14 +385,10 @@ impl<T: Copy>
         }
         CBORTokenizer::next(tokenizer);
         while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
-            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::emplace_back_2(
-                value,
-            );
+            vector::emplace_back(value);
             if !ProtocolTypeTraitsUniquePtr::<unique_ptr<T, default_delete<T>>>::deserialize_2(
                 state,
-                vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::back_mut(
-                    value,
-                ),
+                vector::back_mut(value),
             ) {
                 return false;
             }
@@ -417,9 +414,8 @@ impl ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> {
         }
         CBORTokenizer::next(tokenizer);
         while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
-            vector::<String16, allocator<String16>>::emplace_back_3(value);
-            if !ProtocolTypeTraitsString16::deserialize(state, vector::<String16, allocator<String16>>::back_mut(value))
-            {
+            vector::emplace_back_2(value);
+            if !ProtocolTypeTraitsString16::deserialize(state, vector::back_mut(value)) {
                 return false;
             }
             CBORTokenizer::next(tokenizer);
@@ -435,10 +431,7 @@ impl ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> {
         rt::local!(
             container_serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_array_start())
         );
-        for item in rt::each(
-            vector::<String16, allocator<String16>>::begin(value).__i,
-            vector::<String16, allocator<String16>>::end(value).__i,
-        ) {
+        for item in rt::each(vector::begin(value).__i, vector::end(value).__i) {
             ProtocolTypeTraitsString16::serialize(item, bytes);
         }
         ContainerSerializer::encode_stop(container_serializer);
@@ -451,6 +444,7 @@ pub trait DeserializeLocation<T>: Sized {
 
 rt::forward!(ProtocolTypeTraitsVector<vector<i32, allocator<i32>>> as Deserialize<i32>: deserialize(state: *mut DeserializerState, value: *mut vector<i32, allocator<i32>>) -> bool = Self::deserialize::<ProtocolTypeTraitsI32>);
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> Deserialize<unique_ptr<T, default_delete<T>>>
     for ProtocolTypeTraitsVector<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>
 where
@@ -467,7 +461,7 @@ where
     }
 }
 
-rt::forward!(ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> as Deserialize<String16>: deserialize(state: *mut DeserializerState, value: *mut vector<String16, allocator<String16>>) -> bool = ProtocolTypeTraitsVector::<vector<String16, allocator<String16>>>::deserialize_void);
+rt::forward!(ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> as Deserialize<String16>: deserialize(state: *mut DeserializerState, value: *mut vector<String16, allocator<String16>>) -> bool = Self::deserialize_void);
 rt::forward!(ProtocolTypeTraitsVector<vector<i32, allocator<i32>>> as Serialize<vector<i32, allocator<i32>>>: serialize(value: *const vector<i32, allocator<i32>>, bytes: *mut vector<u8, allocator<u8>>) = Self::serialize::<ProtocolTypeTraitsI32>);
 
 impl<T: Copy> Serialize<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>
@@ -484,13 +478,13 @@ where
     }
 }
 
-rt::forward!(ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> as Serialize<vector<String16, allocator<String16>>>: serialize(value: *const vector<String16, allocator<String16>>, bytes: *mut vector<u8, allocator<u8>>) = ProtocolTypeTraitsVector::<vector<String16, allocator<String16>>>::serialize_string16);
+rt::forward!(ProtocolTypeTraitsVector<vector<String16, allocator<String16>>> as Serialize<vector<String16, allocator<String16>>>: serialize(value: *const vector<String16, allocator<String16>>, bytes: *mut vector<u8, allocator<u8>>) = Self::serialize_string16);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraitsUniquePtrVectorUniquePtr<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ProtocolTypeTraitsUniquePtrVectorUniquePtr<UniquePtrI32VectorDefaultDelete> {
@@ -498,15 +492,9 @@ impl ProtocolTypeTraitsUniquePtrVectorUniquePtr<UniquePtrI32VectorDefaultDelete>
     pub unsafe fn deserialize_void(state: *mut DeserializerState, value: *mut UniquePtrI32VectorDefaultDelete) -> bool {
         rt::scoped!(
             UniquePtrI32VectorDefaultDelete,
-            res = make_unique::<vector<i32, allocator<i32>>, UniquePtrI32VectorDefaultDelete>(vector::<
-                i32,
-                allocator<i32>,
-            >::new())
+            res = make_unique::<_, UniquePtrI32VectorDefaultDelete>(vector::<i32, allocator<i32>>::new())
         );
-        if !ProtocolTypeTraitsVector::<vector<i32, allocator<i32>>>::deserialize::<ProtocolTypeTraitsI32>(
-            state,
-            res.get(),
-        ) {
+        if !ProtocolTypeTraitsVector::deserialize::<ProtocolTypeTraitsI32>(state, res.get()) {
             return false;
         }
         UniquePtrI32VectorDefaultDelete::assign_move_unique_ptr(value, &raw mut res);
@@ -514,6 +502,7 @@ impl ProtocolTypeTraitsUniquePtrVectorUniquePtr<UniquePtrI32VectorDefaultDelete>
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy>
     ProtocolTypeTraitsUniquePtrVectorUniquePtr<
         unique_ptr<vector<T, allocator<T>>, default_delete<vector<T, allocator<T>>>>,
@@ -527,14 +516,13 @@ impl<T: Copy>
     where
         unique_ptr<vector<T, allocator<T>>, default_delete<vector<T, allocator<T>>>>: rt::Destroy,
         ProtocolTypeTraitsVector<vector<T, allocator<T>>>: Deserialize<T>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         rt::scoped!(
             unique_ptr<vector<T, allocator<T>>, default_delete<vector<T, allocator<T>>>>,
-            res = make_unique::<
-                vector<T, allocator<T>>,
-                unique_ptr<vector<T, allocator<T>>, default_delete<vector<T, allocator<T>>>>,
-            >(vector::<T, allocator<T>>::new())
+            res = make_unique::<_, unique_ptr<vector<T, allocator<T>>, default_delete<vector<T, allocator<T>>>>>(
+                vector::<T, allocator<T>>::new()
+            )
         );
         if !<ProtocolTypeTraitsVector<vector<T, allocator<T>>> as Deserialize<T>>::deserialize(state, res.get()) {
             return false;
@@ -547,6 +535,7 @@ impl<T: Copy>
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy>
     ProtocolTypeTraitsUniquePtrVectorUniquePtr<
         unique_ptr<
@@ -578,7 +567,7 @@ impl<T: Copy>
                 default_delete<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>,
             >,
             res = make_unique::<
-                vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+                _,
                 unique_ptr<
                     vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
                     default_delete<
@@ -595,10 +584,7 @@ impl<T: Copy>
         {
             return false;
         }
-        unique_ptr::<
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-            default_delete<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>,
-        >::assign_move_vector(value, &raw mut res);
+        unique_ptr::assign_move_vector(value, &raw mut res);
         true
     }
 }
@@ -644,7 +630,7 @@ pub struct DeferredMessageVtable {
 
 pub static DEFERRED_MESSAGE_VTABLE: rt::Const<(rt::VTable<DeferredMessageVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredMessageVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: DeferredMessage::destroy,
@@ -674,7 +660,7 @@ pub struct ProtocolTypeTraitsDeferredMessage {
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraitsOptional<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ProtocolTypeTraitsOptional<optional<bool>> {
@@ -684,7 +670,7 @@ impl ProtocolTypeTraitsOptional<optional<bool>> {
         if !ProtocolTypeTraitsBool::deserialize(state, &raw mut res) {
             return false;
         }
-        *value = optional::<bool>::from_v(res);
+        *value = optional::from_value(res);
         true
     }
 }
@@ -696,7 +682,7 @@ impl ProtocolTypeTraitsOptional<optional<f64>> {
         if !ProtocolTypeTraitsF64::deserialize(state, &raw mut res) {
             return false;
         }
-        optional::<f64>::assign_move(value, &mut optional::<f64>::from_v(res));
+        optional::assign_move(value, &mut optional::from_value(res));
         true
     }
 }
@@ -708,7 +694,7 @@ impl ProtocolTypeTraitsOptional<optional<i32>> {
         if !ProtocolTypeTraitsI32::deserialize(state, &raw mut res) {
             return false;
         }
-        optional::<i32>::assign_move(value, &mut optional::<i32>::from_v(res));
+        optional::assign_move(value, &mut optional::from_value(res));
         true
     }
 }
@@ -720,7 +706,7 @@ impl ProtocolTypeTraitsOptional<OptionalString16> {
         if !ProtocolTypeTraitsString16::deserialize(state, &raw mut res) {
             return false;
         }
-        OptionalString16::assign_v_move(value, &raw mut res);
+        OptionalString16::assign_value(value, &raw mut res);
         true
     }
 }
@@ -729,7 +715,7 @@ impl ProtocolTypeTraitsOptional<OptionalString16> {
 #[derive(Clone, Copy)]
 pub struct DeserializableProtocolObject<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl DeserializableProtocolObject<Location> {
@@ -737,9 +723,7 @@ impl DeserializableProtocolObject<Location> {
     pub unsafe fn read_from(
         bytes: *mut vector<u8, allocator<u8>>,
     ) -> StatusOr<unique_ptr<Location, default_delete<Location>>> {
-        rt::object!(
-            state = DeserializerState::construct(&mut rt::scoped(vector::<u8, allocator<u8>>::new_move(bytes)).0)
-        );
+        rt::object!(state = DeserializerState::construct(&mut rt::scoped(vector::new_move(bytes)).0));
         {
             rt::scoped!(unique_ptr<Location, default_delete<Location>>, res = Self::deserialize(state));
             if res.to_bool() {
@@ -755,9 +739,7 @@ impl DeserializableProtocolObject<PropertyPreview> {
     pub unsafe fn read_from(
         bytes: *mut vector<u8, allocator<u8>>,
     ) -> StatusOr<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>> {
-        rt::object!(
-            state = DeserializerState::construct(&mut rt::scoped(vector::<u8, allocator<u8>>::new_move(bytes)).0)
-        );
+        rt::object!(state = DeserializerState::construct(&mut rt::scoped(vector::new_move(bytes)).0));
         {
             rt::scoped!(unique_ptr<PropertyPreview, default_delete<PropertyPreview>>, res = Self::deserialize_2(state));
             if res.to_bool() {
@@ -779,7 +761,7 @@ impl<T: Copy> DeserializableProtocolObject<T> {
         unique_ptr<T, default_delete<T>>: rt::Destroy,
         T: New + DeserializerDescriptor_2,
     {
-        let mut value = unique_ptr::<T, default_delete<T>>::with_p(rt::new_at(
+        let mut value = unique_ptr::<T, default_delete<T>>::with_ptr(rt::new_at(
             rt::operator_new(size_of::<T>()) as *mut T,
             <T as New>::new(),
         ));
@@ -790,7 +772,7 @@ impl<T: Copy> DeserializableProtocolObject<T> {
             rt::scoped(DeferredMessage::from_span(span::<u8, *const u8>::with_first(bytes, size))).0.arrow(),
         );
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::assign::<bool>(IGNORE_STATIC.p(), &Self::deserialize_with_value(deserializer, value.get()));
+        __ignore_type::assign(IGNORE_STATIC.p(), &Self::deserialize_with_value(deserializer, value.get()));
         core::mem::forget(_value);
         value
     }
@@ -813,11 +795,11 @@ impl<T: Copy> DeserializableProtocolObject<T> {
         unique_ptr<T, default_delete<T>>: rt::Destroy,
         T: New + DeserializerDescriptor_2,
     {
-        rt::scoped!(unique_ptr<T, default_delete<T>>, value = unique_ptr::<T, default_delete<T>>::with_p(rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, <T as New>::new())));
+        rt::scoped!(unique_ptr<T, default_delete<T>>, value = unique_ptr::<T, default_delete<T>>::with_ptr(rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, <T as New>::new())));
         if Self::deserialize_with_value(state, value.get()) {
             return unique_ptr::new_move(&raw mut value);
         }
-        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[inline]
@@ -828,11 +810,11 @@ impl<T: Copy> DeserializableProtocolObject<T> {
     {
         let p = rt::operator_new(size_of::<T>()) as *mut T;
         <T as Construct>::construct(p);
-        rt::scoped!(unique_ptr<T, default_delete<T>>, value = unique_ptr::<T, default_delete<T>>::with_p(p));
+        rt::scoped!(unique_ptr<T, default_delete<T>>, value = unique_ptr::<T, default_delete<T>>::with_ptr(p));
         if Self::deserialize_with_value(state, value.get()) {
             return unique_ptr::new_move(&raw mut value);
         }
-        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 }
 
@@ -844,7 +826,7 @@ impl DeserializableProtocolObject<RemoteObject> {
     ) -> unique_ptr<RemoteObject, default_delete<RemoteObject>> {
         let p = rt::operator_new(size_of::<RemoteObject>()) as *mut RemoteObject;
         RemoteObject::construct(p);
-        let mut value = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::with_p(p);
+        let mut value = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::with_ptr(p);
         let _value = rt::guard(&raw mut value);
         rt::local!(deserializer, DeserializerState);
         DeferredMessage::make_deserializer(
@@ -852,14 +834,14 @@ impl DeserializableProtocolObject<RemoteObject> {
             rt::scoped(DeferredMessage::from_span(span::<u8, *const u8>::with_first(bytes, size))).0.arrow(),
         );
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::assign::<bool>(IGNORE_STATIC.p(), &Self::deserialize_with_value(deserializer, value.get()));
+        __ignore_type::assign(IGNORE_STATIC.p(), &Self::deserialize_with_value(deserializer, value.get()));
         core::mem::forget(_value);
         value
     }
 }
 
-rt::forward!(DeserializableProtocolObject<Location> as ReadFrom<Location>: read_from(bytes: *mut vector<u8, allocator<u8>>) -> StatusOr<unique_ptr<Location, default_delete<Location>>> = DeserializableProtocolObject::<Location>::read_from);
-rt::forward!(DeserializableProtocolObject<PropertyPreview> as ReadFrom<PropertyPreview>: read_from(bytes: *mut vector<u8, allocator<u8>>) -> StatusOr<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>> = DeserializableProtocolObject::<PropertyPreview>::read_from);
+rt::forward!(DeserializableProtocolObject<Location> as ReadFrom<Location>: read_from(bytes: *mut vector<u8, allocator<u8>>) -> StatusOr<unique_ptr<Location, default_delete<Location>>> = Self::read_from);
+rt::forward!(DeserializableProtocolObject<PropertyPreview> as ReadFrom<PropertyPreview>: read_from(bytes: *mut vector<u8, allocator<u8>>) -> StatusOr<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>> = Self::read_from);
 
 pub trait New: Sized {
     unsafe fn new() -> Self;
@@ -877,7 +859,7 @@ pub trait Construct: Sized {
 #[derive(Clone, Copy)]
 pub struct ProtocolObject<T> {
     pub base: Serializable,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ProtocolObject<ConsoleMessage> {
@@ -886,7 +868,7 @@ impl ProtocolObject<ConsoleMessage> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_CONSOLE_MESSAGE_VTABLE);
         this
     }
@@ -898,7 +880,7 @@ impl ProtocolObject<BreakLocation> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_BREAK_LOCATION_VTABLE);
         this
     }
@@ -910,7 +892,7 @@ impl ProtocolObject<CallFrame> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_CALL_FRAME_VTABLE);
         this
     }
@@ -922,7 +904,7 @@ impl ProtocolObject<DebugSymbols> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_DEBUG_SYMBOLS_VTABLE);
         this
     }
@@ -934,7 +916,7 @@ impl ProtocolObject<Location> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_LOCATION_VTABLE);
         this
     }
@@ -946,7 +928,7 @@ impl ProtocolObject<LocationRange> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_LOCATION_RANGE_VTABLE);
         this
     }
@@ -958,7 +940,7 @@ impl ProtocolObject<ResolvedBreakpoint> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_RESOLVED_BREAKPOINT_VTABLE);
         this
     }
@@ -970,7 +952,7 @@ impl ProtocolObject<Scope> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SCOPE_VTABLE);
         this
     }
@@ -982,7 +964,7 @@ impl ProtocolObject<ScriptPosition> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SCRIPT_POSITION_VTABLE);
         this
     }
@@ -994,7 +976,7 @@ impl ProtocolObject<SearchMatch> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SEARCH_MATCH_VTABLE);
         this
     }
@@ -1006,7 +988,7 @@ impl ProtocolObject<WasmDisassemblyChunk> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_WASM_DISASSEMBLY_CHUNK_VTABLE);
         this
     }
@@ -1018,7 +1000,7 @@ impl ProtocolObject<SamplingHeapProfile> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_VTABLE);
         this
     }
@@ -1030,7 +1012,7 @@ impl ProtocolObject<SamplingHeapProfileNode> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_NODE_VTABLE);
         this
     }
@@ -1042,7 +1024,7 @@ impl ProtocolObject<SamplingHeapProfileSample> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE);
         this
     }
@@ -1054,7 +1036,7 @@ impl ProtocolObject<CoverageRange> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_COVERAGE_RANGE_VTABLE);
         this
     }
@@ -1066,7 +1048,7 @@ impl ProtocolObject<FunctionCoverage> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_FUNCTION_COVERAGE_VTABLE);
         this
     }
@@ -1078,7 +1060,7 @@ impl ProtocolObject<PositionTickInfo> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_POSITION_TICK_INFO_VTABLE);
         this
     }
@@ -1090,7 +1072,7 @@ impl ProtocolObject<Profile> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_PROFILE_VTABLE);
         this
     }
@@ -1102,7 +1084,7 @@ impl ProtocolObject<ProfileNode> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_PROFILE_NODE_VTABLE);
         this
     }
@@ -1114,7 +1096,7 @@ impl ProtocolObject<ScriptCoverage> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SCRIPT_COVERAGE_VTABLE);
         this
     }
@@ -1126,7 +1108,7 @@ impl ProtocolObject<CallArgument> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_CALL_ARGUMENT_VTABLE);
         this
     }
@@ -1138,7 +1120,7 @@ impl ProtocolObject<Runtime::CallFrame> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_CALL_FRAME_2_VTABLE);
         this
     }
@@ -1150,7 +1132,7 @@ impl ProtocolObject<CustomPreview> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_CUSTOM_PREVIEW_VTABLE);
         this
     }
@@ -1162,7 +1144,7 @@ impl ProtocolObject<DeepSerializedValue> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_DEEP_SERIALIZED_VALUE_VTABLE);
         this
     }
@@ -1174,7 +1156,7 @@ impl ProtocolObject<EntryPreview> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_ENTRY_PREVIEW_VTABLE);
         this
     }
@@ -1186,7 +1168,7 @@ impl ProtocolObject<ExceptionDetails> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_EXCEPTION_DETAILS_VTABLE);
         this
     }
@@ -1198,7 +1180,7 @@ impl ProtocolObject<ExecutionContextDescription> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_EXECUTION_CONTEXT_DESCRIPTION_VTABLE);
         this
     }
@@ -1210,7 +1192,7 @@ impl ProtocolObject<InternalPropertyDescriptor> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_INTERNAL_PROPERTY_DESCRIPTOR_VTABLE);
         this
     }
@@ -1222,7 +1204,7 @@ impl ProtocolObject<ObjectPreview> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_OBJECT_PREVIEW_VTABLE);
         this
     }
@@ -1234,7 +1216,7 @@ impl ProtocolObject<PrivatePropertyDescriptor> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_PRIVATE_PROPERTY_DESCRIPTOR_VTABLE);
         this
     }
@@ -1246,7 +1228,7 @@ impl ProtocolObject<PropertyDescriptor> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_PROPERTY_DESCRIPTOR_VTABLE);
         this
     }
@@ -1258,7 +1240,7 @@ impl ProtocolObject<PropertyPreview> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_PROPERTY_PREVIEW_VTABLE);
         this
     }
@@ -1270,7 +1252,7 @@ impl ProtocolObject<RemoteObject> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_REMOTE_OBJECT_VTABLE);
         this
     }
@@ -1282,7 +1264,7 @@ impl ProtocolObject<SerializationOptions> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_SERIALIZATION_OPTIONS_VTABLE);
         this
     }
@@ -1294,7 +1276,7 @@ impl ProtocolObject<StackTrace> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_STACK_TRACE_VTABLE);
         this
     }
@@ -1306,7 +1288,7 @@ impl ProtocolObject<StackTraceId> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_STACK_TRACE_ID_VTABLE);
         this
     }
@@ -1318,7 +1300,7 @@ impl ProtocolObject<Domain> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: Serializable::new(), _of: PhantomData };
         this.base.vptr = rt::table!(PROTOCOL_OBJECT_DOMAIN_VTABLE);
         this
     }
@@ -1334,9 +1316,9 @@ impl<T: Copy> ProtocolObject<T> {
     {
         rt::scoped!(vector<u8, allocator<u8>>, serialized = vector::<u8, allocator<u8>>::new());
         <T as AppendSerialized>::append_serialized(this as *const T, &raw mut serialized);
-        unique_ptr::new_move(StatusOr::<unique_ptr<T, default_delete<T>>>::value_move(
+        unique_ptr::new_move(StatusOr::value_move(
             &mut rt::scoped(<DeserializableProtocolObject<T> as ReadFrom<T>>::read_from(
-                &mut rt::scoped(vector::<u8, allocator<u8>>::new_move(&raw mut serialized)).0,
+                &mut rt::scoped(vector::new_move(&raw mut serialized)).0,
             ))
             .0,
         ))
@@ -1349,13 +1331,13 @@ pub struct ProtocolObjectVtable<T> {
     pub append_serialized: unsafe fn(*const ProtocolObject<T>, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut ProtocolObject<T>),
     pub delete: unsafe fn(*mut ProtocolObject<T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static PROTOCOL_OBJECT_CONSOLE_MESSAGE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ConsoleMessage>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ConsoleMessage> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ConsoleMessage>::destroy,
@@ -1363,14 +1345,14 @@ pub static PROTOCOL_OBJECT_CONSOLE_MESSAGE_VTABLE: rt::Const<(rt::VTable<Protoco
                 ProtocolObject::<ConsoleMessage>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_BREAK_LOCATION_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<BreakLocation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<BreakLocation> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<BreakLocation>::destroy,
@@ -1378,14 +1360,14 @@ pub static PROTOCOL_OBJECT_BREAK_LOCATION_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<BreakLocation>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_CALL_FRAME_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<CallFrame>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<CallFrame> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<CallFrame>::destroy,
@@ -1393,14 +1375,14 @@ pub static PROTOCOL_OBJECT_CALL_FRAME_VTABLE: rt::Const<(rt::VTable<ProtocolObje
                 ProtocolObject::<CallFrame>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_DEBUG_SYMBOLS_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<DebugSymbols>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<DebugSymbols> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<DebugSymbols>::destroy,
@@ -1408,14 +1390,14 @@ pub static PROTOCOL_OBJECT_DEBUG_SYMBOLS_VTABLE: rt::Const<(rt::VTable<ProtocolO
                 ProtocolObject::<DebugSymbols>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_LOCATION_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<Location>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<Location> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<Location>::destroy,
@@ -1423,14 +1405,14 @@ pub static PROTOCOL_OBJECT_LOCATION_VTABLE: rt::Const<(rt::VTable<ProtocolObject
                 ProtocolObject::<Location>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_LOCATION_RANGE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<LocationRange>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<LocationRange> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<LocationRange>::destroy,
@@ -1438,7 +1420,7 @@ pub static PROTOCOL_OBJECT_LOCATION_RANGE_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<LocationRange>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1446,7 +1428,7 @@ pub static PROTOCOL_OBJECT_RESOLVED_BREAKPOINT_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<ResolvedBreakpoint>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<ResolvedBreakpoint> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<ResolvedBreakpoint>::destroy,
@@ -1454,14 +1436,14 @@ pub static PROTOCOL_OBJECT_RESOLVED_BREAKPOINT_VTABLE: rt::Const<(
             ProtocolObject::<ResolvedBreakpoint>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_SCOPE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<Scope>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<Scope> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<Scope>::destroy,
@@ -1469,14 +1451,14 @@ pub static PROTOCOL_OBJECT_SCOPE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVta
                 ProtocolObject::<Scope>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_SCRIPT_POSITION_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ScriptPosition>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ScriptPosition> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ScriptPosition>::destroy,
@@ -1484,14 +1466,14 @@ pub static PROTOCOL_OBJECT_SCRIPT_POSITION_VTABLE: rt::Const<(rt::VTable<Protoco
                 ProtocolObject::<ScriptPosition>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<SearchMatch>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<SearchMatch> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<SearchMatch>::destroy,
@@ -1499,7 +1481,7 @@ pub static PROTOCOL_OBJECT_SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<ProtocolOb
                 ProtocolObject::<SearchMatch>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1507,7 +1489,7 @@ pub static PROTOCOL_OBJECT_WASM_DISASSEMBLY_CHUNK_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<WasmDisassemblyChunk>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<WasmDisassemblyChunk> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<WasmDisassemblyChunk>::destroy,
@@ -1515,7 +1497,7 @@ pub static PROTOCOL_OBJECT_WASM_DISASSEMBLY_CHUNK_VTABLE: rt::Const<(
             ProtocolObject::<WasmDisassemblyChunk>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1523,7 +1505,7 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<SamplingHeapProfile>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<SamplingHeapProfile> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<SamplingHeapProfile>::destroy,
@@ -1531,7 +1513,7 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_VTABLE: rt::Const<(
             ProtocolObject::<SamplingHeapProfile>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1539,7 +1521,7 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_NODE_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<SamplingHeapProfileNode>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<SamplingHeapProfileNode> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<SamplingHeapProfileNode>::destroy,
@@ -1547,7 +1529,7 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_NODE_VTABLE: rt::Const<(
             ProtocolObject::<SamplingHeapProfileNode>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1555,7 +1537,7 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<SamplingHeapProfileSample>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<SamplingHeapProfileSample> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<SamplingHeapProfileSample>::destroy,
@@ -1563,14 +1545,14 @@ pub static PROTOCOL_OBJECT_SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE: rt::Const<(
             ProtocolObject::<SamplingHeapProfileSample>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_COVERAGE_RANGE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<CoverageRange>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<CoverageRange> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<CoverageRange>::destroy,
@@ -1578,14 +1560,14 @@ pub static PROTOCOL_OBJECT_COVERAGE_RANGE_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<CoverageRange>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_FUNCTION_COVERAGE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<FunctionCoverage>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<FunctionCoverage> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<FunctionCoverage>::destroy,
@@ -1593,14 +1575,14 @@ pub static PROTOCOL_OBJECT_FUNCTION_COVERAGE_VTABLE: rt::Const<(rt::VTable<Proto
                 ProtocolObject::<FunctionCoverage>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_POSITION_TICK_INFO_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<PositionTickInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<PositionTickInfo> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<PositionTickInfo>::destroy,
@@ -1608,14 +1590,14 @@ pub static PROTOCOL_OBJECT_POSITION_TICK_INFO_VTABLE: rt::Const<(rt::VTable<Prot
                 ProtocolObject::<PositionTickInfo>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_PROFILE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<Profile>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<Profile> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<Profile>::destroy,
@@ -1623,14 +1605,14 @@ pub static PROTOCOL_OBJECT_PROFILE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectV
                 ProtocolObject::<Profile>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_PROFILE_NODE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ProfileNode>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ProfileNode> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ProfileNode>::destroy,
@@ -1638,14 +1620,14 @@ pub static PROTOCOL_OBJECT_PROFILE_NODE_VTABLE: rt::Const<(rt::VTable<ProtocolOb
                 ProtocolObject::<ProfileNode>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_SCRIPT_COVERAGE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ScriptCoverage>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ScriptCoverage> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ScriptCoverage>::destroy,
@@ -1653,14 +1635,14 @@ pub static PROTOCOL_OBJECT_SCRIPT_COVERAGE_VTABLE: rt::Const<(rt::VTable<Protoco
                 ProtocolObject::<ScriptCoverage>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_CALL_ARGUMENT_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<CallArgument>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<CallArgument> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<CallArgument>::destroy,
@@ -1668,14 +1650,14 @@ pub static PROTOCOL_OBJECT_CALL_ARGUMENT_VTABLE: rt::Const<(rt::VTable<ProtocolO
                 ProtocolObject::<CallArgument>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_CALL_FRAME_2_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<Runtime::CallFrame>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<Runtime::CallFrame> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<Runtime::CallFrame>::destroy,
@@ -1683,14 +1665,14 @@ pub static PROTOCOL_OBJECT_CALL_FRAME_2_VTABLE: rt::Const<(rt::VTable<ProtocolOb
                 ProtocolObject::<Runtime::CallFrame>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_CUSTOM_PREVIEW_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<CustomPreview>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<CustomPreview> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<CustomPreview>::destroy,
@@ -1698,7 +1680,7 @@ pub static PROTOCOL_OBJECT_CUSTOM_PREVIEW_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<CustomPreview>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1706,7 +1688,7 @@ pub static PROTOCOL_OBJECT_DEEP_SERIALIZED_VALUE_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<DeepSerializedValue>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<DeepSerializedValue> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<DeepSerializedValue>::destroy,
@@ -1714,14 +1696,14 @@ pub static PROTOCOL_OBJECT_DEEP_SERIALIZED_VALUE_VTABLE: rt::Const<(
             ProtocolObject::<DeepSerializedValue>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_ENTRY_PREVIEW_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<EntryPreview>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<EntryPreview> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<EntryPreview>::destroy,
@@ -1729,14 +1711,14 @@ pub static PROTOCOL_OBJECT_ENTRY_PREVIEW_VTABLE: rt::Const<(rt::VTable<ProtocolO
                 ProtocolObject::<EntryPreview>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_EXCEPTION_DETAILS_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ExceptionDetails>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ExceptionDetails> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ExceptionDetails>::destroy,
@@ -1744,7 +1726,7 @@ pub static PROTOCOL_OBJECT_EXCEPTION_DETAILS_VTABLE: rt::Const<(rt::VTable<Proto
                 ProtocolObject::<ExceptionDetails>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1752,7 +1734,7 @@ pub static PROTOCOL_OBJECT_EXECUTION_CONTEXT_DESCRIPTION_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<ExecutionContextDescription>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<ExecutionContextDescription> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<ExecutionContextDescription>::destroy,
@@ -1760,7 +1742,7 @@ pub static PROTOCOL_OBJECT_EXECUTION_CONTEXT_DESCRIPTION_VTABLE: rt::Const<(
             ProtocolObject::<ExecutionContextDescription>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1768,7 +1750,7 @@ pub static PROTOCOL_OBJECT_INTERNAL_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<InternalPropertyDescriptor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<InternalPropertyDescriptor> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<InternalPropertyDescriptor>::destroy,
@@ -1776,14 +1758,14 @@ pub static PROTOCOL_OBJECT_INTERNAL_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
             ProtocolObject::<InternalPropertyDescriptor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_OBJECT_PREVIEW_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<ObjectPreview>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<ObjectPreview> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<ObjectPreview>::destroy,
@@ -1791,7 +1773,7 @@ pub static PROTOCOL_OBJECT_OBJECT_PREVIEW_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<ObjectPreview>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1799,7 +1781,7 @@ pub static PROTOCOL_OBJECT_PRIVATE_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<PrivatePropertyDescriptor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<PrivatePropertyDescriptor> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<PrivatePropertyDescriptor>::destroy,
@@ -1807,7 +1789,7 @@ pub static PROTOCOL_OBJECT_PRIVATE_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
             ProtocolObject::<PrivatePropertyDescriptor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1815,7 +1797,7 @@ pub static PROTOCOL_OBJECT_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<PropertyDescriptor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<PropertyDescriptor> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<PropertyDescriptor>::destroy,
@@ -1823,14 +1805,14 @@ pub static PROTOCOL_OBJECT_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(
             ProtocolObject::<PropertyDescriptor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_PROPERTY_PREVIEW_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<PropertyPreview>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<PropertyPreview> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<PropertyPreview>::destroy,
@@ -1838,14 +1820,14 @@ pub static PROTOCOL_OBJECT_PROPERTY_PREVIEW_VTABLE: rt::Const<(rt::VTable<Protoc
                 ProtocolObject::<PropertyPreview>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<RemoteObject>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<RemoteObject> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<RemoteObject>::destroy,
@@ -1853,7 +1835,7 @@ pub static PROTOCOL_OBJECT_REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<ProtocolO
                 ProtocolObject::<RemoteObject>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1861,7 +1843,7 @@ pub static PROTOCOL_OBJECT_SERIALIZATION_OPTIONS_VTABLE: rt::Const<(
     rt::VTable<ProtocolObjectVtable<SerializationOptions>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolObjectVtable::<SerializationOptions> {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: ProtocolObject::<SerializationOptions>::destroy,
@@ -1869,14 +1851,14 @@ pub static PROTOCOL_OBJECT_SERIALIZATION_OPTIONS_VTABLE: rt::Const<(
             ProtocolObject::<SerializationOptions>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static PROTOCOL_OBJECT_STACK_TRACE_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<StackTrace>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<StackTrace> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<StackTrace>::destroy,
@@ -1884,14 +1866,14 @@ pub static PROTOCOL_OBJECT_STACK_TRACE_VTABLE: rt::Const<(rt::VTable<ProtocolObj
                 ProtocolObject::<StackTrace>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<StackTraceId>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<StackTraceId> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<StackTraceId>::destroy,
@@ -1899,14 +1881,14 @@ pub static PROTOCOL_OBJECT_STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<Protocol
                 ProtocolObject::<StackTraceId>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static PROTOCOL_OBJECT_DOMAIN_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVtable<Domain>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtocolObjectVtable::<Domain> {
             append_serialized: |p0, p1| rt::pure_virtual(),
             destroy: ProtocolObject::<Domain>::destroy,
@@ -1914,7 +1896,7 @@ pub static PROTOCOL_OBJECT_DOMAIN_VTABLE: rt::Const<(rt::VTable<ProtocolObjectVt
                 ProtocolObject::<Domain>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1930,7 +1912,7 @@ pub trait ReadFrom<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraits<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ProtocolTypeTraits<T> {
@@ -1957,10 +1939,11 @@ where
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraitsUniquePtr<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ProtocolTypeTraitsUniquePtr<unique_ptr<T, default_delete<T>>> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn deserialize(state: *mut DeserializerState, value: *mut unique_ptr<T, default_delete<T>>) -> bool
     where
@@ -1971,10 +1954,11 @@ impl<T: Copy> ProtocolTypeTraitsUniquePtr<unique_ptr<T, default_delete<T>>> {
         if !res.to_bool() {
             return false;
         }
-        unique_ptr::<T, default_delete<T>>::assign_move::<(), (), ()>(value, &raw mut res);
+        unique_ptr::assign_move::<(), (), ()>(value, &raw mut res);
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn deserialize_2(state: *mut DeserializerState, value: *mut unique_ptr<T, default_delete<T>>) -> bool
     where
@@ -1985,7 +1969,7 @@ impl<T: Copy> ProtocolTypeTraitsUniquePtr<unique_ptr<T, default_delete<T>>> {
         if !res.to_bool() {
             return false;
         }
-        unique_ptr::<T, default_delete<T>>::assign_move::<(), (), ()>(value, &raw mut res);
+        unique_ptr::assign_move::<(), (), ()>(value, &raw mut res);
         true
     }
 
@@ -1998,6 +1982,7 @@ impl<T: Copy> ProtocolTypeTraitsUniquePtr<unique_ptr<T, default_delete<T>>> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> DeserializeLocation<unique_ptr<T, default_delete<T>>>
     for ProtocolTypeTraitsUniquePtr<unique_ptr<T, default_delete<T>>>
 where
@@ -2022,25 +2007,42 @@ where
 }
 
 macro_rules! v8_crdtp_serialize_field {
+    ($name:expr, $field:expr, $serializer:expr, $t:ty) => {
+        crate::third_party::inspector_protocol::crdtp::protocol_core::ContainerSerializer::add_field_unique_ptr::<_, $t>($serializer, crate::third_party::inspector_protocol::crdtp::span::make_span($name), $field)
+    };
     ($name:expr, $field:expr, $serializer:expr) => {
-        crate::third_party::inspector_protocol::crdtp::protocol_core::ContainerSerializer::add_field_2::<
-            crate::src::inspector::string_16::String16,
-            crate::src::inspector::string_util::ProtocolTypeTraitsString16,
-        >($serializer, crate::third_party::inspector_protocol::crdtp::span::make_span::<5>($name), $field)
+        crate::third_party::inspector_protocol::crdtp::protocol_core::ContainerSerializer::add_field::<_, crate::src::inspector::string_util::ProtocolTypeTraitsString16>($serializer, crate::third_party::inspector_protocol::crdtp::span::make_span($name), $field)
     };
 }
 pub(crate) use v8_crdtp_serialize_field;
 
+macro_rules! v8_crdtp_serialize_field_2 {
+    ($name:expr, $field:expr, $serializer:expr, $t:ty) => {
+        crate::third_party::inspector_protocol::crdtp::protocol_core::ContainerSerializer::add_field_2::<_, $t>(
+            $serializer,
+            crate::third_party::inspector_protocol::crdtp::span::make_span($name),
+            $field,
+        )
+    };
+    ($name:expr, $field:expr, $serializer:expr) => {
+        crate::third_party::inspector_protocol::crdtp::protocol_core::ContainerSerializer::add_field_optional::<
+            _,
+            crate::src::inspector::string_util::ProtocolTypeTraitsString16,
+        >($serializer, crate::third_party::inspector_protocol::crdtp::span::make_span($name), $field)
+    };
+}
+pub(crate) use v8_crdtp_serialize_field_2;
+
 impl DeserializerState {
     /// Creates a state from the raw bytes received from the peer.
     pub unsafe fn construct(this: *mut Self, bytes: *mut vector<u8, allocator<u8>>) {
-        (*this).storage = SharedPtrU8::with_p_2(rt::new_at(
+        (*this).storage = SharedPtrU8::with_ptr_2(rt::new_at(
             rt::operator_new(size_of::<vector<u8, allocator<u8>>>()) as *mut vector<u8, allocator<u8>>,
-            vector::<u8, allocator<u8>>::new_move(bytes),
+            vector::new_move(bytes),
         ));
         CBORTokenizer::construct(
             &raw mut (*this).tokenizer,
-            span::<u8, *const u8>::from_r_u8_vector((*this).storage.deref()),
+            span::<u8, *const u8>::from_value_u8_vector((*this).storage.deref()),
         );
         (*this).status = Status::new();
         (*this).field_path = VectorI8Span::new();
@@ -2070,7 +2072,7 @@ impl DeserializerState {
     /// Produces an error message considering |tokenizer.Status()|,
     /// status, and field_path.
     pub unsafe fn error_message(ret: *mut string, this: *const Self, message_name: span<i8, *const i8>) {
-        *ret = string::with_s(c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(ret);
         string::append_with_last_str_wrap_iter(ret, message_name.begin(), message_name.end());
         let mut field = (VectorI8Span::size(&raw const (*this).field_path) as i32).wrapping_sub(1);
@@ -2220,7 +2222,7 @@ impl ProtocolTypeTraitsBool {
     }
 
     pub unsafe fn serialize(value: bool, bytes: *mut vector<u8, allocator<u8>>) {
-        vector::<u8, allocator<u8>>::push_back_move_3(bytes, if value { encode_true() } else { encode_false() });
+        vector::push_back(bytes, if value { encode_true() } else { encode_false() });
     }
 }
 
@@ -2250,18 +2252,18 @@ impl ContainerSerializer {
         (*this).bytes = bytes;
         (*this).envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut (*this).envelope, (*this).bytes);
-        vector::<u8, allocator<u8>>::push_back_copy_4((*this).bytes, tag);
+        vector::push_back_copy((*this).bytes, tag);
     }
 
     pub unsafe fn encode_stop(this: *mut Self) {
-        vector::<u8, allocator<u8>>::push_back_move_3((*this).bytes, encode_stop());
+        vector::push_back((*this).bytes, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut (*this).envelope, (*this).bytes);
     }
 }
 
 impl ObjectSerializer {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).owned_bytes = vector::<u8, allocator<u8>>::new();
+        (*this).owned_bytes = vector::new();
         ContainerSerializer::construct(
             &raw mut (*this).serializer,
             &raw mut (*this).owned_bytes,
@@ -2269,11 +2271,11 @@ impl ObjectSerializer {
         );
     }
 
-    pub unsafe fn destroy(this: *mut Self) { vector::<u8, allocator<u8>>::destroy(&raw mut (*this).owned_bytes); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).owned_bytes); }
 
     pub unsafe fn finish(this: *mut Self) -> unique_ptr<Serializable, default_delete<Serializable>> {
         ContainerSerializer::encode_stop(&raw mut (*this).serializer);
-        Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new_move(&raw mut (*this).owned_bytes)).0)
+        Serializable::from(&mut rt::scoped(vector::new_move(&raw mut (*this).owned_bytes)).0)
     }
 }
 
@@ -2341,9 +2343,9 @@ impl IncomingDeferredMessage {
 
     #[inline]
     pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
-        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
+        vector::insert_copy_with_last_2(
             out,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(out)),
+            __wrap_iter::from_ptr(vector::end_mut(out)),
             (*this).span.begin(),
             (*this).span.end(),
         );
@@ -2362,7 +2364,7 @@ pub struct IncomingDeferredMessageVtable {
 pub static INCOMING_DEFERRED_MESSAGE_VTABLE: rt::Const<(rt::VTable<IncomingDeferredMessageVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncomingDeferredMessageVtable {
             append_serialized: IncomingDeferredMessage::append_serialized,
             destroy: IncomingDeferredMessage::destroy,
@@ -2390,7 +2392,7 @@ impl OutgoingDeferredMessage {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(OUTGOING_DEFERRED_MESSAGE_VTABLE);
-        unique_ptr::<Serializable, default_delete<Serializable>>::destroy::<(), (), ()>(&raw mut (*this).serializable);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).serializable);
         DeferredMessage::destroy(this as *mut DeferredMessage);
     }
 }
@@ -2401,10 +2403,7 @@ impl OutgoingDeferredMessage {
     #[inline]
     pub unsafe fn new(mut serializable: unique_ptr<Serializable, default_delete<Serializable>>) -> Self {
         let _serializable = rt::guard(&raw mut serializable);
-        let mut this = Self {
-            base: DeferredMessage::new(),
-            serializable: unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut serializable),
-        };
+        let mut this = Self { base: DeferredMessage::new(), serializable: unique_ptr::new_move(&raw mut serializable) };
         this.base.base.vptr = rt::table!(OUTGOING_DEFERRED_MESSAGE_VTABLE);
         this
     }
@@ -2436,7 +2435,7 @@ pub struct OutgoingDeferredMessageVtable {
 pub static OUTGOING_DEFERRED_MESSAGE_VTABLE: rt::Const<(rt::VTable<OutgoingDeferredMessageVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OutgoingDeferredMessageVtable {
             append_serialized: OutgoingDeferredMessage::append_serialized,
             destroy: OutgoingDeferredMessage::destroy,
@@ -2455,29 +2454,15 @@ impl DeferredMessage {
         mut serializeable: unique_ptr<Serializable, default_delete<Serializable>>,
     ) -> unique_ptr<Self, default_delete<Self>> {
         let _serializeable = rt::guard(&raw mut serializeable);
-        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-            unique_ptr<OutgoingDeferredMessage, default_delete<OutgoingDeferredMessage>>,
-            OutgoingDeferredMessage,
-        >(
-            &mut rt::scoped(make_unique_with_args_2::<
-                *mut unique_ptr<Serializable, default_delete<Serializable>>,
-                OutgoingDeferredMessage,
-                unique_ptr<Serializable, default_delete<Serializable>>,
-            >(&raw mut serializeable))
-            .0,
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_with_args_2::<OutgoingDeferredMessage, _, _>(&raw mut serializeable)).0,
         )
     }
 
     pub unsafe fn from_span(mut bytes: span<u8, *const u8>) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-            unique_ptr<IncomingDeferredMessage, default_delete<IncomingDeferredMessage>>,
-            IncomingDeferredMessage,
-        >(
-            &mut rt::scoped(make_unique_incoming_deferred_message(
-                &mut std::ptr::null_mut::<rt::c_void>(),
-                &raw mut bytes,
-            ))
-            .0,
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_incoming_deferred_message(&mut ptr::null_mut::<rt::c_void>(), &raw mut bytes))
+                .0,
         )
     }
 }
@@ -2493,18 +2478,9 @@ impl ProtocolTypeTraitsDeferredMessageUniquePtr {
         }
         let p = DeserializerState::storage(state);
         let mut t = CBORTokenizer::get_envelope(DeserializerState::tokenizer(state));
-        unique_ptr::<DeferredMessage, default_delete<DeferredMessage>>::assign::<
-            IncomingDeferredMessage,
-            default_delete<IncomingDeferredMessage>,
-        >(
+        unique_ptr::assign(
             value,
-            &mut rt::scoped(make_unique_with_args_move_3::<
-                SharedPtrU8,
-                span<u8, *const u8>,
-                IncomingDeferredMessage,
-                SharedPtrU8,
-            >(*p, &raw mut t))
-            .0,
+            &mut rt::scoped(make_unique_with_args_move_3::<IncomingDeferredMessage, _, _, _>(*p, &raw mut t)).0,
         );
         true
     }
@@ -2515,3 +2491,9 @@ impl ProtocolTypeTraitsDeferredMessage {
         Serializable::append_serialized(value as *const Serializable, bytes);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/third_party/inspector_protocol/crdtp/protocol_core.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

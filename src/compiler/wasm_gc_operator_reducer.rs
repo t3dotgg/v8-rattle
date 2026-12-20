@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-gc-operator-reducer.cc, src/compiler/wasm-gc-operator-reducer.h
 
+use std::ptr;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, trap_id, type_guard_type_of};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::control_path_state::{
@@ -26,6 +27,8 @@ use crate::src::wasm::value_type::{Nullability, ValueType, WASM_ANY_REF, WASM_EX
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_subtyping::{TypeInModule, heap_types_unrelated, is_heap_subtype_of, to_null_sentinel};
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::NO_SOURCE_POSITION};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,10 +40,7 @@ pub struct NodeWithType {
 impl NodeWithType {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            node: std::ptr::null_mut::<Node>(),
-            type_: TypeInModule::with_type(WASM_VOID.base.to_value_type(), std::ptr::null::<WasmModule>()),
-        }
+        Self { node: ptr::null_mut(), type_: TypeInModule::with_type(WASM_VOID.base.to_value_type(), ptr::null()) }
     }
 
     #[inline]
@@ -123,7 +123,7 @@ impl rt::Destroy for WasmGCOperatorReducer {
 pub static WASM_GC_OPERATOR_REDUCER_VTABLE: rt::Const<(rt::VTable<WasmGCOperatorReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmGCOperatorReducerVtable {
             destroy: WasmGCOperatorReducer::destroy,
             delete: |p0| unsafe {
@@ -179,10 +179,7 @@ impl WasmGCOperatorReducer {
             IrOpcodeValue::IfTrue => Self::reduce_if(this, node, true),
             IrOpcodeValue::IfFalse => Self::reduce_if(this, node, false),
             IrOpcodeValue::Dead => Reducer::no_change(),
-            IrOpcodeValue::Loop => AdvancedReducerWithControlPathState::<
-                NodeWithType,
-                { NodeUniqueness::MultipleInstances as u32 },
-            >::take_states_from_first_control(
+            IrOpcodeValue::Loop => AdvancedReducerWithControlPathState::take_states_from_first_control(
                 this as *mut AdvancedReducerWithControlPathState<
                     NodeWithType,
                     { NodeUniqueness::MultipleInstances as u32 },
@@ -191,7 +188,13 @@ impl WasmGCOperatorReducer {
             ),
             _ => {
                 if Operator::control_output_count(Node::op(node)) > 0 {
-                    AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, node)
+                    AdvancedReducerWithControlPathState::take_states_from_first_control(
+                        this as *mut AdvancedReducerWithControlPathState<
+                            NodeWithType,
+                            { NodeUniqueness::MultipleInstances as u32 },
+                        >,
+                        node,
+                    )
                 } else {
                     Reducer::no_change()
                 }
@@ -212,10 +215,11 @@ pub unsafe fn get_alias(node: *mut Node) -> *mut Node {
         | IrOpcodeValue::WasmTypeCastAbstract
         | IrOpcodeValue::TypeGuard
         | IrOpcodeValue::AssertNotNull => NodeProperties::get_value_input(node, 0),
-        _ => std::ptr::null_mut::<Node>(),
+        _ => ptr::null_mut(),
     }
 }
 
+// DCHECK_EQ(type1.module, type2.module);
 pub unsafe fn intersection(type1: TypeInModule, type2: TypeInModule) -> TypeInModule {
     wasm_subtyping::intersection(type1.type_, type2.type_, type1.module)
 }
@@ -234,24 +238,15 @@ impl WasmGCOperatorReducer {
         type_: TypeInModule,
         mut in_new_block: bool,
     ) -> Reduction {
-        let mut previous_knowledge = AdvancedReducerWithControlPathState::<
-            NodeWithType,
-            { NodeUniqueness::MultipleInstances as u32 },
-        >::get_state(
+        let mut previous_knowledge = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 NodeWithType,
                 { NodeUniqueness::MultipleInstances as u32 },
             >,
             state_owner,
         );
-        if !ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_empty(
-            &raw mut previous_knowledge,
-        ) {
-            let mut current_info =
-                ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::lookup_state(
-                    &raw const previous_knowledge,
-                    node,
-                );
+        if !ControlPathState::is_empty(&raw mut previous_knowledge) {
+            let mut current_info = ControlPathState::lookup_state(&raw const previous_knowledge, node);
             if NodeWithType::is_set(&raw mut current_info) && current_info.type_.eq(type_) {
                 return Reducer::no_change();
             }
@@ -259,12 +254,19 @@ impl WasmGCOperatorReducer {
         let mut current = node;
         let mut current_state = parent_state;
         while !current.is_null() {
-            AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::update_states_with_additional_node(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, state_owner, current_state, current, NodeWithType::with_node(current, type_), in_new_block);
+            AdvancedReducerWithControlPathState::update_states_with_additional_node(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                state_owner,
+                current_state,
+                current,
+                NodeWithType::with_node(current, type_),
+                in_new_block,
+            );
             current = get_alias(current);
-            current_state = AdvancedReducerWithControlPathState::<
-                NodeWithType,
-                { NodeUniqueness::MultipleInstances as u32 },
-            >::get_state(
+            current_state = AdvancedReducerWithControlPathState::get_state(
                 this as *mut AdvancedReducerWithControlPathState<
                     NodeWithType,
                     { NodeUniqueness::MultipleInstances as u32 },
@@ -277,14 +279,14 @@ impl WasmGCOperatorReducer {
     }
 
     pub unsafe fn reduce_start(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::update_states(
+        AdvancedReducerWithControlPathState::update_states(
             this as *mut AdvancedReducerWithControlPathState<
                 NodeWithType,
                 { NodeUniqueness::MultipleInstances as u32 },
             >,
             node,
             ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::new(
-                AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::zone(
+                AdvancedReducerWithControlPathState::zone(
                     this as *mut AdvancedReducerWithControlPathState<
                         NodeWithType,
                         { NodeUniqueness::MultipleInstances as u32 },
@@ -309,7 +311,13 @@ impl WasmGCOperatorReducer {
         {
             return TypeInModule::new();
         }
-        if !AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            control,
+        ) {
             return TypeInModule::new();
         }
         if allow_non_wasm && !NodeProperties::is_typed(object) {
@@ -320,22 +328,20 @@ impl WasmGCOperatorReducer {
             return TypeInModule::new();
         }
         let type_from_node = Type::as_wasm(&raw const raw_type);
-        let state = AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control);
-        let mut type_from_state =
-            ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::lookup_state(
-                &raw const state,
-                object,
-            );
+        let state = AdvancedReducerWithControlPathState::get_state(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            control,
+        );
+        let mut type_from_state = ControlPathState::lookup_state(&raw const state, object);
         // We manually resolve type_guard aliases in the state.
         while matches!(Node::opcode(object), IrOpcodeValue::TypeGuard)
             && !NodeWithType::is_set(&raw mut type_from_state)
         {
             object = NodeProperties::get_value_input(object, 0);
-            type_from_state =
-                ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::lookup_state(
-                    &raw const state,
-                    object,
-                );
+            type_from_state = ControlPathState::lookup_state(&raw const state, object);
         }
         if !NodeWithType::is_set(&raw mut type_from_state) {
             return type_from_node;
@@ -344,8 +350,18 @@ impl WasmGCOperatorReducer {
     }
 
     pub unsafe fn reduce_wasm_struct_operation(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::WasmStructGet)
+                || matches!(Node::opcode(node), IrOpcodeValue::WasmStructSet)
+        );
         let control = NodeProperties::get_control_input(node, 0);
-        if !AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            control,
+        ) {
             return Reducer::no_change();
         }
         let object = NodeProperties::get_value_input(node, 0);
@@ -377,12 +393,32 @@ impl WasmGCOperatorReducer {
             NodeProperties::change_op(node, new_op);
         }
         object_type.type_ = object_type.type_.as_non_null();
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), object, object_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            object,
+            object_type,
+            false,
+        )
     }
 
     pub unsafe fn reduce_wasm_array_length(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmArrayLength));
         let control = NodeProperties::get_control_input(node, 0);
-        if !AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            control,
+        ) {
             return Reducer::no_change();
         }
         let object = NodeProperties::get_value_input(node, 0);
@@ -398,24 +434,44 @@ impl WasmGCOperatorReducer {
             NodeProperties::change_op(node, new_op);
         }
         object_type.type_ = object_type.type_.as_non_null();
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), object, object_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            object,
+            object_type,
+            false,
+        )
     }
 
     /// If the condition of this node's branch is a type check or a null check,
     /// add the additional information about the type-checked node to the path
     /// state.
     pub unsafe fn reduce_if(this: *mut Self, node: *mut Node, condition: bool) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::IfTrue) || matches!(Node::opcode(node), IrOpcodeValue::IfFalse)
+        );
         let branch = NodeProperties::get_control_input(node, 0);
         if matches!(Node::opcode(branch), IrOpcodeValue::Dead) {
             return Reducer::no_change();
         }
-        if !AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, branch) {
+        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            branch,
+        ) {
             return Reducer::no_change();
         }
-        let parent_state = AdvancedReducerWithControlPathState::<
-            NodeWithType,
-            { NodeUniqueness::MultipleInstances as u32 },
-        >::get_state(
+        let parent_state = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 NodeWithType,
                 { NodeUniqueness::MultipleInstances as u32 },
@@ -457,7 +513,13 @@ impl WasmGCOperatorReducer {
             }
             _ => {}
         }
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn reduce_merge(this: *mut Self, node: *mut Node) -> Reduction {
@@ -468,13 +530,26 @@ impl WasmGCOperatorReducer {
         let end = inputs.end();
         while begin.ne(end) {
             let input = begin.deref();
-            if !AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, input) {
+            if !AdvancedReducerWithControlPathState::is_reduced(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                input,
+            ) {
                 return Reducer::no_change();
             }
             InputsConstIterator::inc(&raw mut begin);
         }
         let mut input_it = inputs.begin();
-        let mut types = AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, input_it.deref());
+        rt::dcheck!(inputs.count() > 0);
+        let mut types = AdvancedReducerWithControlPathState::get_state(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            input_it.deref(),
+        );
         InputsConstIterator::inc(&raw mut input_it);
         let input_end = inputs.end();
         while input_it.ne(input_end) {
@@ -482,10 +557,19 @@ impl WasmGCOperatorReducer {
             // state list and the other list. (The common prefix should correspond to
             // the state of the common dominator.)
             // TODO(manoskouk): Consider computing unions for some types.
-            ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::reset_to_common_ancestor(&raw mut types, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, input_it.deref()));
+            ControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::reset_to_common_ancestor(
+                &raw mut types,
+                AdvancedReducerWithControlPathState::get_state(
+                    this as *mut AdvancedReducerWithControlPathState<
+                        NodeWithType,
+                        { NodeUniqueness::MultipleInstances as u32 },
+                    >,
+                    input_it.deref(),
+                ),
+            );
             InputsConstIterator::inc(&raw mut input_it);
         }
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::update_states(
+        AdvancedReducerWithControlPathState::update_states(
             this as *mut AdvancedReducerWithControlPathState<
                 NodeWithType,
                 { NodeUniqueness::MultipleInstances as u32 },
@@ -496,6 +580,7 @@ impl WasmGCOperatorReducer {
     }
 
     pub unsafe fn reduce_assert_not_null(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::AssertNotNull));
         let object = NodeProperties::get_value_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let mut object_type = Self::object_type_from_context(this, object, control, false);
@@ -514,10 +599,27 @@ impl WasmGCOperatorReducer {
             return Reducer::changed(node);
         }
         object_type.type_ = object_type.type_.as_non_null();
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), node, object_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            node,
+            object_type,
+            false,
+        )
     }
 
     pub unsafe fn reduce_check_null(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::IsNull)
+                || matches!(Node::opcode(node), IrOpcodeValue::IsNotNull)
+        );
         let object = NodeProperties::get_value_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let object_type = Self::object_type_from_context(this, object, control, false);
@@ -537,8 +639,8 @@ impl WasmGCOperatorReducer {
                     ),
                     WASM_I32.to_value_type(),
                 ),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             // Irrelevant replacement.
@@ -557,8 +659,8 @@ impl WasmGCOperatorReducer {
                     ),
                     WASM_I32.to_value_type(),
                 ),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             // Irrelevant replacement.
@@ -568,6 +670,7 @@ impl WasmGCOperatorReducer {
     }
 
     pub unsafe fn reduce_wasm_any_convert_extern(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmAnyConvertExtern));
         // Remove redundant any.convert_extern(extern.convert_any(...)) pattern.
         let mut input = NodeProperties::get_value_input(node, 0);
         while matches!(Node::opcode(input), IrOpcodeValue::TypeGuard) {
@@ -584,16 +687,23 @@ impl WasmGCOperatorReducer {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             return AdvancedReducer::replace(input);
         }
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn reduce_type_guard(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::TypeGuard));
         let control = NodeProperties::get_control_input(node, 0);
         let object = NodeProperties::get_value_input(node, 0);
         // Since TypeGuards can be generated for JavaScript, and this phase is run
@@ -607,10 +717,24 @@ impl WasmGCOperatorReducer {
             return Reducer::no_change();
         }
         let new_type = intersection(object_type, Type::as_wasm(&raw const guarded_type));
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), node, new_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            node,
+            new_type,
+            false,
+        )
     }
 
     pub unsafe fn reduce_wasm_type_cast(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCast));
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let object = NodeProperties::get_value_input(node, 0);
@@ -623,6 +747,7 @@ impl WasmGCOperatorReducer {
             return Reducer::no_change();
         }
         let rtt_type = Type::as_wasm(&NodeProperties::get_type(rtt));
+        rt::dcheck!(object_type.module == rtt_type.module);
         let to_nullable =
             (*op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
                 Node::op(node),
@@ -714,10 +839,24 @@ impl WasmGCOperatorReducer {
             rtt_type.type_.as_nullable(Nullability::Nullable),
             (*this).module,
         );
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), node, new_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            node,
+            new_type,
+            false,
+        )
     }
 
     pub unsafe fn reduce_wasm_type_cast_abstract(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCastAbstract));
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let object = NodeProperties::get_value_input(node, 0);
@@ -799,10 +938,24 @@ impl WasmGCOperatorReducer {
             ),
         );
         let new_type = wasm_subtyping::intersection(object_type.type_, config.to, (*this).module);
-        Self::update_node_and_aliases_types(this, node, AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, control), node, new_type, false)
+        Self::update_node_and_aliases_types(
+            this,
+            node,
+            AdvancedReducerWithControlPathState::get_state(
+                this as *mut AdvancedReducerWithControlPathState<
+                    NodeWithType,
+                    { NodeUniqueness::MultipleInstances as u32 },
+                >,
+                control,
+            ),
+            node,
+            new_type,
+            false,
+        )
     }
 
     pub unsafe fn reduce_wasm_type_check(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCheck));
         let object = NodeProperties::get_value_input(node, 0);
         let rtt = NodeProperties::get_value_input(node, 1);
         let effect = NodeProperties::get_effect_input(node, 0);
@@ -815,6 +968,7 @@ impl WasmGCOperatorReducer {
             return Reducer::no_change();
         }
         let rtt_type = Type::as_wasm(&NodeProperties::get_type(rtt));
+        rt::dcheck!(object_type.module == rtt_type.module);
         if is_heap_subtype_of(object_type.type_.heap_type(), rtt_type.type_.heap_type(), object_type.module) {
             let null_succeeds =
                 (*op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
@@ -838,8 +992,8 @@ impl WasmGCOperatorReducer {
                 this as *mut AdvancedReducer,
                 node,
                 condition,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             return AdvancedReducer::replace(condition);
@@ -872,8 +1026,8 @@ impl WasmGCOperatorReducer {
                 this as *mut AdvancedReducer,
                 node,
                 condition,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             return AdvancedReducer::replace(condition);
@@ -896,10 +1050,17 @@ impl WasmGCOperatorReducer {
                 },
             ),
         );
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn reduce_wasm_type_check_abstract(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCheckAbstract));
         let object = NodeProperties::get_value_input(node, 0);
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
@@ -927,8 +1088,8 @@ impl WasmGCOperatorReducer {
                 this as *mut AdvancedReducer,
                 node,
                 condition,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             return AdvancedReducer::replace(condition);
@@ -960,8 +1121,8 @@ impl WasmGCOperatorReducer {
                 this as *mut AdvancedReducer,
                 node,
                 condition,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(node);
             return AdvancedReducer::replace(condition);
@@ -974,12 +1135,19 @@ impl WasmGCOperatorReducer {
                 WasmTypeCheckConfig { from: object_type.type_, to: config.to, exactness: config.exactness },
             ),
         );
-        AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                NodeWithType,
+                { NodeUniqueness::MultipleInstances as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn update_source_position(this: *mut Self, new_node: *mut Node, old_node: *mut Node) {
         if !(*this).source_position_table.is_null() {
             let position = SourcePositionTable::get_source_position((*this).source_position_table, old_node);
+            rt::dcheck!(position.script_offset() != NO_SOURCE_POSITION);
             SourcePositionTable::set_source_position((*this).source_position_table, new_node, position);
         }
     }

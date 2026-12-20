@@ -36,7 +36,7 @@ pub enum OnGrowth {
 impl StringBuilder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).chunks = vector::<*mut i8, allocator<*mut i8>>::new();
+        (*this).chunks = vector::new();
         (*this).start = &raw mut (*this).stack_buffer as *mut i8;
         (*this).cursor = &raw mut (*this).stack_buffer as *mut i8;
         (*this).remaining_bytes = Self::STACK_SIZE;
@@ -45,10 +45,9 @@ impl StringBuilder {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        for chunk in rt::values(
-            vector::<*mut i8, allocator<*mut i8>>::begin_mut(&raw mut (*this).chunks).__i,
-            vector::<*mut i8, allocator<*mut i8>>::end_mut(&raw mut (*this).chunks).__i,
-        ) {
+        for chunk in
+            rt::values(vector::begin_mut(&raw mut (*this).chunks).__i, vector::end_mut(&raw mut (*this).chunks).__i)
+        {
             if !chunk.is_null() {
                 rt::operator_delete_array(chunk as *mut rt::c_void);
             }
@@ -60,7 +59,7 @@ impl StringBuilder {
                 rt::operator_delete_array((*this).start as *mut rt::c_void);
             }
         }
-        vector::<*mut i8, allocator<*mut i8>>::destroy(&raw mut (*this).chunks);
+        vector::destroy(&raw mut (*this).chunks);
     }
 
     /// Reserves space for {n} characters and returns a pointer to its beginning.
@@ -109,6 +108,7 @@ impl StringBuilder {
     /// isn't safe due to internal chunking of the backing store.
     #[inline]
     pub unsafe fn backspace(this: *mut Self) {
+        rt::dcheck!((*this).cursor > (*this).start);
         (*this).cursor = (*this).cursor.sub(1);
         (*this).remaining_bytes = (*this).remaining_bytes.wrapping_add(1);
     }
@@ -116,7 +116,7 @@ impl StringBuilder {
     /// Useful for subclasses that divide the text into ranges, e.g. lines.
     #[inline]
     pub unsafe fn construct_with_on_growth(this: *mut Self, on_growth: OnGrowth) {
-        (*this).chunks = vector::<*mut i8, allocator<*mut i8>>::new();
+        (*this).chunks = vector::new();
         (*this).start = &raw mut (*this).stack_buffer as *mut i8;
         (*this).cursor = &raw mut (*this).stack_buffer as *mut i8;
         (*this).remaining_bytes = Self::STACK_SIZE;
@@ -129,7 +129,7 @@ impl StringBuilder {
     #[inline]
     pub unsafe fn approximate_size_mb(this: *mut Self) -> usize {
         const { assert!(Self::CHUNK_SIZE == MB as usize) };
-        vector::<*mut i8, allocator<*mut i8>>::size(&raw const (*this).chunks)
+        vector::size(&raw const (*this).chunks)
     }
 
     #[inline]
@@ -147,7 +147,7 @@ impl StringBuilder {
         let new_chunk = rt::operator_new_array(rt::array_size::<i8>(chunk_size, 0)) as *mut i8;
         rt::memcpy(new_chunk as *mut rt::c_void, (*this).start as *const rt::c_void, used);
         if matches!((*this).on_growth, OnGrowth::KeepOldChunks) {
-            vector::<*mut i8, allocator<*mut i8>>::push_back_copy(&raw mut (*this).chunks, new_chunk);
+            vector::push_back_copy(&raw mut (*this).chunks, new_chunk);
         } else if (*this).start != &raw mut (*this).stack_buffer as *mut i8 {
             if !(*this).start.is_null() {
                 rt::operator_delete_array((*this).start as *mut rt::c_void);

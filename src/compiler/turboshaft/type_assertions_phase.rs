@@ -48,10 +48,10 @@ impl TypeAssertionsPhase {
             AssertTypesReducer,
             TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             AssemblerAssertTypesReducer,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
         >(data, temp_zone);
     }
 }

@@ -4,6 +4,7 @@
 //
 // From include/cppgc/internal/name-trait.h
 
+use std::ptr;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait};
 use crate::include::cppgc::name_provider::{HIDDEN_NAME, NameProvider};
@@ -2202,7 +2203,7 @@ impl NameTrait<unified_heap_snapshot_unittest::GCed> {
     ) -> HeapObjectName {
         Self::get_name_for(
             if (obj as *const unified_heap_snapshot_unittest::GCed).is_null() {
-                std::ptr::null::<NameProvider>()
+                ptr::null()
             } else {
                 (obj as *const u8).add(size_of::<BaseWithoutName>()) as *const NameProvider
             },

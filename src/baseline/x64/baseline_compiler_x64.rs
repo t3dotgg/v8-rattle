@@ -18,12 +18,11 @@ use crate::src::codegen::x64::register_x64::{
     JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER, JS_FUNCTION_REGISTER, RBP, RSP, Register, SCRATCH_REGISTER,
 };
 use crate::src::common::globals::MAX_INT;
-use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::{Handle, handle_local_isolate};
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -34,19 +33,20 @@ pub const FALLBACK_BUILTIN_CALL_JUMP_MODE_FOR_BASELINE: BuiltinCallJumpMode = Bu
 
 impl BaselineCompiler {
     pub unsafe fn prologue(this: *mut Self) {
+        // DCHECK_EQ(JS_FUNCTION_REGISTER, JAVA_SCRIPT_CALL_TARGET_REGISTER);
         let max_frame_size = BytecodeArray::max_frame_size((*this).bytecode.arrow().arrow());
-        Self::call_builtin_4::<
-            Register,
-            Register,
-            Register,
-            i32,
-            Register,
-            Handle<BytecodeArray>,
-            BaselineOutOfLinePrologueDescriptor,
-            0,
-            0,
-            { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_6_args::<
             { builtin::BaselineOutOfLinePrologue },
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            BaselineOutOfLinePrologueDescriptor,
+            _,
+            _,
+            { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT },
         >(
             this,
             CONTEXT_REGISTER,
@@ -63,13 +63,13 @@ impl BaselineCompiler {
         // Inlined register frame fill
         let new_target_or_generator_register =
             BytecodeArray::incoming_new_target_or_generator_register((*this).bytecode.arrow().arrow());
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             MacroAssembler::cmp_object(
                 BaselineAssembler::masm(&raw mut (*this).basm),
                 INTERPRETER_ACCUMULATOR_REGISTER,
-                Handle::<Object>::from_handle::<ReadOnly<Undefined>>(handle_local_isolate::<
-                    TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
+                Handle::from_handle(handle_local_isolate::<
                     ReadOnly<Undefined>,
+                    TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
                 >(
                     ReadOnlyRoots::from_local_isolate((*this).local_isolate).undefined_value(),
                     (*this).local_isolate,
@@ -82,14 +82,15 @@ impl BaselineCompiler {
         let new_target_index = new_target_or_generator_register.index();
         let has_new_target = new_target_index != MAX_INT;
         if has_new_target {
+            rt::dcheck!(new_target_index <= register_count);
             for _ in 0..new_target_index {
-                BaselineAssembler::push::<Register, PushHelper<Register>>(
+                BaselineAssembler::push::<_, PushHelper<Register>>(
                     &raw mut (*this).basm,
                     INTERPRETER_ACCUMULATOR_REGISTER,
                 );
             }
             // Push new_target_or_generator.
-            BaselineAssembler::push::<Register, PushHelper<Register>>(
+            BaselineAssembler::push::<_, PushHelper<Register>>(
                 &raw mut (*this).basm,
                 JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER,
             );
@@ -98,7 +99,7 @@ impl BaselineCompiler {
         if register_count < 2 * loop_unroll_size {
             // If the frame is small enough, just unroll the frame fill completely.
             for _ in 0..register_count {
-                BaselineAssembler::push::<Register, PushHelper<Register>>(
+                BaselineAssembler::push::<_, PushHelper<Register>>(
                     &raw mut (*this).basm,
                     INTERPRETER_ACCUMULATOR_REGISTER,
                 );
@@ -107,7 +108,7 @@ impl BaselineCompiler {
             // Extract the first few registers to round to the unroll size.
             let first_registers = register_count % loop_unroll_size;
             for _ in 0..first_registers {
-                BaselineAssembler::push::<Register, PushHelper<Register>>(
+                BaselineAssembler::push::<_, PushHelper<Register>>(
                     &raw mut (*this).basm,
                     INTERPRETER_ACCUMULATOR_REGISTER,
                 );
@@ -117,15 +118,16 @@ impl BaselineCompiler {
             BaselineAssembler::move_i32(&raw mut (*this).basm, scratch, register_count / loop_unroll_size);
             // We enter the loop unconditionally, so make sure we need to loop at least
             // once.
+            rt::dcheck!(register_count / loop_unroll_size > 0);
             let mut loop_ = Label::new();
             BaselineAssembler::bind(&raw mut (*this).basm, &raw mut loop_);
             for _ in 0..loop_unroll_size {
-                BaselineAssembler::push::<Register, PushHelper<Register>>(
+                BaselineAssembler::push::<_, PushHelper<Register>>(
                     &raw mut (*this).basm,
                     INTERPRETER_ACCUMULATOR_REGISTER,
                 );
             }
-            Assembler::decl::<Register>(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, scratch);
+            Assembler::decl(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, scratch);
             Assembler::j(
                 BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
                 Condition::Greater,
@@ -137,19 +139,15 @@ impl BaselineCompiler {
 
     pub unsafe fn verify_frame_size(this: *mut Self) {
         BaselineAssembler::move__2(&raw mut (*this).basm, SCRATCH_REGISTER, RSP);
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
             SCRATCH_REGISTER,
-            Immediate::new(round_up_x_i32(
+            Immediate::new(round_up_value_i32(
                 UnoptimizedFrameConstants::FIXED_FRAME_SIZE_FROM_FP
                     .wrapping_add(BytecodeArray::frame_size((*this).bytecode.arrow().arrow())),
                 1,
             )),
         );
-        Assembler::cmpq::<Register, Register>(
-            BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
-            SCRATCH_REGISTER,
-            RBP,
-        );
+        Assembler::cmpq(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, SCRATCH_REGISTER, RBP);
     }
 }

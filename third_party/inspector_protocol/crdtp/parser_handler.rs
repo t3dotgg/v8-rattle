@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/parser_handler.h
 
+use std::ptr;
 use crate::lib::memory::Delete;
 use crate::lib::span::span;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
@@ -111,7 +112,7 @@ pub struct ParserHandlerVtable {
 
 pub static PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ParserHandlerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParserHandlerVtable {
         destroy: ParserHandler::destroy,
         delete: |p0| unsafe {

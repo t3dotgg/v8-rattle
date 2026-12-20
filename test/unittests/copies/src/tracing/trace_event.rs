@@ -152,11 +152,7 @@ pub unsafe fn add_trace_event_arg1_val_convertable_to_trace_format_mock(
     let mut arg_names: [*const i8; 2] = [arg1_name, arg2_name];
     let mut arg_types = rt::room!([u8; 2]);
     let mut arg_values = rt::room!([usize; 2]);
-    set_trace_value_unique_ptr::<ConvertableToTraceFormatMock>(
-        unique_ptr::<ConvertableToTraceFormatMock, default_delete<ConvertableToTraceFormatMock>>::new_move(arg1_val),
-        &raw mut arg_types[0],
-        &raw mut arg_values[0],
-    );
+    set_trace_value_unique_ptr(unique_ptr::new_move(arg1_val), &raw mut arg_types[0], &raw mut arg_values[0]);
     set_trace_value_convertable_to_trace_format(
         *arg2_val as *mut ConvertableToTraceFormat,
         &raw mut arg_types[1],

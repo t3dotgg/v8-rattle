@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/simplify-tf-loops.cc, src/compiler/turboshaft/simplify-tf-loops.h
 
+use std::ptr;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, phi_representation_of};
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -44,7 +45,7 @@ pub struct SimplifyTFLoopsVtable {
 
 pub static SIMPLIFY_TF_LOOPS_VTABLE: rt::Const<(rt::VTable<SimplifyTFLoopsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifyTFLoopsVtable {
         destroy: SimplifyTFLoops::destroy,
         delete: |p0| unsafe {
@@ -65,7 +66,7 @@ impl SimplifyTFLoops {
         if Node::input_count(node) <= 2 {
             return Reducer::no_change();
         }
-        let new_loop = TFGraph::new_node_node_operator_node(
+        let new_loop = TFGraph::new_node_with_2_nodes(
             MachineGraph::graph((*this).mcgraph),
             CommonOperatorBuilder::loop_(MachineGraph::common((*this).mcgraph), 2, &FeedbackSource::new()),
             Node::input_at(node, 0),
@@ -85,7 +86,7 @@ impl SimplifyTFLoops {
                 let mut edge = begin.deref();
                 let use_ = edge.from();
                 if !NodeProperties::is_phi(use_) {
-                    <SmallVector<Edge, 4>>::emplace_back(control_uses, &raw mut edge);
+                    SmallVector::emplace_back(control_uses, &raw mut edge);
                     break 'next;
                 }
                 let dominating_input = Node::input_at(use_, 0);
@@ -105,7 +106,7 @@ impl SimplifyTFLoops {
                         )
                     },
                 );
-                let new_phi = TFGraph::new_node_node_node_operator_3(
+                let new_phi = TFGraph::new_node_with_3_nodes(
                     MachineGraph::graph((*this).mcgraph),
                     if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
                         CommonOperatorBuilder::phi(
@@ -126,9 +127,7 @@ impl SimplifyTFLoops {
             }
             UseEdgesIterator::inc(&raw mut begin);
         }
-        for edge in
-            rt::values(<SmallVector<Edge, 4>>::begin_mut(control_uses), <SmallVector<Edge, 4>>::end_mut(control_uses))
-        {
+        for edge in rt::values(SmallVector::begin_mut(control_uses), SmallVector::end_mut(control_uses)) {
             if edge.from() != new_loop {
                 Node::replace_input(edge.from(), edge.index(), new_loop);
             }

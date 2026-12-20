@@ -4,7 +4,8 @@
 //
 // From src/maglev/maglev-pre-regalloc-codegen-processors.h
 
-use crate::include::v8_maybe;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::map::{MapIteratorNodeUse, MapNodeUse, ne};
 use crate::lib::memory::allocator;
 use crate::lib::tree::TreeNodeNodeUse;
@@ -17,7 +18,7 @@ use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler::backend::instruction::UnallocatedOperand;
 use crate::src::execution::frames::{BuiltinContinuationFrameInfo, FastConstructStubFrameInfo, UnoptimizedFrameInfo};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
@@ -63,7 +64,7 @@ use crate::src::maglev::maglev_ir::{
     ConstructForwardVarargs, ConstructWithSpread, ConvertHoleToUndefined, ConvertReceiver, CreateArrayLiteral,
     CreateClosure, CreateFastArrayElements, CreateFunctionContext, CreateObjectLiteral, CreateRegExpLiteral,
     CreateShallowArrayLiteral, CreateShallowObjectLiteral, Dead, DeadValue, DebugBreak, DefineKeyedOwnGeneric,
-    DefineNamedOwnGeneric, DeleteProperty, Deopt, DeoptFrame, DeoptInfo, EagerDeoptInfo, EnsureWritableFastElements,
+    DefineNamedOwnGeneric, DeleteProperty, Deopt, DeoptFrame, DeoptInfo, EnsureWritableFastElements,
     ExtendPropertiesBackingStore, FastCreateClosure, Float64Abs, Float64Add, Float64Compare, Float64Constant,
     Float64CountLeadingZeros, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Unary,
     Float64Max, Float64Min, Float64Modulus, Float64Multiply, Float64Negate, Float64Round, Float64RoundToFloat32,
@@ -83,8 +84,8 @@ use crate::src::maglev::maglev_ir::{
     Int32Increment, Int32IncrementWithOverflow, Int32ModulusWithOverflow, Int32Multiply, Int32MultiplyOverflownBits,
     Int32MultiplyWithOverflow, Int32NegateWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical,
     Int32Subtract, Int32SubtractWithOverflow, Int32ToBoolean, Int32ToNumber, Int32ToString, Int32ToUint8Clamped,
-    IntPtrConstant, IntPtrToBoolean, IntPtrToNumber, InterpretedDeoptFrame, Jump, JumpLoop, LazyDeoptInfo,
-    LoadContextSlot, LoadContextSlotNoCells, LoadDataViewByteLength, LoadDataViewDataPointer, LoadDictionaryField,
+    IntPtrConstant, IntPtrToBoolean, IntPtrToNumber, InterpretedDeoptFrame, Jump, JumpLoop, LoadContextSlot,
+    LoadContextSlotNoCells, LoadDataViewByteLength, LoadDataViewDataPointer, LoadDictionaryField,
     LoadDoubleConstantTypedArrayElement, LoadDoubleDataViewElement, LoadDoubleTypedArrayElement, LoadEnumCacheLength,
     LoadFixedArrayElement, LoadFixedDoubleArrayElement, LoadFloat64, LoadGlobal, LoadHoleyFixedDoubleArrayElement,
     LoadInt32, LoadInt32DataViewElement, LoadNamedFromSuperGeneric, LoadNamedGeneric,
@@ -117,6 +118,7 @@ use crate::src::maglev::maglev_ir::{
     UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag,
     UnwrapStringWrapper, UpdateJSArrayLength, ValueNode, ValueRepresentation, VirtualObject, WeakMapPrototypeGet,
 };
+use crate::src::maglev::maglev_loop_peeler::ForEachInput;
 use crate::src::maglev::maglev_regalloc::{RegallocBlockInfo, RegallocLoopInfo};
 use crate::src::maglev::maglev_regalloc_data::{ALLOCATABLE_DOUBLE_REGISTER_COUNT, ALLOCATABLE_GENERAL_REGISTER_COUNT};
 use crate::src::maglev::maglev_regalloc_node_info::{
@@ -171,10 +173,7 @@ impl RegallocNodeInfoAllocationProcessor {
     ) -> ProcessResult {
         NodeBase::set_regalloc_info(
             node,
-            Zone::make::<RegallocNodeInfo>(
-                (*this).zone,
-                RegallocNodeInfo::new((*this).zone, NodeBase::input_count(node)),
-            ),
+            Zone::make((*this).zone, RegallocNodeInfo::new((*this).zone, NodeBase::input_count(node))),
         );
         ProcessResult::Continue
     }
@@ -4435,11 +4434,7 @@ pub struct MaxCallDepthProcessor {
 impl MaxCallDepthProcessor {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            max_call_stack_args: 0,
-            max_deopted_stack_size: 0,
-            last_seen_unit: std::ptr::null::<MaglevCompilationUnit>(),
-        }
+        Self { max_call_stack_args: 0, max_deopted_stack_size: 0, last_seen_unit: ptr::null() }
     }
 
     #[inline]
@@ -4746,17 +4741,13 @@ impl LiveRangeAndNextUseProcessor {
         Self {
             compilation_info: (*other).compilation_info,
             regalloc_block_info: (*other).regalloc_block_info,
-            loop_used_nodes: vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::new_move(
-                &raw mut (*other).loop_used_nodes,
-            ),
+            loop_used_nodes: vector::new_move(&raw mut (*other).loop_used_nodes),
             next_node_id: (*other).next_node_id,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::destroy_2(&raw mut (*this).loop_used_nodes);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).loop_used_nodes); }
 }
 
 rt::forward!(LiveRangeAndNextUseProcessor as Destroy: destroy(this: *mut Self) = Self::destroy);
@@ -4793,7 +4784,7 @@ impl LiveRangeAndNextUseProcessor {
         Self {
             compilation_info,
             regalloc_block_info,
-            loop_used_nodes: vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::new(),
+            loop_used_nodes: vector::new(),
             next_node_id: FIRST_VALID_NODE_ID,
         }
     }
@@ -4816,10 +4807,7 @@ impl LiveRangeAndNextUseProcessor {
                 (*v).first_call = INVALID_NODE_ID;
                 (*v).last_call = INVALID_NODE_ID;
                 (*v).header = block;
-                vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::push_back_move_2(
-                    &raw mut (*this).loop_used_nodes,
-                    t.live(),
-                );
+                vector::push_back_move_2(&raw mut (*this).loop_used_nodes, t.live());
             }
         }
         BlockProcessResult::Continue
@@ -4841,7 +4829,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<T, NodeT>::properties::<U>(node as *const NodeTMixin<T, NodeT>)).is_call()
+            && (*NodeTMixin::properties::<U>(node as *const NodeTMixin<T, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4849,7 +4837,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses::<NodeT>(this, node, state);
+        Self::mark_input_uses(this, node, state);
         ProcessResult::Continue
     }
 
@@ -4869,10 +4857,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::properties::<T>(
-                node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
-            ))
-            .is_call()
+            && (*NodeTMixin::properties::<T>(node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4880,7 +4865,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_2::<NodeT>(this, node, state);
+        Self::mark_input_uses_2(this, node, state);
         ProcessResult::Continue
     }
 
@@ -4900,7 +4885,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<T, NodeT>::properties::<U>(node as *const NodeTMixin<T, NodeT>)).is_call()
+            && (*NodeTMixin::properties::<U>(node as *const NodeTMixin<T, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4908,7 +4893,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses::<NodeT>(this, node, state);
+        Self::mark_input_uses(this, node, state);
         ProcessResult::Continue
     }
 
@@ -4928,10 +4913,8 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::properties::<NodeT>(
-                node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
-            ))
-            .is_call()
+            && (*NodeTMixin::properties::<NodeT>(node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>))
+                .is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4939,7 +4922,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_4::<NodeT>(this, node, state);
+        Self::mark_input_uses_4(this, node, state);
         ProcessResult::Continue
     }
 
@@ -4959,10 +4942,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::properties::<T>(
-                node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
-            ))
-            .is_call()
+            && (*NodeTMixin::properties::<T>(node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4970,7 +4950,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_3::<NodeT>(this, node, state);
+        Self::mark_input_uses_3(this, node, state);
         ProcessResult::Continue
     }
 
@@ -4990,7 +4970,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<T, NodeT>::properties::<NodeT>(node as *const NodeTMixin<T, NodeT>)).is_call()
+            && (*NodeTMixin::properties::<NodeT>(node as *const NodeTMixin<T, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -4998,7 +4978,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_2::<NodeT>(this, node, state);
+        Self::mark_input_uses_2(this, node, state);
         ProcessResult::Continue
     }
 
@@ -5019,10 +4999,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<UnconditionalControlNode, NodeT>::properties::<T>(
-                node as *const NodeTMixin<UnconditionalControlNode, NodeT>,
-            ))
-            .is_call()
+            && (*NodeTMixin::properties::<T>(node as *const NodeTMixin<UnconditionalControlNode, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -5050,7 +5027,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<T, NodeT>::properties::<NodeT>(node as *const NodeTMixin<T, NodeT>)).is_call()
+            && (*NodeTMixin::properties::<NodeT>(node as *const NodeTMixin<T, NodeT>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -5058,7 +5035,7 @@ impl LiveRangeAndNextUseProcessor {
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_3::<NodeT>(this, node, state);
+        Self::mark_input_uses_3(this, node, state);
         ProcessResult::Continue
     }
 
@@ -5098,7 +5075,7 @@ impl LiveRangeAndNextUseProcessor {
                 );
             },
         );
-        Self::mark_checkpoint_nodes_eager_deopt_info(
+        Self::mark_checkpoint_nodes(
             this,
             node as *mut NodeBase,
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
@@ -5124,14 +5101,14 @@ impl LiveRangeAndNextUseProcessor {
                 );
             },
         );
-        Self::mark_checkpoint_nodes_eager_deopt_info(
+        Self::mark_checkpoint_nodes(
             this,
             node as *mut NodeBase,
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             loop_used_nodes,
             state,
         );
-        Self::mark_checkpoint_nodes_lazy_deopt_info(
+        Self::mark_checkpoint_nodes(
             this,
             node as *mut NodeBase,
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
@@ -5157,13 +5134,50 @@ impl LiveRangeAndNextUseProcessor {
                 );
             },
         );
-        Self::mark_checkpoint_nodes_lazy_deopt_info(
+        Self::mark_checkpoint_nodes(
             this,
             node as *mut NodeBase,
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             loop_used_nodes,
             state,
         );
+    }
+
+    #[inline]
+    pub unsafe fn mark_checkpoint_nodes<DeoptInfoT: Copy>(
+        this: *mut Self,
+        node: *mut NodeBase,
+        deopt_info: *mut DeoptInfoT,
+        loop_used_nodes: *mut LoopUsedNodes,
+        state: *const ProcessingState,
+    ) where
+        DeoptInfoT: ForEachInput<ValueNode> + ForEachInput<ValueNode>,
+    {
+        let use_id = NodeBase::id(node) as i32;
+        if !DeoptInfo::has_input_locations(deopt_info as *const DeoptInfo) {
+            let mut count: usize = 0;
+            <DeoptInfoT as ForEachInput<ValueNode>>::for_each_input(deopt_info, {
+                let count = &raw mut count;
+                move |_: *mut ValueNode| {
+                    *count = (*count).wrapping_add(1);
+                }
+            });
+            DeoptInfo::initialize_input_locations(
+                deopt_info as *mut DeoptInfo,
+                MaglevCompilationInfo::zone((*this).compilation_info),
+                count,
+            );
+        }
+        let mut input = DeoptInfo::input_locations(deopt_info as *const DeoptInfo);
+        <DeoptInfoT as ForEachInput<ValueNode>>::for_each_input(deopt_info, {
+            let input = &raw mut input;
+            move |node: *mut ValueNode| {
+                Self::mark_use(this, node, use_id as u32, *input, loop_used_nodes);
+                *input = (*input).add(1);
+            }
+        });
+        let _cmp = cmp_eq_impl_ptr_6(input, DeoptInfo::input_locations_end(deopt_info as *const DeoptInfo));
+        rt::check!(_cmp, v8_fatal, c"input == deopt_info->input_locations_end()");
     }
 
     #[inline]
@@ -5175,8 +5189,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<ValueNode, Phi>::properties::<NodeBase>(node as *const NodeTMixin<ValueNode, Phi>))
-                .is_call()
+            && (*NodeTMixin::properties::<NodeBase>(node as *const NodeTMixin<ValueNode, Phi>)).is_call()
             && BasicBlock::has_state((*loop_used_nodes).header)
         {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
@@ -5199,13 +5212,19 @@ impl LiveRangeAndNextUseProcessor {
             v
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
-        if !loop_used_nodes.is_null() && (*NodeTMixin::<NodeTMixin<Node, ReduceInterruptBudgetForLoop>, ReduceInterruptBudgetForLoop>::properties::<ReduceInterruptBudgetForLoop>(node as *const NodeTMixin<NodeTMixin<Node, ReduceInterruptBudgetForLoop>, ReduceInterruptBudgetForLoop>)).is_call() && BasicBlock::has_state((*loop_used_nodes).header) {
+        if !loop_used_nodes.is_null()
+            && (*NodeTMixin::properties::<ReduceInterruptBudgetForLoop>(
+                node as *const NodeTMixin<NodeTMixin<Node, ReduceInterruptBudgetForLoop>, ReduceInterruptBudgetForLoop>,
+            ))
+            .is_call()
+            && BasicBlock::has_state((*loop_used_nodes).header)
+        {
             if (*loop_used_nodes).first_call == INVALID_NODE_ID {
                 (*loop_used_nodes).first_call = NodeBase::id(node as *const NodeBase);
             }
             (*loop_used_nodes).last_call = NodeBase::id(node as *const NodeBase);
         }
-        Self::mark_input_uses_4::<ReduceInterruptBudgetForLoop>(this, node, state);
+        Self::mark_input_uses_4(this, node, state);
         ProcessResult::Continue
     }
 
@@ -5222,7 +5241,7 @@ impl LiveRangeAndNextUseProcessor {
         });
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if !loop_used_nodes.is_null()
-            && (*NodeTMixin::<NodeTMixin<ValueNode, VirtualObject>, VirtualObject>::properties::<NodeBase>(
+            && (*NodeTMixin::properties::<NodeBase>(
                 node as *const NodeTMixin<NodeTMixin<ValueNode, VirtualObject>, VirtualObject>,
             ))
             .is_call()
@@ -5262,32 +5281,34 @@ impl LiveRangeAndNextUseProcessor {
         let predecessor_id = BasicBlock::predecessor_id(ProcessingState::block(state));
         let target = UnconditionalControlNode::target(&raw const (*node).base.base.base.base);
         let use_ = NodeBase::id(&raw const (*node).base.base.base.base.base.base);
+        // DCHECK(!loop_used_nodes.empty());
         rt::object!(
-            loop_used_nodes = LoopUsedNodes::construct_move(
-                vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::back_mut(&raw mut (*this).loop_used_nodes)
-            )
+            loop_used_nodes = LoopUsedNodes::construct_move(vector::back_mut(&raw mut (*this).loop_used_nodes))
         );
-        vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::pop_back_2(&raw mut (*this).loop_used_nodes);
+        vector::pop_back_2(&raw mut (*this).loop_used_nodes);
+        rt::dcheck!((*loop_used_nodes).header == target);
         let outer_loop_used_nodes = Self::get_current_loop_used_nodes(this);
         if BasicBlock::has_phi(target) {
             let range = BasicBlock::phis(target);
-            let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-            let end = <ThreadedListBase<Phi>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
-                let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
+                rt::dcheck!(ValueNode::is_used(phi as *const ValueNode));
                 let input = NodeBase::input_mut(&raw mut (*phi).base.base, predecessor_id);
                 Self::mark_use(this, input.node(), use_, input.location(), outer_loop_used_nodes);
-                <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         }
+        rt::dcheck!((*loop_used_nodes).header == target);
         if !MapNodeUse::empty(&raw const (*loop_used_nodes).used_nodes) {
             // Try to avoid unnecessary reloads or spills across the back-edge based
             // on use positions and calls inside the loop.
             let loop_info = &raw mut (*RawHashSetIteratorU32FlatHashMapPolicyRegallocLoopInfo::arrow(
                 &raw_hash_set_2::<FlatHashMapPolicy<u32, RegallocLoopInfo>>::emplace::<
-                    *mut u32,
-                    *mut Zone,
                     u32,
+                    *mut Zone,
+                    *mut u32,
                     *mut Zone,
                     RegallocLoopInfo,
                 >(
@@ -5300,7 +5321,7 @@ impl LiveRangeAndNextUseProcessor {
             .second;
             let mut begin = MapNodeUse::begin_mut(&raw mut (*loop_used_nodes).used_nodes);
             let end = MapNodeUse::end_mut(&raw mut (*loop_used_nodes).used_nodes);
-            while ne::<*mut ValueNode, LiveRangeAndNextUseProcessorNodeUse, TreeNodeNodeUse>(begin, end) {
+            while ne(begin, end) {
                 let p = *MapIteratorNodeUse::deref(&raw const begin);
                 // If the node is used before the first call and after the last call,
                 // keep it in a register across the back-edge.
@@ -5309,7 +5330,7 @@ impl LiveRangeAndNextUseProcessor {
                         || (p.second.first_register_use <= (*loop_used_nodes).first_call
                             && p.second.last_register_use > (*loop_used_nodes).last_call))
                 {
-                    ZoneList::<*mut ValueNode>::add_2(
+                    ZoneList::add_2(
                         &raw mut (*loop_info).reload_hints,
                         p.first,
                         MaglevCompilationInfo::zone((*this).compilation_info),
@@ -5322,7 +5343,7 @@ impl LiveRangeAndNextUseProcessor {
                         && p.second.first_register_use > (*loop_used_nodes).first_call
                         && p.second.last_register_use <= (*loop_used_nodes).last_call)
                 {
-                    ZoneList::<*mut ValueNode>::add_2(
+                    ZoneList::add_2(
                         &raw mut (*loop_info).spill_hints,
                         p.first,
                         MaglevCompilationInfo::zone((*this).compilation_info),
@@ -5341,7 +5362,7 @@ impl LiveRangeAndNextUseProcessor {
             let mut i: i32 = 0;
             let mut begin_2 = MapNodeUse::begin_mut(&raw mut (*loop_used_nodes).used_nodes);
             let end_2 = MapNodeUse::end_mut(&raw mut (*loop_used_nodes).used_nodes);
-            while ne::<*mut ValueNode, LiveRangeAndNextUseProcessorNodeUse, TreeNodeNodeUse>(begin_2, end_2) {
+            while ne(begin_2, end_2) {
                 let parts = MapIteratorNodeUse::deref(&raw const begin_2);
                 let used_node = &raw const (*parts).first;
                 let input_pair = used_node_inputs.index(i as usize);
@@ -5392,22 +5413,22 @@ impl LiveRangeAndNextUseProcessor {
         }
         let loop_used_nodes = Self::get_current_loop_used_nodes(this);
         let phis = BasicBlock::phis(target);
-        let mut it = <ThreadedListBase<Phi>>::begin_mut(phis);
+        let mut it = ThreadedListBase::begin_mut(phis);
         while !{
-            let a = <ThreadedListBase<Phi>>::end_mut(phis);
+            let a = ThreadedListBase::end_mut(phis);
             it.eq(a)
         } {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut it);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut it);
             if !ValueNode::is_used(phi as *const ValueNode) {
                 // Skip unused phis -- we're processing phis out of order with the dead
                 // node sweeping processor, so we will still observe unused phis here.
                 // We can eagerly remove them while we're at it so that the dead node
                 // sweeping processor doesn't have to revisit them.
-                it = <ThreadedListBase<Phi>>::remove_at(phis, it);
+                it = ThreadedListBase::remove_at(phis, it);
             } else {
                 let input = NodeBase::input_mut(&raw mut (*phi).base.base, i);
                 Self::mark_use(this, input.node(), use_, input.location(), loop_used_nodes);
-                <ThreadedListBaseIterator<Phi>>::inc(&raw mut it);
+                ThreadedListBaseIterator::inc(&raw mut it);
             }
         }
     }
@@ -5431,10 +5452,10 @@ impl LoopUsedNodes {
 impl LiveRangeAndNextUseProcessor {
     #[inline]
     pub unsafe fn get_current_loop_used_nodes(this: *mut Self) -> *mut LoopUsedNodes {
-        if vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::empty(&raw const (*this).loop_used_nodes) {
-            return std::ptr::null_mut::<LoopUsedNodes>();
+        if vector::empty(&raw const (*this).loop_used_nodes) {
+            return ptr::null_mut();
         }
-        vector::<LoopUsedNodes, allocator<LoopUsedNodes>>::back_mut(&raw mut (*this).loop_used_nodes)
+        vector::back_mut(&raw mut (*this).loop_used_nodes)
     }
 
     #[inline]
@@ -5445,6 +5466,8 @@ impl LiveRangeAndNextUseProcessor {
         input: *mut InputLocation,
         loop_used_nodes: *mut LoopUsedNodes,
     ) {
+        // DCHECK(!node->Is<Identity>());
+        rt::dcheck!(!ValueNode::regalloc_info(node).is_null());
         RegallocValueNodeInfo::record_next_use(ValueNode::regalloc_info(node), use_id, input);
         // If we are in a loop, loop_used_nodes is non-null. In this case, check if
         // the incoming node is from outside the loop, and make sure to extend its
@@ -5455,13 +5478,10 @@ impl LiveRangeAndNextUseProcessor {
             // on loop entry, and therefore has to be alive across the loop back edge
             // too.
             if NodeBase::id(&raw const (*node).base.base) < BasicBlock::first_id((*loop_used_nodes).header) {
-                let it = MapNodeUse::emplace::<
-                    *mut *mut ValueNode,
-                    *mut LiveRangeAndNextUseProcessorNodeUse,
-                    TreeNodeNodeUse,
-                    *mut *mut ValueNode,
+                let it = MapNodeUse::emplace_ref::<
                     LiveRangeAndNextUseProcessorNodeUse,
-                    (),
+                    LiveRangeAndNextUseProcessorNodeUse,
+                    TreeNodeNodeUse,
                 >(
                     &raw mut (*loop_used_nodes).used_nodes,
                     &raw mut node,
@@ -5487,78 +5507,6 @@ impl LiveRangeAndNextUseProcessor {
                 }
             }
         }
-    }
-
-    #[inline]
-    pub unsafe fn mark_checkpoint_nodes_eager_deopt_info(
-        this: *mut Self,
-        node: *mut NodeBase,
-        deopt_info: *mut EagerDeoptInfo,
-        loop_used_nodes: *mut LoopUsedNodes,
-        state: *const ProcessingState,
-    ) {
-        let use_id = NodeBase::id(node) as i32;
-        if !DeoptInfo::has_input_locations(deopt_info as *const DeoptInfo) {
-            let mut count: usize = 0;
-            EagerDeoptInfo::for_each_input(deopt_info, {
-                let count = &raw mut count;
-                move |_: *mut ValueNode| {
-                    *count = (*count).wrapping_add(1);
-                }
-            });
-            DeoptInfo::initialize_input_locations(
-                deopt_info as *mut DeoptInfo,
-                MaglevCompilationInfo::zone((*this).compilation_info),
-                count,
-            );
-        }
-        let mut input = DeoptInfo::input_locations(deopt_info as *const DeoptInfo);
-        EagerDeoptInfo::for_each_input(deopt_info, {
-            let input = &raw mut input;
-            move |node: *mut ValueNode| {
-                Self::mark_use(this, node, use_id as u32, *input, loop_used_nodes);
-                *input = (*input).add(1);
-            }
-        });
-        let _cmp =
-            cmp_eq_impl_ptr_6::<InputLocation>(input, DeoptInfo::input_locations_end(deopt_info as *const DeoptInfo));
-        rt::check!(_cmp, v8_fatal, c"input == deopt_info->input_locations_end()");
-    }
-
-    #[inline]
-    pub unsafe fn mark_checkpoint_nodes_lazy_deopt_info(
-        this: *mut Self,
-        node: *mut NodeBase,
-        deopt_info: *mut LazyDeoptInfo,
-        loop_used_nodes: *mut LoopUsedNodes,
-        state: *const ProcessingState,
-    ) {
-        let use_id = NodeBase::id(node) as i32;
-        if !DeoptInfo::has_input_locations(deopt_info as *const DeoptInfo) {
-            let mut count: usize = 0;
-            LazyDeoptInfo::for_each_input(deopt_info, {
-                let count = &raw mut count;
-                move |_: *mut ValueNode| {
-                    *count = (*count).wrapping_add(1);
-                }
-            });
-            DeoptInfo::initialize_input_locations(
-                deopt_info as *mut DeoptInfo,
-                MaglevCompilationInfo::zone((*this).compilation_info),
-                count,
-            );
-        }
-        let mut input = DeoptInfo::input_locations(deopt_info as *const DeoptInfo);
-        LazyDeoptInfo::for_each_input(deopt_info, {
-            let input = &raw mut input;
-            move |node: *mut ValueNode| {
-                Self::mark_use(this, node, use_id as u32, *input, loop_used_nodes);
-                *input = (*input).add(1);
-            }
-        });
-        let _cmp =
-            cmp_eq_impl_ptr_6::<InputLocation>(input, DeoptInfo::input_locations_end(deopt_info as *const DeoptInfo));
-        rt::check!(_cmp, v8_fatal, c"input == deopt_info->input_locations_end()");
     }
 }
 
@@ -5587,5 +5535,5 @@ where
 rt::forward!(LiveRangeAndNextUseProcessor as MarkInputUses<JumpLoop>: mark_input_uses(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) = Self::mark_input_uses_jump_loop);
 rt::forward!(LiveRangeAndNextUseProcessor as MarkInputUses<Jump>: mark_input_uses(this: *mut Self, node: *mut Jump, state: *const ProcessingState) = Self::mark_input_uses_jump);
 rt::forward!(LiveRangeAndNextUseProcessor as MarkInputUses<CheckpointedJump>: mark_input_uses(this: *mut Self, node: *mut CheckpointedJump, state: *const ProcessingState) = Self::mark_input_uses_checkpointed_jump);
-rt::forward!(LoopUsedNodes as ConstructMove<*mut LoopUsedNodes, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(LoopUsedNodes as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LoopUsedNodes as Ctor<*mut LoopUsedNodes, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(LoopUsedNodes as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

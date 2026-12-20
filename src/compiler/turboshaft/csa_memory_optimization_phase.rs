@@ -42,7 +42,7 @@ impl CsaMemoryOptimizationPhase {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
             )
         );
         CopyingPhase::run::<
@@ -59,9 +59,9 @@ impl CsaMemoryOptimizationPhase {
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                 >,
             >,
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
             AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
             List1,
         >(data, temp_zone);

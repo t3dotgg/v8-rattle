@@ -101,6 +101,7 @@ impl FrameDescription {
     pub unsafe fn operator_delete(description: *mut rt::c_void) { free(description); }
 
     #[inline]
+    // DCHECK(static_cast<uint32_t>(frame_size) == frame_size);
     pub unsafe fn get_frame_size(this: *const Self) -> u32 { (*this).frame_size as u32 }
 
     #[inline]
@@ -138,14 +139,14 @@ impl FrameDescription {
     /// has 32 bit frame slots.
     #[inline]
     pub unsafe fn set_liftoff_frame_slot32(this: *mut Self, offset: u32, value: i32) {
-        write_unaligned_value_i8::<i32>(Self::get_frame_slot_pointer(this, offset) as *mut i8, value);
+        write_unaligned_value_i8(Self::get_frame_slot_pointer(this, offset) as *mut i8, value);
     }
 
     /// Same as set_frame_slot but also supports the offset to be unaligned (4 Byte
     /// aligned) as liftoff doesn't align frame slots if they aren't references.
     #[inline]
     pub unsafe fn set_liftoff_frame_slot64(this: *mut Self, offset: u32, value: isize) {
-        write_unaligned_value_i8::<isize>(Self::get_frame_slot_pointer(this, offset) as *mut i8, value);
+        write_unaligned_value_i8(Self::get_frame_slot_pointer(this, offset) as *mut i8, value);
     }
 
     #[inline]
@@ -256,6 +257,7 @@ impl FrameDescription {
     pub const ZAP_UINT32: u32 = 0xbeeddead;
 
     #[inline]
+    // DCHECK(offset < frame_size);
     pub unsafe fn get_frame_slot_pointer(this: *mut Self, offset: u32) -> *mut isize {
         (this as usize).wrapping_add(Self::frame_content_offset() as usize).wrapping_add(offset as usize) as *mut isize
     }

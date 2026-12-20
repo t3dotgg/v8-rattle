@@ -14,14 +14,14 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/aggregate_of_impl.h
 
+use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
-    SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
+    SourceModuleSpec, StmtSpec, ThenExportSpec, ThenSettleKind, WrapperKind,
 };
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::distributions::uniform_bit_gen_ref;
-use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
-use crate::lib::array::{array, get_a};
+use crate::lib::array::{array, get_value};
 use crate::lib::json::value::Value;
 use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::memory::allocator;
@@ -38,15 +38,14 @@ use crate::lib::optional::{
     OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType, OptionalElementOfImplCorpusTypeVariantI32,
     OptionalElementOfImplCorpusTypeVariantTuple, OptionalElementOfImplCorpusTypeVariant_4, OptionalI32Tuple,
     OptionalI32TupleBool, OptionalI32TupleU8, OptionalMoveBaseCopyableAnyTupleTuple,
-    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalMoveBaseStringDictionaryEntry, OptionalMoveBaseTrue,
-    OptionalStorageBaseCopyableAnyTuple, OptionalStorageBaseCopyableAnyTupleCopyableAny,
-    OptionalStorageBaseElementOfImplCorpusTypeTupleU8, OptionalStorageBaseElementOfImplCorpusTypeVariantI32,
-    OptionalStorageBaseElementOfImplCorpusTypeVariantVariant_2, OptionalStorageBaseU8Array, OptionalStorageBaseU8List,
-    OptionalStorageBaseVariantTuple, OptionalStringBasicString, OptionalStringTupleCopyableAny, OptionalStringTupleI8,
-    OptionalTupleList, OptionalTupleVariantVariant, OptionalU8List, OptionalU8ListTuple, OptionalU8Tuple,
-    OptionalU8TupleList, OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalU8Vector, OptionalVariantTuple,
-    __optional_copy_base, __optional_destruct_base, __optional_move_base, __optional_storage_base, optional,
-    optional_2,
+    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalStorageBaseCopyableAnyTuple,
+    OptionalStorageBaseCopyableAnyTupleCopyableAny, OptionalStorageBaseElementOfImplCorpusTypeTupleU8,
+    OptionalStorageBaseElementOfImplCorpusTypeVariantI32, OptionalStorageBaseElementOfImplCorpusTypeVariantVariant_2,
+    OptionalStorageBaseU8Array, OptionalStorageBaseU8List, OptionalStorageBaseVariantTuple, OptionalStringBasicString,
+    OptionalStringTupleCopyableAny, OptionalStringTupleI8, OptionalTupleList, OptionalTupleVariantVariant,
+    OptionalU8List, OptionalU8ListTuple, OptionalU8Tuple, OptionalU8TupleList, OptionalU8TupleList_2,
+    OptionalU8TupleTuple, OptionalU8Vector, OptionalVariantTuple, __optional_destruct_base, __optional_storage_base,
+    optional, optional_2,
 };
 use crate::lib::set::SetI32Allocator;
 use crate::lib::string::string;
@@ -66,36 +65,34 @@ use crate::lib::tuple::{
     TupleElementOfImplCorpusTypeRefRefCopyableAny, TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType,
     TupleElementOfImplCorpusTypeVariantList, TupleI32ArbitraryImplBool, TupleI32ArbitraryImplI32,
     TupleI32ArbitraryImplI32ArbitraryImpl, TupleI32I32, TupleI32I32U8, TupleI32I32U8Allocator, TupleI32I32_2,
-    TupleI32OptionalBool, TupleI32OptionalI32, TupleI32OptionalI32Optional, TupleI32Ref, TupleI32RefBool,
-    TupleInRangeImpl, TupleList, TupleListList, TupleOptional, TupleOptionalOptional, TuplePatternNodeU16,
-    TuplePatternNodeU8, TupleSequenceContainerOfImpl, TupleSimd128AggregateOfImpl, TupleSimd128ArraySimd128,
-    TupleSimd128DomainDomain, TupleSimd128DomainDomainDomain, TupleThenSettleKind, TupleTuple, TupleU8List,
-    TupleU8ListTuple, TupleU8ListTupleU8, TupleU8ListU8, TupleU8Optional, TupleU8RefRef, TupleU8RefTuple, TupleVector,
-    TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeElementOfImplBool, TupleWasmOpcodeElementOfImplFuzzBinopOp,
-    TupleWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplWasmOpcode,
-    TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, TupleWrapperKind, apply_4, apply_init_closure,
-    apply_init_closure_2, apply_move_3, apply_move_4, apply_move_7, apply_move_ref, get_copy_0_10, get_copy_0_3,
-    get_copy_0_4, get_copy_0_7, get_copy_0_9, get_copy_0_tuple, get_copy_0_tuple_2, get_copy_1_10, get_copy_1_3,
-    get_copy_1_4, get_copy_1_8, get_copy_1_9, get_copy_1_tuple, get_copy_1_tuple_2, get_copy_2, get_copy_2_2,
-    get_copy_2_3, get_copy_2_tuple, get_copy_3, get_copy_3_2, get_copy_4, get_copy_aggregate_of_impl,
-    get_copy_arbitrary_impl_0, get_copy_arbitrary_impl_1, get_copy_list_0, get_copy_list_1, get_copy_list_tuple,
-    get_copy_sequence_container_of_impl_0, get_copy_sequence_container_of_impl_1, get_copy_tuple, get_copy_tuple_5,
-    get_copy_u8, get_copy_vector, get_mut, get_mut_0, get_mut_0_10, get_mut_0_11, get_mut_0_12, get_mut_0_14,
-    get_mut_0_2, get_mut_0_3, get_mut_0_4, get_mut_0_7, get_mut_0_8, get_mut_0_9, get_mut_0_tuple, get_mut_0_tuple_2,
-    get_mut_0_tuple_3, get_mut_1, get_mut_1_10, get_mut_1_11, get_mut_1_12, get_mut_1_14, get_mut_1_2, get_mut_1_3,
-    get_mut_1_4, get_mut_1_7, get_mut_1_8, get_mut_1_9, get_mut_1_tuple, get_mut_1_tuple_2, get_mut_1_tuple_3,
-    get_mut_2, get_mut_2_2, get_mut_2_3, get_mut_2_5, get_mut_2_tuple, get_mut_2_tuple_2, get_mut_3_3, get_mut_3_tuple,
-    get_mut_3_tuple_2, get_mut_4, get_mut_4_3, get_mut_5, get_mut_6, get_mut_7, get_mut_8, get_mut_aggregate_of_impl,
-    get_mut_optional_0, get_mut_optional_1, get_mut_sequence_container_of_impl_0, get_mut_sequence_container_of_impl_1,
-    get_mut_tuple_optional, get_mut_tuple_ref, get_mut_tuple_ref_2, get_mut_u8_in_range_impl, tuple, tuple_1, tuple_16,
-    tuple_1_3, tuple_1_4, tuple_2_2, tuple_4,
+    TupleI32OptionalBool, TupleI32OptionalI32, TupleI32OptionalI32Optional, TupleI32RefBool, TupleInRangeImpl,
+    TupleList, TupleListList, TupleOptional, TupleOptionalOptional, TuplePatternNodeU16, TuplePatternNodeU8,
+    TupleSequenceContainerOfImpl, TupleSimd128AggregateOfImpl, TupleSimd128ArraySimd128, TupleSimd128DomainDomain,
+    TupleSimd128DomainDomainDomain, TupleThenSettleKind, TupleTuple, TupleU8List, TupleU8ListTuple, TupleU8ListTupleU8,
+    TupleU8ListU8, TupleU8Optional, TupleU8RefRef, TupleU8RefTuple, TupleVector, TupleWasmOpcodeBoolSimd128,
+    TupleWasmOpcodeElementOfImplBool, TupleWasmOpcodeElementOfImplFuzzBinopOp, TupleWasmOpcodeElementOfImplSimd128,
+    TupleWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
+    TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128,
+    TupleWrapperKind, apply_4, apply_init_closure, apply_init_closure_2, apply_move_3, apply_move_4, apply_move_7,
+    apply_move_ref, get_copy_0_10, get_copy_0_3, get_copy_0_4, get_copy_0_7, get_copy_0_9, get_copy_0_tuple,
+    get_copy_0_tuple_2, get_copy_1_10, get_copy_1_3, get_copy_1_4, get_copy_1_8, get_copy_1_9, get_copy_1_tuple,
+    get_copy_1_tuple_2, get_copy_2, get_copy_2_2, get_copy_2_3, get_copy_2_tuple, get_copy_3, get_copy_3_2, get_copy_4,
+    get_copy_aggregate_of_impl, get_copy_arbitrary_impl_0, get_copy_arbitrary_impl_1, get_copy_list_0, get_copy_list_1,
+    get_copy_list_tuple, get_copy_sequence_container_of_impl_0, get_copy_sequence_container_of_impl_1, get_copy_tuple,
+    get_copy_tuple_5, get_copy_u8, get_copy_vector, get_mut, get_mut_0, get_mut_0_10, get_mut_0_11, get_mut_0_12,
+    get_mut_0_14, get_mut_0_2, get_mut_0_3, get_mut_0_4, get_mut_0_7, get_mut_0_8, get_mut_0_9, get_mut_0_tuple,
+    get_mut_0_tuple_2, get_mut_0_tuple_3, get_mut_1, get_mut_1_10, get_mut_1_11, get_mut_1_12, get_mut_1_14,
+    get_mut_1_2, get_mut_1_3, get_mut_1_4, get_mut_1_7, get_mut_1_8, get_mut_1_9, get_mut_1_tuple, get_mut_1_tuple_2,
+    get_mut_1_tuple_3, get_mut_2, get_mut_2_2, get_mut_2_3, get_mut_2_5, get_mut_2_tuple, get_mut_2_tuple_2,
+    get_mut_3_3, get_mut_3_tuple, get_mut_3_tuple_2, get_mut_4, get_mut_4_3, get_mut_5, get_mut_6, get_mut_7,
+    get_mut_8, get_mut_aggregate_of_impl, get_mut_optional_0, get_mut_optional_1, get_mut_sequence_container_of_impl_0,
+    get_mut_sequence_container_of_impl_1, get_mut_tuple_optional, get_mut_tuple_ref, get_mut_tuple_ref_2,
+    get_mut_u8_in_range_impl, tuple, tuple_1, tuple_16, tuple_1_3, tuple_1_4, tuple_2_2, tuple_4,
 };
 use crate::lib::type_traits::integral_constant;
 use crate::lib::utility::{in_place_t, pair};
 use crate::lib::variant::{
-    CopyAssignmentElementOfImplCorpusTypeTuple, UnionElementOfImplCorpusTypeI32, VariantVariant, __traits_2, variant_2,
-    variant_3,
+    CopyAssignmentElementOfImplCorpusTypeTuple, UnionElementOfImplCorpusTypeI32, __traits, variant_2, variant_3,
 };
 use crate::lib::vector::{VectorElementOfImplCorpusTypeVariantI32, vector};
 use crate::src::common::simd128::Simd128;
@@ -134,7 +131,7 @@ use crate::test_::unittests::copies::lib::tuple::{
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImplConstructorOfClosure, OneOfImplI32, OneOfImplRecursionGroup,
+    OneOfImplConstructorOfClosure, OneOfImplI32,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::type_support::{
     get_type_name_if_user_defined_array_type, get_type_name_if_user_defined_driver_action_spec,
@@ -160,7 +157,7 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
     ArbitrarySimdClosure, ArbitrarySimdClosure_2, FuzzBinopOp, FuzzExtMulPairwiseTree,
 };
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
-    ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, StructType, SubType, ValType,
+    ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, StructType,
 };
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
     OperatorBase, OperatorBaseCopyableAnyTuple, StatusOrData, StatusOrDataElementOfImplCorpusTypeVariantI32,
@@ -209,7 +206,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     AggregateOfImplStringValue, AggregateOfImplSubType, AggregateOfImplU16, AggregateOfImplU8,
     AggregateOfImplU8ArbitraryImpl, AggregateOfImplU8Domain, AggregateOfImplU8SequenceContainerOfImplBool,
     AggregateOfImplU8SequenceContainerOfImplI32, AggregateOfImplValType, AggregateOfImplValidateCorpusValueClosure,
-    AggregateOfImplValidateCorpusValueClosureFloat32, AggregateOfImplValidateCorpusValueClosureOpKind,
+    AggregateOfImplValidateCorpusValueClosureConstructorOfClosure, AggregateOfImplValidateCorpusValueClosureFloat32,
+    AggregateOfImplValidateCorpusValueClosureI32, AggregateOfImplValidateCorpusValueClosureOpKind,
     AggregateOfImplValidateCorpusValueClosureSimd128, AggregateOfImplValidateCorpusValueClosureU16,
     AggregateOfImplValidateCorpusValueClosureU8, AggregateOfImplValidateCorpusValueClosureU8Vector,
     AggregateOfImplValidateCorpusValueClosureWasmOpcode, AggregateOfImplWasmOpcode, AggregateOfImplYes,
@@ -253,35 +251,37 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl:
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplNumTypeVariant, MapImplValue, ReversibleMapImplArbitraryFloat32Closure,
-    ReversibleMapImplArbitrarySimdClosure,
+    MapImplValue, ReversibleMapImplArbitraryFloat32Closure, ReversibleMapImplArbitrarySimdClosure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
-    parse_with_domain_tuple, parse_with_domain_tuple_edge_kind, parse_with_domain_tuple_float32,
-    parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_5, parse_with_domain_tuple_wasm_opcode,
-    serialize_with_domain_tuple, serialize_with_domain_tuple_float32, serialize_with_domain_tuple_module,
-    serialize_with_domain_tuple_value_type,
+    parse_with_domain_tuple, parse_with_domain_tuple_edge_kind, parse_with_domain_tuple_field_type,
+    parse_with_domain_tuple_float32, parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_5,
+    parse_with_domain_tuple_wasm_opcode, serialize_with_domain_tuple, serialize_with_domain_tuple_copyable_any_list,
+    serialize_with_domain_tuple_element_of_impl_corpus_type, serialize_with_domain_tuple_float32,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
     InitTraversalContext, InitTraversalContextWasmOpcode, TraversalContext,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
     apply_index_12, apply_index_12_2, apply_index_12_3, apply_index_16, apply_index_16_2, apply_index_1_2,
-    apply_index_2, apply_index_3, apply_index_3_2, apply_index_4_2, apply_index_4_3, apply_index_5, apply_index_5_2,
+    apply_index_2, apply_index_3, apply_index_3_2, apply_index_4, apply_index_4_2, apply_index_5, apply_index_5_2,
     apply_index_9, apply_index_9_2, apply_index_9_3, apply_index_from_value_closure_3, apply_index_get_value_closure_2,
     apply_index_init_with_traversal_ctx_closure_1, apply_index_init_with_traversal_ctx_closure_1_3,
     apply_index_init_with_traversal_ctx_closure_2_2, apply_index_init_with_traversal_ctx_closure_2_3,
     apply_index_update_memory_dictionary_closure_1, apply_index_update_memory_dictionary_closure_1_2,
     apply_index_update_memory_dictionary_closure_1_3, apply_index_update_memory_dictionary_closure_1_4,
     apply_index_update_memory_dictionary_closure_2_2, apply_index_update_memory_dictionary_closure_2_3,
-    apply_index_update_memory_dictionary_closure_3, apply_index_update_memory_dictionary_closure_3_2,
-    apply_index_update_memory_dictionary_closure_3_3, apply_index_update_memory_dictionary_closure_3_4,
-    apply_index_update_memory_dictionary_closure_3_5, apply_index_update_memory_dictionary_closure_3_6,
-    apply_index_validate_corpus_value_closure_1_3, apply_index_validate_corpus_value_closure_1_4,
-    apply_index_validate_corpus_value_closure_1_5, apply_index_validate_corpus_value_closure_1_6,
-    apply_index_validate_corpus_value_closure_1_7, apply_index_validate_corpus_value_closure_2_4,
-    apply_index_validate_corpus_value_closure_2_5, apply_index_validate_corpus_value_closure_3,
+    apply_index_update_memory_dictionary_closure_2_4, apply_index_update_memory_dictionary_closure_2_5,
+    apply_index_update_memory_dictionary_closure_2_6, apply_index_update_memory_dictionary_closure_3,
+    apply_index_update_memory_dictionary_closure_3_2, apply_index_update_memory_dictionary_closure_3_3,
+    apply_index_update_memory_dictionary_closure_3_4, apply_index_update_memory_dictionary_closure_3_5,
+    apply_index_update_memory_dictionary_closure_3_6, apply_index_validate_corpus_value_closure_1_3,
+    apply_index_validate_corpus_value_closure_1_4, apply_index_validate_corpus_value_closure_1_5,
+    apply_index_validate_corpus_value_closure_1_6, apply_index_validate_corpus_value_closure_1_7,
+    apply_index_validate_corpus_value_closure_2_4, apply_index_validate_corpus_value_closure_2_5,
+    apply_index_validate_corpus_value_closure_2_6, apply_index_validate_corpus_value_closure_2_7,
+    apply_index_validate_corpus_value_closure_2_8, apply_index_validate_corpus_value_closure_3,
     apply_index_validate_corpus_value_closure_3_2, apply_index_validate_corpus_value_closure_3_3,
     apply_index_validate_corpus_value_closure_3_4, apply_index_validate_corpus_value_closure_3_5,
     apply_index_validate_corpus_value_closure_3_6, apply_index_validate_corpus_value_closure_3_7,
@@ -289,17 +289,19 @@ use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
     bind_aggregate_value_7, bind_aggregate_value_array, bind_aggregate_value_const,
     bind_aggregate_value_copyable_any_const_2, bind_aggregate_value_driver_action_spec, bind_aggregate_value_edge_spec,
     bind_aggregate_value_element_of_impl_corpus_type_4, bind_aggregate_value_element_of_impl_corpus_type_5,
+    bind_aggregate_value_element_of_impl_corpus_type_const_2, bind_aggregate_value_element_of_impl_corpus_type_const_3,
     bind_aggregate_value_element_of_impl_corpus_type_variant_const, bind_aggregate_value_field_type,
     bind_aggregate_value_i32_const, bind_aggregate_value_module_graph_spec_2, bind_aggregate_value_recursion_group,
     bind_aggregate_value_simd128, bind_aggregate_value_simd128_2, bind_aggregate_value_source_module_spec,
     bind_aggregate_value_stmt_spec, bind_aggregate_value_string_const, bind_aggregate_value_string_pair,
     bind_aggregate_value_string_tuple_2, bind_aggregate_value_then_export_spec, bind_aggregate_value_u8_3,
-    bind_aggregate_value_u8_const, bind_aggregate_value_u8_const_3, bind_aggregate_value_wasm_opcode, switch,
+    bind_aggregate_value_u8_const, bind_aggregate_value_u8_const_2, bind_aggregate_value_u8_const_3,
+    bind_aggregate_value_wasm_opcode, switch,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry, TablesOfRecentCompares,
+    BUF_SIZE_VALUE_MASK_U8_2, TablesOfRecentCompares,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinter, AggregatePrinterDriverActionSpec, AggregatePrinterModuleGraphSpec,
@@ -308,8 +310,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 impl AggregateOfImplI32ArbitraryImpl {
     #[inline]
     pub unsafe fn construct_copy_i32_array(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseI32Array) =
-            DomainBaseI32Array::new_copy_domain_base_2(other as *const DomainBaseI32Array);
+        *(this as *mut DomainBaseI32Array) = DomainBaseI32Array::new_copy(other as *const DomainBaseI32Array);
         TupleI32ArbitraryImplI32ArbitraryImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
@@ -319,24 +320,11 @@ impl AggregateOfImplI32ArbitraryImpl {
             this as *mut DomainBaseI32Array,
             prng,
         );
-        if optional::<array<i32, 4>>::to_bool_2(&raw const seed) {
-            return *optional::<array<i32, 4>>::deref_mut_2(&raw mut seed);
+        if optional::to_bool_2(&raw const seed) {
+            return *optional::deref_mut_2(&raw mut seed);
         }
-        apply_4::<
-            *mut AggregateOfImplInitClosureI32ArbitraryImpl,
-            *mut TupleI32ArbitraryImplI32ArbitraryImpl,
-            array<i32, 4>,
-            AggregateOfImplInitClosureI32ArbitraryImpl,
-            *mut TupleI32ArbitraryImplI32ArbitraryImpl,
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-            336,
-        >(
-            &mut AggregateOfImplInitClosureI32ArbitraryImpl { prng: &raw mut prng, _of: std::marker::PhantomData },
+        apply_4::<_, _, *mut AggregateOfImplInitClosureI32ArbitraryImpl, _, _, _, _, _, _, _, 0, 336>(
+            &mut AggregateOfImplInitClosureI32ArbitraryImpl { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         )
     }
@@ -350,10 +338,10 @@ impl AggregateOfImplI32ArbitraryImpl {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<array<i32, 4>>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -361,11 +349,11 @@ impl AggregateOfImplI32ArbitraryImpl {
             this as *mut DomainBaseI32Array,
             prng,
         );
-        if optional::<array<i32, 4>>::to_bool_2(&raw const seed) {
-            <StatusOr<array<i32, 4>>>::construct_from_u_3(ret, *optional::<array<i32, 4>>::deref_move_2(&raw mut seed));
+        if optional::to_bool_2(&raw const seed) {
+            StatusOr::construct_from_value_3(ret, *optional::deref_move_2(&raw mut seed));
             return;
         }
-        apply_index_4_2::<StatusOr<array<i32, 4>>, AggregateOfImplInitWithTraversalCtxClosure_2<Self>>(
+        apply_index_4(
             ret,
             AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
         );
@@ -385,7 +373,7 @@ impl AggregateOfImplI32ArbitraryImpl {
 
     #[inline]
     pub unsafe fn from_value_i32_array(this: *const Self, value: array<i32, 4>) -> optional<array<i32, 4>> {
-        optional::<array<i32, 4>>::from_v_2(value)
+        optional::from_value_2(value)
     }
 
     /// Use the generic serializer when no custom corpus type is used, since it is
@@ -408,7 +396,7 @@ impl AggregateOfImplU8InRangeImplU8 {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBaseU8AggregateOfImpl) =
-            DomainBaseU8AggregateOfImpl::new_copy_domain_base_2(other as *const DomainBaseU8AggregateOfImpl);
+            DomainBaseU8AggregateOfImpl::new_copy(other as *const DomainBaseU8AggregateOfImpl);
         tuple_16::<InRangeImpl<u8>>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
@@ -474,13 +462,10 @@ impl AggregateOfImplU8InRangeImplU8 {
             this as *mut DomainBaseU8AggregateOfImpl,
             prng,
         );
-        if optional::<array<u8, 16>>::to_bool_2(&raw const seed) {
-            return *optional::<array<u8, 16>>::deref_mut_2(&raw mut seed);
+        if optional::to_bool_2(&raw const seed) {
+            return *optional::deref_mut_2(&raw mut seed);
         }
-        apply_move_ref::<AggregateOfImplInitClosureU8InRangeImpl, InRangeImpl<u8>, array<u8, 16>>(
-            &mut AggregateOfImplInitClosureU8InRangeImpl { prng: &raw mut prng },
-            &raw mut (*this).inner,
-        )
+        apply_move_ref(&mut AggregateOfImplInitClosureU8InRangeImpl { prng: &raw mut prng }, &raw mut (*this).inner)
     }
 
     #[inline]
@@ -492,10 +477,10 @@ impl AggregateOfImplU8InRangeImplU8 {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<array<u8, 16>>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -503,11 +488,11 @@ impl AggregateOfImplU8InRangeImplU8 {
             this as *mut DomainBaseU8AggregateOfImpl,
             prng,
         );
-        if optional::<array<u8, 16>>::to_bool_2(&raw const seed) {
-            <StatusOr<array<u8, 16>>>::construct_from_u_3(ret, *optional::<array<u8, 16>>::deref_move_2(&raw mut seed));
+        if optional::to_bool_2(&raw const seed) {
+            StatusOr::construct_from_value_3(ret, *optional::deref_move_2(&raw mut seed));
             return;
         }
-        apply_index_16_2::<StatusOr<array<u8, 16>>, AggregateOfImplInitWithTraversalCtxClosure_2<Self>>(
+        apply_index_16_2(
             ret,
             AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
         );
@@ -526,9 +511,8 @@ impl AggregateOfImplU8InRangeImplU8 {
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset =
-            uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, ACTUAL_SIZE_U8 as i32);
-        switch::<AggregateOfImplMutateClosure<Self, tuple_16<*mut u8>>, 16>(
+        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_U8 as i32);
+        switch::<16, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<Self, tuple_16<*mut u8>> {
                 this_: this,
@@ -550,10 +534,7 @@ impl AggregateOfImplU8InRangeImplU8 {
         let size = rt::room!(integral_constant<i32>);
         let mut bound = bind_aggregate_value_const(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_16::<UpdateMemoryDictionaryClosure<Self, tuple_16<*const u8>>>(UpdateMemoryDictionaryClosure::<
-            Self,
-            tuple_16<*const u8>,
-        > {
+        apply_index_16(UpdateMemoryDictionaryClosure::<Self, tuple_16<*const u8>> {
             this_: this,
             bound: &raw mut bound,
             cmp_tables: &raw mut cmp_tables,
@@ -574,7 +555,7 @@ impl AggregateOfImplU8InRangeImplU8 {
 
     #[inline]
     pub unsafe fn from_value(this: *const Self, value: array<u8, 16>) -> optional<array<u8, 16>> {
-        optional::<array<u8, 16>>::from_v_2(value)
+        optional::from_value_2(value)
     }
 
     #[inline]
@@ -591,14 +572,23 @@ impl AggregateOfImplU8InRangeImplU8 {
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const array<u8, 16>) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_16::<AggregateOfImplValidateCorpusValueClosure<Self, array<u8, 16>>>(
-            AggregateOfImplValidateCorpusValueClosure::<Self, array<u8, 16>> { result: ret, this_: this, corpus_value },
-        );
+        apply_index_16(AggregateOfImplValidateCorpusValueClosure::<Self, array<u8, 16>> {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
         core::mem::forget(_result);
     }
 }
 
 impl AggregateOfImplSimd128DomainSimd128 {
+    #[inline]
+    pub unsafe fn construct_copy_simd128(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBaseSimd128Simd128) =
+            DomainBaseSimd128Simd128::new_copy_domain_base_2(other as *const DomainBaseSimd128Simd128);
+        TupleSimd128DomainDomain::construct_copy_simd128(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleSimd128DomainDomain::destroy_simd128(&raw mut (*this).inner);
@@ -620,23 +610,15 @@ impl AggregateOfImplSimd128DomainSimd128 {
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::to_bool(&raw const seed) {
-                *ret = tuple::<CopyableAny, CopyableAny, CopyableAny>::new_copy::<(), (), ()>(
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_mut(&raw mut seed),
-                );
+                *ret = tuple::new_copy::<(), (), ()>(OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_mut(
+                    &raw mut seed,
+                ));
                 return;
             }
         }
-        apply_move_7::<
-            tuple<CopyableAny, CopyableAny, CopyableAny>,
-            AggregateOfImplInitClosureSimd128,
-            *mut TupleSimd128DomainDomain,
-            *mut Domain<Simd128>,
-            *mut Domain<Simd128>,
-            Domain<Simd128>,
-            Domain<Simd128>,
-        >(
+        apply_move_7(
             ret,
-            &mut AggregateOfImplInitClosureSimd128 { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &mut AggregateOfImplInitClosureSimd128 { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         );
     }
@@ -650,13 +632,10 @@ impl AggregateOfImplSimd128DomainSimd128 {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -669,17 +648,17 @@ impl AggregateOfImplSimd128DomainSimd128 {
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::to_bool(&raw const seed) {
-                <StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::construct_from_u(
+                StatusOr::construct_from_value(
                     ret,
                     OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_move(&raw mut seed),
                 );
                 return;
             }
         }
-        apply_index_3::<
-            StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >(ret, AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx });
+        apply_index_3(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
     }
 
     #[inline]
@@ -690,7 +669,7 @@ impl AggregateOfImplSimd128DomainSimd128 {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<CopyableAny, CopyableAny, CopyableAny>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3(UpdateMemoryDictionaryClosureSimd128 {
             this_: this,
@@ -745,7 +724,8 @@ impl AggregateOfImplSimd128DomainSimd128Domain {
 impl AggregateOfImplU8SequenceContainerOfImplBool {
     #[inline]
     pub unsafe fn construct_copy_i32_tuple(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseI32TupleI32) = DomainBaseI32TupleI32::new_copy(other as *const DomainBaseI32TupleI32);
+        *(this as *mut DomainBaseI32TupleI32) =
+            DomainBaseI32TupleI32::new_copy_domain_base_2(other as *const DomainBaseI32TupleI32);
         TupleI32ArbitraryImplBool::construct_copy_i32(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
@@ -779,7 +759,7 @@ impl AggregateOfImplU8SequenceContainerOfImplBool {
         this: *const Self,
         value: *const TupleI32I32U8Allocator,
     ) {
-        *ret = OptionalI32TupleBool::from_v_3(value);
+        *ret = OptionalI32TupleBool::from_value_2(value);
     }
 
     #[inline]
@@ -790,6 +770,12 @@ impl AggregateOfImplU8SequenceContainerOfImplBool {
 
 impl AggregateOfImplU8SequenceContainerOfImplI32 {
     #[inline]
+    pub unsafe fn construct_copy_i32(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBaseI32TupleU8) = DomainBaseI32TupleU8::new_copy_i32(other as *const DomainBaseI32TupleU8);
+        TupleI32ArbitraryImplI32::construct_copy_tuple_3(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
+    #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleI32ArbitraryImplI32::destroy_2(&raw mut (*this).inner);
         DomainBaseI32TupleU8::destroy_u8(this as *mut DomainBaseI32TupleU8);
@@ -799,7 +785,7 @@ impl AggregateOfImplU8SequenceContainerOfImplI32 {
     pub unsafe fn init_i32(ret: *mut TupleI32I32U8, this: *mut Self, mut prng: BitGenRef) {
         {
             let mut seed = rt::room!(OptionalI32TupleU8);
-            DomainBaseI32TupleU8::maybe_get_random_seed_bit_gen_ref_5::<()>(
+            DomainBaseI32TupleU8::maybe_get_random_seed_bit_gen_ref_8(
                 &raw mut seed,
                 this as *mut DomainBaseI32TupleU8,
                 prng,
@@ -810,18 +796,9 @@ impl AggregateOfImplU8SequenceContainerOfImplI32 {
                 return;
             }
         }
-        apply_init_closure::<
-            i32,
-            i32,
-            vector<u8, allocator<u8>>,
-            AggregateOfImplInitClosureI32Tuple,
-            ArbitraryImpl<i32>,
-            ArbitraryImpl<i32>,
-            SequenceContainerOfImplU8,
-            224,
-        >(
+        apply_init_closure::<_, _, _, _, _, _, _, 224>(
             ret,
-            &mut AggregateOfImplInitClosureI32Tuple { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &mut AggregateOfImplInitClosureI32Tuple { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         );
     }
@@ -834,7 +811,7 @@ impl AggregateOfImplU8SequenceContainerOfImplI32 {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<i32, i32, vector<u8, allocator<u8>>>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3_2(UpdateMemoryDictionaryClosure::<Self, TupleI32I32_2> {
             this_: this,
@@ -859,7 +836,7 @@ impl AggregateOfImplU8SequenceContainerOfImplI32 {
 
     #[inline]
     pub unsafe fn from_value_i32(ret: *mut OptionalI32TupleU8, this: *const Self, value: *const TupleI32I32U8) {
-        *ret = OptionalI32TupleU8::from_v_i32(value);
+        *ret = OptionalI32TupleU8::from_value_i32(value);
     }
 
     #[inline]
@@ -897,17 +874,10 @@ impl AggregateOfImplI32 {
         if seed.to_bool_2() {
             return *OptionalI32Tuple::deref_mut(&raw mut seed);
         }
-        apply_move_3::<
-            AggregateOfImplInitClosure<tuple_1_3, { RequireCustomCorpusType::No as i32 }, InRangeImpl<i32>>,
-            *mut TupleInRangeImpl<InRangeImpl<i32>>,
-            tuple_1_3,
-            *mut InRangeImpl<i32>,
-            InRangeImpl<i32>,
-            i32,
-        >(
-            &mut AggregateOfImplInitClosure::<tuple_1_3, { RequireCustomCorpusType::No as i32 }, InRangeImpl<i32>> {
+        apply_move_4::<_, _, _, _, _, i32>(
+            &mut AggregateOfImplInitClosure_2::<tuple_1_3, { RequireCustomCorpusType::No as i32 }, InRangeImpl<i32>> {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         )
@@ -922,16 +892,16 @@ impl AggregateOfImplI32 {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<tuple_1_3>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
         let mut seed = DomainBaseI32Tuple::maybe_get_random_seed_bit_gen_ref_11(this as *mut DomainBaseI32Tuple, prng);
         if seed.to_bool_2() {
-            <StatusOr<tuple_1_3>>::construct_from_u_3(ret, *OptionalI32Tuple::deref_move_2(&raw mut seed));
+            StatusOr::construct_from_value_3(ret, *OptionalI32Tuple::deref_move_2(&raw mut seed));
             return;
         }
         apply_index_init_with_traversal_ctx_closure_1::<
@@ -976,11 +946,11 @@ impl AggregateOfImplI32 {
 
     #[inline]
     pub unsafe fn from_value(this: *const Self, value: tuple_1_3) -> OptionalI32Tuple {
-        OptionalI32Tuple::from_v_2(value)
+        OptionalI32Tuple::from_value_3(value)
     }
 
     #[inline]
-    pub unsafe fn parse_corpus_i32(this: *const Self, obj: *const IRObject) -> OptionalI32Tuple {
+    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI32Tuple {
         IRObject::to_corpus_i32_tuple(obj)
     }
 
@@ -1033,6 +1003,16 @@ impl AggregateOfImplI32InRangeImplWasmOpcode {
 
 impl AggregateOfImplFloat32 {
     #[inline]
+    pub unsafe fn construct_copy_wasm_opcode(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBaseWasmOpcodeFloat32) =
+            DomainBaseWasmOpcodeFloat32::new_copy_wasm_opcode_tuple(other as *const DomainBaseWasmOpcodeFloat32);
+        TupleWasmOpcodeElementOfImplWasmOpcode::construct_copy_tuple_2(
+            &raw mut (*this).inner,
+            &raw const (*other).inner,
+        );
+    }
+
+    #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleWasmOpcodeElementOfImplWasmOpcode::destroy_float32(&raw mut (*this).inner);
         DomainBaseWasmOpcodeFloat32::destroy_float32(this as *mut DomainBaseWasmOpcodeFloat32);
@@ -1046,7 +1026,7 @@ impl AggregateOfImplFloat32 {
     ) {
         {
             let mut seed = rt::room!(OptionalElementOfImplCorpusTypeTupleCopyableAny);
-            DomainBaseWasmOpcodeFloat32::maybe_get_random_seed_bit_gen_ref_5::<()>(
+            DomainBaseWasmOpcodeFloat32::maybe_get_random_seed_bit_gen_ref_8(
                 &raw mut seed,
                 this as *mut DomainBaseWasmOpcodeFloat32,
                 prng,
@@ -1059,18 +1039,9 @@ impl AggregateOfImplFloat32 {
                 return;
             }
         }
-        apply_init_closure::<
-            ElementOfImplCorpusType,
-            CopyableAny,
-            CopyableAny,
-            AggregateOfImplInitClosureWasmOpcode,
-            ElementOfImplWasmOpcode,
-            Domain<Float32>,
-            Domain<Float32>,
-            88,
-        >(
+        apply_init_closure::<_, _, _, _, _, _, _, 88>(
             ret,
-            &mut AggregateOfImplInitClosureWasmOpcode { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &mut AggregateOfImplInitClosureWasmOpcode { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         );
     }
@@ -1083,7 +1054,7 @@ impl AggregateOfImplFloat32 {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<ElementOfImplCorpusType, CopyableAny, CopyableAny>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3_3(UpdateMemoryDictionaryClosureWasmOpcode {
             this_: this,
@@ -1149,7 +1120,7 @@ impl AggregateOfImplSimd128DomainFuzzBinopOp {
     #[inline]
     pub unsafe fn construct_copy_wasm_opcode(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBaseWasmOpcodeWasmOpcode) =
-            DomainBaseWasmOpcodeWasmOpcode::new_copy(other as *const DomainBaseWasmOpcodeWasmOpcode);
+            DomainBaseWasmOpcodeWasmOpcode::new_copy_domain_base_2(other as *const DomainBaseWasmOpcodeWasmOpcode);
         TupleWasmOpcodeElementOfImplFuzzBinopOp::construct_copy_wasm_opcode(
             &raw mut (*this).inner,
             &raw const (*other).inner,
@@ -1177,10 +1148,7 @@ impl AggregateOfImplSimd128DomainFuzzBinopOp {
         this: *const Self,
         value: *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     ) {
-        apply_index_4_2::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplGetValueClosureWasmOpcode>(
-            ret,
-            AggregateOfImplGetValueClosureWasmOpcode { this_: this, value },
-        );
+        apply_index_4(ret, AggregateOfImplGetValueClosureWasmOpcode { this_: this, value });
     }
 }
 
@@ -1198,20 +1166,48 @@ pub struct AggregateOfImplWasmOpcodeElementOfImplSimd128 {
 impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>) = <DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::new_copy_domain_base(other as *const DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>);
+        *(this as *mut DomainBase<
+            Self,
+            TupleWasmOpcodeSimd128Simd128,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+        >) = DomainBase::new_copy_domain_base(
+            other
+                as *const DomainBase<
+                    Self,
+                    TupleWasmOpcodeSimd128Simd128,
+                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+                >,
+        );
         TupleWasmOpcodeElementOfImplSimd128::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>) = <DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::new_move(other as *mut DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>);
+        *(this as *mut DomainBase<
+            Self,
+            TupleWasmOpcodeSimd128Simd128,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+        >) = DomainBase::new_move(
+            other
+                as *mut DomainBase<
+                    Self,
+                    TupleWasmOpcodeSimd128Simd128,
+                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+                >,
+        );
         TupleWasmOpcodeElementOfImplSimd128::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleWasmOpcodeElementOfImplSimd128::destroy_wasm_opcode(&raw mut (*this).inner);
-        <DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::destroy_2(this as *mut DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>);
+        DomainBase::destroy_2(
+            this as *mut DomainBase<
+                Self,
+                TupleWasmOpcodeSimd128Simd128,
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+            >,
+        );
     }
 
     #[inline]
@@ -1231,13 +1227,12 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
         inner_11: *mut InRangeImpl<i32>,
         inner_12: *mut ArbitraryImplBool,
     ) {
-        *(this as *mut DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>) = <DomainBase<Self, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::new();
-        TupleWasmOpcodeElementOfImplSimd128::construct_with_12_u::<
-            *mut ElementOfImplWasmOpcode,
-            *mut AggregateOfImplU8InRangeImplU8,
-            *mut InRangeImpl<i32>,
-            *mut ArbitraryImplBool,
-        >(
+        *(this as *mut DomainBase<
+            Self,
+            TupleWasmOpcodeSimd128Simd128,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+        >) = DomainBase::new();
+        TupleWasmOpcodeElementOfImplSimd128::construct_with_12_values(
             &raw mut (*this).inner,
             inner,
             inner_2,
@@ -1300,13 +1295,10 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -1327,17 +1319,17 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
                 )
             );
             if OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::to_bool_2(seed) {
-                <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::construct_from_u_2::<
-                    *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-                >(ret, OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::deref_move_2(seed));
+                StatusOr::construct_from_value_2::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, _>(
+                    ret,
+                    OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::deref_move_2(seed),
+                );
                 return;
             }
         }
-        apply_index_12_2::<
-            StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >(ret, AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx });
+        apply_index_12_2(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
     }
 
     #[inline]
@@ -1353,12 +1345,8 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(
-            &raw mut prng,
-            0,
-            ACTUAL_SIZE_SIMD128 as i32,
-        );
-        switch::<AggregateOfImplMutateClosure<Self, TupleElementOfImplCorpusTypeRefRefCopyableAny>, 12>(
+        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_SIMD128 as i32);
+        switch::<12, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<Self, TupleElementOfImplCorpusTypeRefRefCopyableAny> {
                 this_: this,
@@ -1378,18 +1366,13 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_6::<
-            ElementOfImplCorpusType,
-            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-        >(val, size);
+        let mut bound = bind_aggregate_value_6(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_12::<UpdateMemoryDictionaryClosure<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8>>(
-            UpdateMemoryDictionaryClosure::<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8> {
-                this_: this,
-                bound: &raw mut bound,
-                cmp_tables: &raw mut cmp_tables,
-            },
-        );
+        apply_index_12(UpdateMemoryDictionaryClosure::<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8> {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
     }
 
     #[inline]
@@ -1406,10 +1389,10 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
         this: *const Self,
         value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
     ) -> TupleWasmOpcodeSimd128Simd128 {
-        apply_index_12_3::<
-            AggregateOfImplGetValueClosure<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-            TupleWasmOpcodeSimd128Simd128,
-        >(AggregateOfImplGetValueClosure::<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> {
+        apply_index_12_3(AggregateOfImplGetValueClosure::<
+            Self,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+        > {
             this_: this,
             value,
         })
@@ -1421,10 +1404,10 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
         this: *const Self,
         value: *const TupleWasmOpcodeSimd128Simd128,
     ) {
-        apply_index_12_2::<
-            OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
-            AggregateOfImplFromValueClosure<TupleWasmOpcodeSimd128Simd128, Self>,
-        >(ret, AggregateOfImplFromValueClosure::<TupleWasmOpcodeSimd128Simd128, Self> { value, this_: this });
+        apply_index_12_2(
+            ret,
+            AggregateOfImplFromValueClosure::<TupleWasmOpcodeSimd128Simd128, Self> { value, this_: this },
+        );
     }
 
     #[inline]
@@ -1442,11 +1425,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
         this: *const Self,
         v: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
     ) {
-        serialize_with_domain_tuple::<
-            TupleWasmOpcodeElementOfImplSimd128,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-            12,
-        >(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple::<_, _, 12>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -1457,9 +1436,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplSimd128 {
     ) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_12::<
-            AggregateOfImplValidateCorpusValueClosure<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-        >(AggregateOfImplValidateCorpusValueClosure::<
+        apply_index_12(AggregateOfImplValidateCorpusValueClosure::<
             Self,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
         > {
@@ -1489,11 +1466,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
             Self,
             TupleWasmOpcodeWasmOpcodeSimd128,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >) = <DomainBase<
-            Self,
-            TupleWasmOpcodeWasmOpcodeSimd128,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >>::new_copy(
+        >) = DomainBase::new_copy_domain_base_2(
             other
                 as *const DomainBase<
                     Self,
@@ -1513,11 +1486,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
             Self,
             TupleWasmOpcodeWasmOpcodeSimd128,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >) = <DomainBase<
-            Self,
-            TupleWasmOpcodeWasmOpcodeSimd128,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >>::new_move(
+        >) = DomainBase::new_move(
             other
                 as *mut DomainBase<
                     Self,
@@ -1534,11 +1503,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl::destroy_wasm_opcode(&raw mut (*this).inner);
-        <DomainBase<
-            Self,
-            TupleWasmOpcodeWasmOpcodeSimd128,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >>::destroy_2(
+        DomainBase::destroy_2(
             this as *mut DomainBase<
                 Self,
                 TupleWasmOpcodeWasmOpcodeSimd128,
@@ -1565,12 +1530,8 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
             Self,
             TupleWasmOpcodeWasmOpcodeSimd128,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >) = <DomainBase<
-            Self,
-            TupleWasmOpcodeWasmOpcodeSimd128,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        >>::new();
-        TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl::construct_with_9_u(
+        >) = DomainBase::new();
+        TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl::construct_with_9_values(
             &raw mut (*this).inner,
             inner,
             inner_2,
@@ -1629,10 +1590,10 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -1653,17 +1614,17 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::to_bool_2(&raw const seed) {
-                <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::construct_from_u(
+                StatusOr::construct_from_value(
                     ret,
                     OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::deref_move_2(&raw mut seed),
                 );
                 return;
             }
         }
-        apply_index_9_2::<
-            StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >(ret, AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx });
+        apply_index_9_2(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
     }
 
     #[inline]
@@ -1679,12 +1640,8 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(
-            &raw mut prng,
-            0,
-            ACTUAL_SIZE_WASM_OPCODE as i32,
-        );
-        switch::<AggregateOfImplMutateClosure<Self, TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType>, 9>(
+        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_WASM_OPCODE as i32);
+        switch::<9, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<Self, TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType> {
                 this_: this,
@@ -1704,19 +1661,13 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_5::<
-            ElementOfImplCorpusType,
-            TupleCopyableAnyCopyableAny,
-            variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-        >(val, size);
+        let mut bound = bind_aggregate_value_5(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_9::<UpdateMemoryDictionaryClosure<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusType>>(
-            UpdateMemoryDictionaryClosure::<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusType> {
-                this_: this,
-                bound: &raw mut bound,
-                cmp_tables: &raw mut cmp_tables,
-            },
-        );
+        apply_index_9(UpdateMemoryDictionaryClosure::<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusType> {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
     }
 
     #[inline]
@@ -1735,10 +1686,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
         this: *const Self,
         value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     ) -> TupleWasmOpcodeWasmOpcodeSimd128 {
-        apply_index_9_3::<
-            AggregateOfImplGetValueClosure<Self, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
-            TupleWasmOpcodeWasmOpcodeSimd128,
-        >(AggregateOfImplGetValueClosure::<
+        apply_index_9_3(AggregateOfImplGetValueClosure::<
             Self,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
         > {
@@ -1753,10 +1701,10 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
         this: *const Self,
         value: *const TupleWasmOpcodeWasmOpcodeSimd128,
     ) {
-        apply_index_9_2::<
-            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-            AggregateOfImplFromValueClosure<TupleWasmOpcodeWasmOpcodeSimd128, Self>,
-        >(ret, AggregateOfImplFromValueClosure::<TupleWasmOpcodeWasmOpcodeSimd128, Self> { value, this_: this });
+        apply_index_9_2(
+            ret,
+            AggregateOfImplFromValueClosure::<TupleWasmOpcodeWasmOpcodeSimd128, Self> { value, this_: this },
+        );
     }
 
     #[inline]
@@ -1765,14 +1713,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        parse_with_domain_tuple::<
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-            TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
-            9,
-            (),
-            (),
-            (),
-        >(ret, &raw const (*this).inner, obj, 0);
+        parse_with_domain_tuple::<_, _, 9, _, _, _>(ret, &raw const (*this).inner, obj, 0);
     }
 
     #[inline]
@@ -1781,11 +1722,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
         this: *const Self,
         v: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     ) {
-        serialize_with_domain_tuple::<
-            TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-            9,
-        >(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple::<_, _, 9>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -1796,12 +1733,7 @@ impl AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
     ) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_9::<
-            AggregateOfImplValidateCorpusValueClosure<
-                Self,
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-            >,
-        >(AggregateOfImplValidateCorpusValueClosure::<
+        apply_index_9(AggregateOfImplValidateCorpusValueClosure::<
             Self,
             TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
         > {
@@ -1834,16 +1766,9 @@ impl AggregateOfImplDriverActionSpec {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<
-            list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-            list<ElementOfImplCorpusType, allocator<usize>>,
-            list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-        >(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_2::<UpdateMemoryDictionaryClosure<Self, TupleU8ListTuple>>(UpdateMemoryDictionaryClosure::<
-            Self,
-            TupleU8ListTuple,
-        > {
+        apply_index_2(UpdateMemoryDictionaryClosure::<Self, TupleU8ListTuple> {
             this_: this,
             bound: &raw mut bound,
             cmp_tables: &raw mut cmp_tables,
@@ -1886,27 +1811,21 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>) =
-            <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::new_copy_domain_base(
-                other as *const DomainBase<Self, SourceModuleSpec, TupleU8ListU8>,
-            );
+            DomainBase::new_copy_domain_base(other as *const DomainBase<Self, SourceModuleSpec, TupleU8ListU8>);
         TupleEdgeSpecSequenceContainerOfImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         *(this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>) =
-            <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::new_move(
-                other as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>,
-            );
+            DomainBase::new_move(other as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>);
         TupleEdgeSpecSequenceContainerOfImpl::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleEdgeSpecSequenceContainerOfImpl::destroy_edge_spec(&raw mut (*this).inner);
-        <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::destroy_2(
-            this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>,
-        );
+        DomainBase::destroy_2(this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>);
     }
 
     #[inline]
@@ -1919,8 +1838,7 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
         inner_4: *mut AggregateOfImplU8ArbitraryImpl,
         inner_5: *mut SequenceContainerOfImplStmtSpec,
     ) {
-        *(this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>) =
-            <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::new();
+        *(this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>) = DomainBase::new();
         TupleEdgeSpecSequenceContainerOfImpl::construct(
             &raw mut (*this).inner,
             inner,
@@ -1935,7 +1853,7 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
     pub unsafe fn init(ret: *mut TupleU8ListU8, this: *mut Self, mut prng: BitGenRef) {
         {
             let mut seed = rt::room!(OptionalU8TupleList_2);
-            <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::maybe_get_random_seed_bit_gen_ref_8(
+            DomainBase::maybe_get_random_seed_bit_gen_ref_6(
                 &raw mut seed,
                 this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>,
                 prng,
@@ -1962,30 +1880,30 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleU8ListU8>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
         {
             let mut seed = rt::room!(OptionalU8TupleList_2);
-            <DomainBase<Self, SourceModuleSpec, TupleU8ListU8>>::maybe_get_random_seed_bit_gen_ref_8(
+            DomainBase::maybe_get_random_seed_bit_gen_ref_6(
                 &raw mut seed,
                 this as *mut DomainBase<Self, SourceModuleSpec, TupleU8ListU8>,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalU8TupleList_2::to_bool_2(&raw const seed) {
-                <StatusOr<TupleU8ListU8>>::construct_from_u_2::<*mut TupleU8ListU8, TupleU8ListU8>(
+                StatusOr::construct_from_value_2::<TupleU8ListU8, _>(
                     ret,
                     OptionalU8TupleList_2::deref_move_2(&raw mut seed),
                 );
                 return;
             }
         }
-        apply_index_5_2::<StatusOr<TupleU8ListU8>, AggregateOfImplInitWithTraversalCtxClosure_2<Self>>(
+        apply_index_5_2(
             ret,
             AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
         );
@@ -2004,12 +1922,8 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(
-            &raw mut prng,
-            0,
-            ACTUAL_SIZE_THEN_EXPORT_SPEC as i32,
-        );
-        switch::<AggregateOfImplMutateClosure<Self, TupleU8RefRef>, 5>(
+        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_THEN_EXPORT_SPEC as i32);
+        switch::<5, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<Self, TupleU8RefRef> {
                 this_: this,
@@ -2031,10 +1945,7 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
         let size = rt::room!(integral_constant<i32>);
         let mut bound = bind_aggregate_value_u8_const_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_5::<UpdateMemoryDictionaryClosure<Self, TupleU8List>>(UpdateMemoryDictionaryClosure::<
-            Self,
-            TupleU8List,
-        > {
+        apply_index_5(UpdateMemoryDictionaryClosure::<Self, TupleU8List> {
             this_: this,
             bound: &raw mut bound,
             cmp_tables: &raw mut cmp_tables,
@@ -2052,51 +1963,134 @@ impl AggregateOfImplU8InRangeImplSourceModuleSpec {
 
     #[inline]
     pub unsafe fn get_value(ret: *mut SourceModuleSpec, this: *const Self, value: *const TupleU8ListU8) {
-        apply_index_5_2::<SourceModuleSpec, AggregateOfImplGetValueClosure<Self, TupleU8ListU8>>(
-            ret,
-            AggregateOfImplGetValueClosure::<Self, TupleU8ListU8> { this_: this, value },
-        );
+        apply_index_5_2(ret, AggregateOfImplGetValueClosure::<Self, TupleU8ListU8> { this_: this, value });
     }
 
     #[inline]
     pub unsafe fn from_value(ret: *mut OptionalU8TupleList_2, this: *const Self, value: *const SourceModuleSpec) {
-        apply_index_5_2::<OptionalU8TupleList_2, AggregateOfImplFromValueClosure<SourceModuleSpec, Self>>(
-            ret,
-            AggregateOfImplFromValueClosure::<SourceModuleSpec, Self> { value, this_: this },
-        );
+        apply_index_5_2(ret, AggregateOfImplFromValueClosure::<SourceModuleSpec, Self> { value, this_: this });
     }
 
     #[inline]
     pub unsafe fn parse_corpus(ret: *mut OptionalU8TupleList_2, this: *const Self, obj: *const IRObject) {
-        parse_with_domain_tuple::<TupleU8ListU8, TupleEdgeSpecSequenceContainerOfImpl, 5, (), (), ()>(
-            ret,
-            &raw const (*this).inner,
-            obj,
-            0,
-        );
+        parse_with_domain_tuple::<_, _, 5, _, _, _>(ret, &raw const (*this).inner, obj, 0);
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleU8ListU8) {
-        serialize_with_domain_tuple::<TupleEdgeSpecSequenceContainerOfImpl, TupleU8ListU8, 5>(
-            ret,
-            &raw const (*this).inner,
-            v,
-        );
+        serialize_with_domain_tuple::<_, _, 5>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const TupleU8ListU8) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_5::<AggregateOfImplValidateCorpusValueClosure<Self, TupleU8ListU8>>(
-            AggregateOfImplValidateCorpusValueClosure::<Self, TupleU8ListU8> { result: ret, this_: this, corpus_value },
-        );
+        apply_index_5(AggregateOfImplValidateCorpusValueClosure::<Self, TupleU8ListU8> {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
         core::mem::forget(_result);
     }
 }
 
+impl AggregateOfImplOpKind {
+    #[inline]
+    pub unsafe fn construct_copy_stmt_spec(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBaseStmtSpecAggregateOfImpl) = DomainBaseStmtSpecAggregateOfImpl::new_copy_domain_base_3(
+            other as *const DomainBaseStmtSpecAggregateOfImpl,
+        );
+        TupleWrapperKind::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
+    #[inline]
+    pub unsafe fn init_stmt_spec(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> {
+        let mut seed = DomainBaseStmtSpecAggregateOfImpl::maybe_get_random_seed_bit_gen_ref_4(
+            this as *mut DomainBaseStmtSpecAggregateOfImpl,
+            prng,
+        );
+        if OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::to_bool(&raw const seed) {
+            return *OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::deref_mut_2(&raw mut seed);
+        }
+        apply_4::<_, _, *mut AggregateOfImplInitClosureU8ArbitraryImpl, _, _, _, _, _, _, _, 160, 240>(
+            &mut AggregateOfImplInitClosureU8ArbitraryImpl { prng: &raw mut prng, _of: PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_yes(
+        ret: *mut StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
+        this: *mut Self,
+        mut prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Self>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_status_status(
+                    ret,
+                    &raw const status_value,
+                );
+                return;
+            }
+        }
+        let mut seed = DomainBaseStmtSpecAggregateOfImpl::maybe_get_random_seed_bit_gen_ref_4(
+            this as *mut DomainBaseStmtSpecAggregateOfImpl,
+            prng,
+        );
+        if OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::to_bool(&raw const seed) {
+            StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_value_move(
+                ret,
+                OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::deref_move(&raw mut seed),
+            );
+            return;
+        }
+        apply_index_4(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleWrapperKind> {
+        AggregatePrinter::<Self, TupleWrapperKind> {
+            domain: this,
+            inner: &raw const (*this).inner,
+            type_name: get_type_name_if_user_defined_stmt_spec(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn from_value_stmt_spec(
+        this: *const Self,
+        value: *const StmtSpec,
+    ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
+        apply_index_4_2(AggregateOfImplFromValueClosure::<StmtSpec, Self> { value, this_: this })
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_stmt_spec(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
+        parse_with_domain_tuple_tuple::<_, _, 4, _, _, _, _, _>(&raw const (*this).inner, obj, 0)
+    }
+}
+
 impl AggregateOfImplU8ArbitraryImpl {
+    #[inline]
+    pub unsafe fn construct_copy_then_export_spec(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBaseThenExportSpec) =
+            DomainBaseThenExportSpec::new_copy_domain_base_3(other as *const DomainBaseThenExportSpec);
+        TupleThenSettleKind::construct_copy_then_settle_kind(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         TupleThenSettleKind::destroy_2(&raw mut (*this).inner);
@@ -2109,21 +2103,12 @@ impl AggregateOfImplU8ArbitraryImpl {
         mut prng: BitGenRef,
     ) -> tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8> {
         let mut seed =
-            DomainBaseThenExportSpec::maybe_get_random_seed_bit_gen_ref_6(this as *mut DomainBaseThenExportSpec, prng);
+            DomainBaseThenExportSpec::maybe_get_random_seed_bit_gen_ref_4(this as *mut DomainBaseThenExportSpec, prng);
         if OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::to_bool(&raw const seed) {
             return *OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::deref_mut_2(&raw mut seed);
         }
-        apply_init_closure_2::<
-            AggregateOfImplInitClosureThenSettleKind,
-            ElementOfImpl<ThenSettleKind>,
-            ElementOfImpl<OpKind>,
-            ArbitraryImpl<u8>,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-            u8,
-            160,
-        >(
-            &mut AggregateOfImplInitClosureThenSettleKind { prng: &raw mut prng, _of: std::marker::PhantomData },
+        apply_init_closure_2::<_, _, _, _, _, _, _, 160>(
+            &mut AggregateOfImplInitClosureThenSettleKind { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         )
     }
@@ -2137,29 +2122,26 @@ impl AggregateOfImplU8ArbitraryImpl {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
         let mut seed =
-            DomainBaseThenExportSpec::maybe_get_random_seed_bit_gen_ref_6(this as *mut DomainBaseThenExportSpec, prng);
+            DomainBaseThenExportSpec::maybe_get_random_seed_bit_gen_ref_4(this as *mut DomainBaseThenExportSpec, prng);
         if OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::to_bool(&raw const seed) {
-            <StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::construct_from_u_move(
+            StatusOr::construct_from_value_move(
                 ret,
                 OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::deref_move(&raw mut seed),
             );
             return;
         }
-        apply_index_3::<
-            StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >(ret, AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx });
+        apply_index_3(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
     }
 
     #[inline]
@@ -2170,7 +2152,7 @@ impl AggregateOfImplU8ArbitraryImpl {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3_4(UpdateMemoryDictionaryClosureThenSettleKind {
             this_: this,
@@ -2193,10 +2175,7 @@ impl AggregateOfImplU8ArbitraryImpl {
         this: *const Self,
         value: *const ThenExportSpec,
     ) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 {
-        apply_index_3_2::<
-            AggregateOfImplFromValueClosure<ThenExportSpec, Self>,
-            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-        >(AggregateOfImplFromValueClosure::<ThenExportSpec, Self> { value, this_: this })
+        apply_index_3_2(AggregateOfImplFromValueClosure::<ThenExportSpec, Self> { value, this_: this })
     }
 
     #[inline]
@@ -2204,16 +2183,7 @@ impl AggregateOfImplU8ArbitraryImpl {
         this: *const Self,
         obj: *const IRObject,
     ) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 {
-        parse_with_domain_tuple_tuple::<
-            TupleThenSettleKind,
-            tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-            3,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple::<_, _, 3, _, _, _, _, _>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
@@ -2233,53 +2203,241 @@ impl AggregateOfImplU8ArbitraryImpl {
     }
 }
 
+impl AggregateOfImplYes {
+    #[inline]
+    pub unsafe fn construct_copy_array_type(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>) =
+            DomainBase::new_copy_domain_base_3(
+                other as *const DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>,
+            );
+        TupleAggregateOfImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
+    #[inline]
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> TupleElementOfImplCorpusTypeTuple {
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_5::<
+            FieldType,
+            OptionalElementOfImplCorpusTypeVariant_4,
+        >(this as *mut DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>, prng);
+        if OptionalElementOfImplCorpusTypeVariantTuple::to_bool_3(&raw const seed) {
+            return *OptionalElementOfImplCorpusTypeVariantTuple::deref_mut_3(&raw mut seed);
+        }
+        apply_field_type_aggregate_of_impl(
+            &mut AggregateOfImplInitClosure_2::<
+                ArrayType,
+                { RequireCustomCorpusType::Yes as i32 },
+                AggregateOfImplConstructorOfClosure,
+            > {
+                prng: &raw mut prng,
+                _of: PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<TupleElementOfImplCorpusTypeTuple>,
+        this: *mut Self,
+        mut prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Self>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
+                return;
+            }
+        }
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_5::<
+            FieldType,
+            OptionalElementOfImplCorpusTypeVariant_4,
+        >(this as *mut DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>, prng);
+        if OptionalElementOfImplCorpusTypeVariantTuple::to_bool_3(&raw const seed) {
+            StatusOr::construct_from_value_move(
+                ret,
+                OptionalElementOfImplCorpusTypeVariantTuple::deref_move_3(&raw mut seed),
+            );
+            return;
+        }
+        apply_index_init_with_traversal_ctx_closure_1_3(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn update_memory_dictionary_array_type(
+        this: *mut Self,
+        val: *const TupleElementOfImplCorpusTypeTuple,
+        mut cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = bind_aggregate_value_element_of_impl_corpus_type_variant_const(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_update_memory_dictionary_closure_1_3(UpdateMemoryDictionaryClosure::<
+            Self,
+            tuple_1<*const TupleElementOfImplCorpusTypeVariantVariant>,
+        > {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(
+        this: *const Self,
+    ) -> AggregatePrinter<Self, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> {
+        AggregatePrinter::<Self, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> {
+            domain: this,
+            inner: &raw const (*this).inner,
+            type_name: get_type_name_if_user_defined_array_type(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariantTuple {
+        parse_with_domain_tuple_field_type(&raw const (*this).inner, obj, 0)
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_array_type(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleElementOfImplCorpusTypeTuple,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_1_6(AggregateOfImplValidateCorpusValueClosure::<
+            Self,
+            TupleElementOfImplCorpusTypeTuple,
+        > {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
+    }
+}
+
+impl AggregateOfImplConstructorOfClosure {
+    #[inline]
+    pub unsafe fn construct_copy_field_type(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>) =
+            DomainBase::new_copy_domain_base_3(
+                other as *const DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>,
+            );
+        TupleConstructorOfClosureOneOfImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+    }
+
+    #[inline]
+    pub unsafe fn init_field_type(this: *mut Self, mut prng: BitGenRef) -> TupleElementOfImplCorpusTypeVariantVariant {
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_5::<(), ()>(
+            this as *mut DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>,
+            prng,
+        );
+        if OptionalElementOfImplCorpusTypeVariant_4::to_bool_3(&raw const seed) {
+            return *OptionalElementOfImplCorpusTypeVariant_4::deref_mut_3(&raw mut seed);
+        }
+        apply_constructor_of_closure(
+            &mut AggregateOfImplInitClosure::<
+                FieldType,
+                { RequireCustomCorpusType::Yes as i32 },
+                OneOfImplConstructorOfClosure,
+                ArbitraryImplBool,
+            > {
+                prng: &raw mut prng,
+                _of: PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_field_type(
+        ret: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>,
+        this: *mut Self,
+        mut prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Self>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
+                return;
+            }
+        }
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_5::<(), ()>(
+            this as *mut DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>,
+            prng,
+        );
+        if OptionalElementOfImplCorpusTypeVariant_4::to_bool_3(&raw const seed) {
+            StatusOr::construct_from_value_move(
+                ret,
+                OptionalElementOfImplCorpusTypeVariant_4::deref_move_3(&raw mut seed),
+            );
+            return;
+        }
+        apply_index_init_with_traversal_ctx_closure_2_3(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleConstructorOfClosureOneOfImpl> {
+        AggregatePrinter::<Self, TupleConstructorOfClosureOneOfImpl> {
+            domain: this,
+            inner: &raw const (*this).inner,
+            type_name: get_type_name_if_user_defined_field_type(),
+        }
+    }
+}
+
 impl AggregateOfImpl_2 {
     #[inline]
     pub unsafe fn construct_copy_num_type(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBase<Self, NumType, tuple_1_4>) =
-            <DomainBase<Self, NumType, tuple_1_4>>::new_copy_domain_base_4(
-                other as *const DomainBase<Self, NumType, tuple_1_4>,
-            );
+            DomainBase::new_copy_domain_base_4(other as *const DomainBase<Self, NumType, tuple_1_4>);
         (*this).inner = TupleValueTypeElementOfImpl::new_copy(&raw const (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_move_num_type(this: *mut Self, other: *mut Self) {
         *(this as *mut DomainBase<Self, NumType, tuple_1_4>) =
-            <DomainBase<Self, NumType, tuple_1_4>>::new_move(other as *mut DomainBase<Self, NumType, tuple_1_4>);
+            DomainBase::new_move(other as *mut DomainBase<Self, NumType, tuple_1_4>);
         (*this).inner = TupleValueTypeElementOfImpl::new_move(&raw mut (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_num_type(this: *mut Self, p1: in_place_t, inner: *mut ElementOfImpl<ValueType>) {
-        *(this as *mut DomainBase<Self, NumType, tuple_1_4>) = <DomainBase<Self, NumType, tuple_1_4>>::new();
+        *(this as *mut DomainBase<Self, NumType, tuple_1_4>) = DomainBase::new();
         (*this).inner = TupleValueTypeElementOfImpl::new(inner);
     }
 
     #[inline]
     pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple_1_4 {
-        let mut seed = <DomainBase<Self, NumType, tuple_1_4>>::maybe_get_random_seed_bit_gen_ref_9::<
-            ValueType,
-            optional<usize>,
-        >(this as *mut DomainBase<Self, NumType, tuple_1_4>, prng);
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_9::<ValueType, optional<usize>>(
+            this as *mut DomainBase<Self, NumType, tuple_1_4>,
+            prng,
+        );
         if seed.to_bool_2() {
             return *OptionalElementOfImplCorpusTypeTuple::deref_mut(&raw mut seed);
         }
-        apply_move_3::<
-            AggregateOfImplInitClosure<NumType, { RequireCustomCorpusType::Yes as i32 }, ElementOfImpl<ValueType>>,
-            *mut TupleValueTypeElementOfImpl,
-            tuple_1_4,
-            *mut ElementOfImpl<ValueType>,
-            ElementOfImpl<ValueType>,
-            ElementOfImplCorpusType,
-        >(
-            &mut AggregateOfImplInitClosure::<
+        apply_move_4::<_, _, _, *mut ElementOfImpl<ValueType>, ElementOfImpl<ValueType>, ElementOfImplCorpusType>(
+            &mut AggregateOfImplInitClosure_2::<
                 NumType,
                 { RequireCustomCorpusType::Yes as i32 },
                 ElementOfImpl<ValueType>,
             > {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         )
@@ -2294,22 +2452,19 @@ impl AggregateOfImpl_2 {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<tuple_1_4>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
-        let mut seed = <DomainBase<Self, NumType, tuple_1_4>>::maybe_get_random_seed_bit_gen_ref_9::<
-            ValueType,
-            optional<usize>,
-        >(this as *mut DomainBase<Self, NumType, tuple_1_4>, prng);
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_9::<ValueType, optional<usize>>(
+            this as *mut DomainBase<Self, NumType, tuple_1_4>,
+            prng,
+        );
         if seed.to_bool_2() {
-            <StatusOr<tuple_1_4>>::construct_from_u_3(
-                ret,
-                *OptionalElementOfImplCorpusTypeTuple::deref_move_2(&raw mut seed),
-            );
+            StatusOr::construct_from_value_3(ret, *OptionalElementOfImplCorpusTypeTuple::deref_move_2(&raw mut seed));
             return;
         }
         apply_index_init_with_traversal_ctx_closure_1::<
@@ -2333,8 +2488,17 @@ impl AggregateOfImpl_2 {
     }
 
     #[inline]
+    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeTuple {
+        parse_with_domain_tuple_tuple::<_, _, 1, ElementOfImpl<ValueType>, optional<usize>, ElementOfImplCorpusType, _, _>(
+            &raw const (*this).inner,
+            obj,
+            0,
+        )
+    }
+
+    #[inline]
     pub unsafe fn serialize_corpus_num_type(ret: *mut IRObject, this: *const Self, v: *const tuple_1_4) {
-        serialize_with_domain_tuple_value_type(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple_element_of_impl_corpus_type(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -2375,12 +2539,10 @@ impl AggregateOfImplFieldType {
         obj: *const IRObject,
     ) {
         parse_with_domain_tuple_tuple_5::<
-            TupleList<
-                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-            >,
-            TupleVector<SequenceContainerOfImplFieldType>,
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
             SequenceContainerOfImplFieldType,
+            _,
+            _,
+            _,
             vector<FieldType, allocator<FieldType>>,
             AggregateOfImplConstructorOfClosure,
             bool,
@@ -2394,7 +2556,7 @@ impl AggregateOfImplModuleGraphSpec {
     pub unsafe fn init(ret: *mut TupleU8Tuple, this: *mut Self, mut prng: BitGenRef) {
         {
             let mut seed = rt::room!(OptionalU8TupleTuple);
-            <DomainBase<Self, TupleModuleGraphSpec, TupleU8Tuple>>::maybe_get_random_seed_bit_gen_ref_8(
+            DomainBase::maybe_get_random_seed_bit_gen_ref_6(
                 &raw mut seed,
                 this as *mut DomainBase<Self, TupleModuleGraphSpec, TupleU8Tuple>,
                 prng,
@@ -2405,25 +2567,15 @@ impl AggregateOfImplModuleGraphSpec {
                 return;
             }
         }
-        apply_move_4::<
-            TupleU8Tuple,
-            AggregateOfImplInitClosure<
-                TupleModuleGraphSpec,
-                { RequireCustomCorpusType::No as i32 },
-                AggregateOfImplDriverActionSpec,
-            >,
-            *mut TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
-            *mut AggregateOfImplDriverActionSpec,
-            AggregateOfImplDriverActionSpec,
-        >(
+        apply_move_3::<_, _, _, *mut AggregateOfImplDriverActionSpec, AggregateOfImplDriverActionSpec>(
             ret,
-            &mut AggregateOfImplInitClosure::<
+            &mut AggregateOfImplInitClosure_2::<
                 TupleModuleGraphSpec,
                 { RequireCustomCorpusType::No as i32 },
                 AggregateOfImplDriverActionSpec,
             > {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         );
@@ -2438,30 +2590,30 @@ impl AggregateOfImplModuleGraphSpec {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleU8Tuple>>::construct_from_status_status(ret, &raw const status_value);
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
         {
             let mut seed = rt::room!(OptionalU8TupleTuple);
-            <DomainBase<Self, TupleModuleGraphSpec, TupleU8Tuple>>::maybe_get_random_seed_bit_gen_ref_8(
+            DomainBase::maybe_get_random_seed_bit_gen_ref_6(
                 &raw mut seed,
                 this as *mut DomainBase<Self, TupleModuleGraphSpec, TupleU8Tuple>,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalU8TupleTuple::to_bool_2(&raw const seed) {
-                <StatusOr<TupleU8Tuple>>::construct_from_u_2::<*mut TupleU8Tuple, TupleU8Tuple>(
+                StatusOr::construct_from_value_2::<TupleU8Tuple, _>(
                     ret,
                     OptionalU8TupleTuple::deref_move_2(&raw mut seed),
                 );
                 return;
             }
         }
-        apply_index_1_2::<StatusOr<TupleU8Tuple>, AggregateOfImplInitWithTraversalCtxClosure_2<Self>, (), (), ()>(
+        apply_index_1_2::<_, _, (), (), ()>(
             ret,
             AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
         );
@@ -2513,288 +2665,6 @@ impl AggregateOfImplModuleGraphSpec {
     }
 }
 
-impl AggregateOfImplOpKind {
-    #[inline]
-    pub unsafe fn init_stmt_spec(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> {
-        let mut seed = DomainBaseStmtSpecAggregateOfImpl::maybe_get_random_seed_bit_gen_ref_6(
-            this as *mut DomainBaseStmtSpecAggregateOfImpl,
-            prng,
-        );
-        if OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::to_bool(&raw const seed) {
-            return *OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::deref_mut_2(&raw mut seed);
-        }
-        apply_4::<
-            *mut AggregateOfImplInitClosureU8ArbitraryImpl,
-            *mut TupleWrapperKind,
-            tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-            AggregateOfImplInitClosureU8ArbitraryImpl,
-            *mut TupleWrapperKind,
-            (),
-            (),
-            (),
-            (),
-            (),
-            160,
-            240,
-        >(
-            &mut AggregateOfImplInitClosureU8ArbitraryImpl { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_yes(
-        ret: *mut StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
-                return;
-            }
-        }
-        let mut seed = DomainBaseStmtSpecAggregateOfImpl::maybe_get_random_seed_bit_gen_ref_6(
-            this as *mut DomainBaseStmtSpecAggregateOfImpl,
-            prng,
-        );
-        if OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::to_bool(&raw const seed) {
-            StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_u_move(
-                ret,
-                OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::deref_move(&raw mut seed),
-            );
-            return;
-        }
-        apply_index_4_2::<
-            StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >(ret, AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx });
-    }
-
-    #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleWrapperKind> {
-        AggregatePrinter::<Self, TupleWrapperKind> {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_stmt_spec(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn from_value_stmt_spec(
-        this: *const Self,
-        value: *const StmtSpec,
-    ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
-        apply_index_4_3::<
-            AggregateOfImplFromValueClosure<StmtSpec, Self>,
-            OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType,
-        >(AggregateOfImplFromValueClosure::<StmtSpec, Self> { value, this_: this })
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_stmt_spec(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
-        parse_with_domain_tuple_tuple::<
-            TupleWrapperKind,
-            tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-            4,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(&raw const (*this).inner, obj, 0)
-    }
-}
-
-impl AggregateOfImplYes {
-    #[inline]
-    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> TupleElementOfImplCorpusTypeTuple {
-        let mut seed =
-            <DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>>::maybe_get_random_seed_bit_gen_ref_7::<
-                FieldType,
-                OptionalElementOfImplCorpusTypeVariant_4,
-            >(this as *mut DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>, prng);
-        if OptionalElementOfImplCorpusTypeVariantTuple::to_bool_3(&raw const seed) {
-            return *OptionalElementOfImplCorpusTypeVariantTuple::deref_mut_3(&raw mut seed);
-        }
-        apply_field_type_aggregate_of_impl(
-            &mut AggregateOfImplInitClosure::<
-                ArrayType,
-                { RequireCustomCorpusType::Yes as i32 },
-                AggregateOfImplConstructorOfClosure,
-            > {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<TupleElementOfImplCorpusTypeTuple>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleElementOfImplCorpusTypeTuple>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
-                return;
-            }
-        }
-        let mut seed =
-            <DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>>::maybe_get_random_seed_bit_gen_ref_7::<
-                FieldType,
-                OptionalElementOfImplCorpusTypeVariant_4,
-            >(this as *mut DomainBase<Self, ArrayType, TupleElementOfImplCorpusTypeTuple>, prng);
-        if OptionalElementOfImplCorpusTypeVariantTuple::to_bool_3(&raw const seed) {
-            <StatusOr<TupleElementOfImplCorpusTypeTuple>>::construct_from_u_move(
-                ret,
-                OptionalElementOfImplCorpusTypeVariantTuple::deref_move_3(&raw mut seed),
-            );
-            return;
-        }
-        apply_index_init_with_traversal_ctx_closure_1_3(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn update_memory_dictionary_array_type(
-        this: *mut Self,
-        val: *const TupleElementOfImplCorpusTypeTuple,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_element_of_impl_corpus_type_variant_const(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_update_memory_dictionary_closure_1_3(UpdateMemoryDictionaryClosure::<
-            Self,
-            tuple_1<*const TupleElementOfImplCorpusTypeVariantVariant>,
-        > {
-            this_: this,
-            bound: &raw mut bound,
-            cmp_tables: &raw mut cmp_tables,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn get_printer(
-        this: *const Self,
-    ) -> AggregatePrinter<Self, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> {
-        AggregatePrinter::<Self, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_array_type(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value_array_type(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeTuple,
-    ) {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_1_6(AggregateOfImplValidateCorpusValueClosure::<
-            Self,
-            TupleElementOfImplCorpusTypeTuple,
-        > {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-impl AggregateOfImplConstructorOfClosure {
-    #[inline]
-    pub unsafe fn init_field_type(this: *mut Self, mut prng: BitGenRef) -> TupleElementOfImplCorpusTypeVariantVariant {
-        let mut seed = <DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>>::maybe_get_random_seed_bit_gen_ref_7::<(), ()>(this as *mut DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>, prng);
-        if OptionalElementOfImplCorpusTypeVariant_4::to_bool_3(&raw const seed) {
-            return *OptionalElementOfImplCorpusTypeVariant_4::deref_mut_3(&raw mut seed);
-        }
-        apply_constructor_of_closure(
-            &mut AggregateOfImplInitClosure_2::<
-                FieldType,
-                { RequireCustomCorpusType::Yes as i32 },
-                OneOfImplConstructorOfClosure,
-                ArbitraryImplBool,
-            > {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_field_type(
-        ret: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
-                return;
-            }
-        }
-        let mut seed = <DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>>::maybe_get_random_seed_bit_gen_ref_7::<(), ()>(this as *mut DomainBase<Self, FieldType, TupleElementOfImplCorpusTypeVariantVariant>, prng);
-        if OptionalElementOfImplCorpusTypeVariant_4::to_bool_3(&raw const seed) {
-            <StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::construct_from_u_move(
-                ret,
-                OptionalElementOfImplCorpusTypeVariant_4::deref_move_3(&raw mut seed),
-            );
-            return;
-        }
-        apply_index_init_with_traversal_ctx_closure_2_3(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleConstructorOfClosureOneOfImpl> {
-        AggregatePrinter::<Self, TupleConstructorOfClosureOneOfImpl> {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_field_type(),
-        }
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImplInitClosureSimd128Array {
@@ -2830,10 +2700,10 @@ impl AggregateOfImplInitClosureI32ArbitraryImpl {
     ) -> array<i32, 4> {
         array::<i32, 4> {
             __elems: [
-                ArbitraryImpl::<i32>::init(inner, *(*this).prng),
-                ArbitraryImpl::<i32>::init(inner_2, *(*this).prng),
-                ArbitraryImpl::<i32>::init(inner_3, *(*this).prng),
-                ArbitraryImpl::<i32>::init(inner_4, *(*this).prng),
+                ArbitraryImpl::init(inner, *(*this).prng),
+                ArbitraryImpl::init(inner_2, *(*this).prng),
+                ArbitraryImpl::init(inner_3, *(*this).prng),
+                ArbitraryImpl::init(inner_4, *(*this).prng),
             ],
         }
     }
@@ -2894,9 +2764,9 @@ impl AggregateOfImplInitClosure2 {
         *ret = {
             rt::temp!(t, CopyableAny);
             rt::temp!(t_2, CopyableAny);
-            Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
+            Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
             TupleCopyableAnyCopyableAny::new(t.live(), {
-                Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
+                Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
                 t_2.live()
             })
         };
@@ -2916,15 +2786,15 @@ impl AggregateOfImplInitClosureSimd128 {
             rt::temp!(t, CopyableAny);
             rt::temp!(t_2, CopyableAny);
             rt::temp!(t_3, CopyableAny);
-            Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
-            tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_u_copyable_any(
+            Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
+            tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
                 t.live(),
                 {
-                    Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
+                    Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
                     t_2.live()
                 },
                 {
-                    Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), inner_3, *(*this).prng);
+                    Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), inner_3, *(*this).prng);
                     t_3.live()
                 },
             )
@@ -2947,19 +2817,19 @@ impl AggregateOfImplInitClosureSimd128Domain {
             rt::temp!(t_2, CopyableAny);
             rt::temp!(t_3, CopyableAny);
             rt::temp!(t_4, CopyableAny);
-            Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
-            tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_4_u_move(
+            Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner, *(*this).prng);
+            tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_4_values_0_move(
                 t.live(),
                 {
-                    Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
+                    Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), inner_2, *(*this).prng);
                     t_2.live()
                 },
                 {
-                    Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), inner_3, *(*this).prng);
+                    Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), inner_3, *(*this).prng);
                     t_3.live()
                 },
                 {
-                    Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_4.p(), inner_4, *(*this).prng);
+                    Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t_4.p(), inner_4, *(*this).prng);
                     t_4.live()
                 },
             )
@@ -2984,7 +2854,7 @@ impl AggregateOfImplInitClosureValue {
                 *(*this).prng,
             );
             TupleStringBasicStringCopyableAny::new(t.live(), {
-                Domain::<Value>::init(t_2.p(), inner_2, *(*this).prng);
+                Domain::init(t_2.p(), inner_2, *(*this).prng);
                 t_2.live()
             })
         };
@@ -3003,11 +2873,11 @@ impl AggregateOfImplInitClosureBoolI32 {
     ) {
         *ret = {
             rt::temp!(t, vector<u8, allocator<u8>>);
-            TupleI32I32U8Allocator::with_4_u_i32(
-                ArbitraryImpl::<i32>::init(inner, *(*this).prng),
-                ArbitraryImpl::<i32>::init(inner_2, *(*this).prng),
+            TupleI32I32U8Allocator::with_4_values_0_i32(
+                ArbitraryImpl::init(inner, *(*this).prng),
+                ArbitraryImpl::init(inner_2, *(*this).prng),
                 {
-                    SequenceContainerOfImplBaseU8::init_u8(
+                    SequenceContainerOfImplBaseU8::init(
                         t.p(),
                         inner_3 as *mut SequenceContainerOfImplBaseU8,
                         *(*this).prng,
@@ -3031,11 +2901,11 @@ impl AggregateOfImplInitClosureI32Tuple {
     ) {
         *ret = {
             rt::temp!(t, vector<u8, allocator<u8>>);
-            TupleI32I32U8::with_3_u_i32(
-                ArbitraryImpl::<i32>::init(inner, *(*this).prng),
-                ArbitraryImpl::<i32>::init(inner_2, *(*this).prng),
+            TupleI32I32U8::with_3_values_0_i32(
+                ArbitraryImpl::init(inner, *(*this).prng),
+                ArbitraryImpl::init(inner_2, *(*this).prng),
                 {
-                    SequenceContainerOfImplBaseU8::init_u8(
+                    SequenceContainerOfImplBaseU8::init(
                         t.p(),
                         inner_3 as *mut SequenceContainerOfImplBaseU8,
                         *(*this).prng,
@@ -3061,10 +2931,10 @@ impl AggregateOfImplInitClosureBoolSimd128 {
             rt::temp!(t, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>);
             rt::temp!(t_2, CopyableAny);
             AggregateOfImplSimd128DomainSimd128Domain::init::<0>(t.p(), inner, *(*this).prng);
-            TupleCopyableAnyTupleCopyableAny::with_4_u_copyable_any(
+            TupleCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any(
                 t.live(),
                 {
-                    Domain::<FuzzExtMulPairwiseTree>::init(t_2.p(), inner_2, *(*this).prng);
+                    Domain::init(t_2.p(), inner_2, *(*this).prng);
                     t_2.live()
                 },
                 &mut InRangeImpl::<i32>::init(inner_3, *(*this).prng),
@@ -3086,7 +2956,7 @@ impl AggregateOfImplInitClosureI32Set {
             rt::temp!(t, list<i32, allocator<i32>>);
             rt::temp!(t_2, list<i32, allocator<i32>>);
             AssociativeContainerOfImpl::<SetI32Allocator, InRangeImpl<i32>, i32>::init(t.p(), inner, *(*this).prng);
-            TupleListList::<list<i32, allocator<i32>>>::construct(ret, t.live(), {
+            TupleListList::construct(ret, t.live(), {
                 AssociativeContainerOfImpl::<SetI32Allocator, InRangeImpl<i32>, i32>::init(
                     t_2.p(),
                     inner_2,
@@ -3099,7 +2969,7 @@ impl AggregateOfImplInitClosureI32Set {
 }
 
 impl
-    AggregateOfImplInitClosure_2<
+    AggregateOfImplInitClosure<
         TupleStringBasicStringString,
         { RequireCustomCorpusType::No as i32 },
         SequenceContainerOfImplI8InRangeImpl,
@@ -3133,7 +3003,9 @@ impl
     }
 }
 
-impl AggregateOfImplInitClosure<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, ArbitraryImplString> {
+impl
+    AggregateOfImplInitClosure_2<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, ArbitraryImplString>
+{
     #[inline]
     pub unsafe fn call_string(ret: *mut TupleStringBasicStringI8, this: *const Self, inner: *mut ArbitraryImplString) {
         *ret = {
@@ -3148,12 +3020,12 @@ impl AggregateOfImplInitClosure<TupleStringBasicStringI8, { RequireCustomCorpusT
     }
 }
 
-impl AggregateOfImplInitClosure<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, MapImplValue> {
+impl AggregateOfImplInitClosure_2<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, MapImplValue> {
     #[inline]
     pub unsafe fn call_fn(ret: *mut TupleTuple<TupleCopyableAny>, this: *const Self, inner: *mut MapImplValue) {
         *ret = {
             rt::temp!(t, TupleCopyableAny);
-            MapImplValue::init_bit_gen_ref_3(t.p(), inner, *(*this).prng);
+            MapImplValue::init_bit_gen_ref_2(t.p(), inner, *(*this).prng);
             TupleTuple::<TupleCopyableAny>::new(t.live())
         };
     }
@@ -3176,7 +3048,7 @@ impl AggregateOfImplInitClosureI32Vector {
 }
 
 impl
-    AggregateOfImplInitClosure<
+    AggregateOfImplInitClosure_2<
         TupleModuleGraphSpec,
         { RequireCustomCorpusType::No as i32 },
         AggregateOfImplDriverActionSpec,
@@ -3208,7 +3080,7 @@ impl AggregateOfImplInitClosureBoolWasmOpcode {
     ) {
         *ret = {
             rt::temp!(t, tuple<CopyableAny, CopyableAny, CopyableAny>);
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_u_copyable_any_tuple(
+            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any_tuple(
                 ElementOfImplWasmOpcode::init(inner, *(*this).prng),
                 {
                     AggregateOfImplSimd128DomainSimd128::init_simd128(t.p(), inner_2, *(*this).prng);
@@ -3233,22 +3105,14 @@ impl AggregateOfImplInitClosureWasmOpcode {
         *ret = {
             rt::temp!(t, CopyableAny);
             rt::temp!(t_2, CopyableAny);
-            tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_u_copyable_any(
+            tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
                 ElementOfImplWasmOpcode::init(inner, *(*this).prng),
                 {
-                    Domain::<Float32>::init_2::<ReversibleMapImplArbitraryFloat32Closure>(
-                        t.p(),
-                        inner_2,
-                        *(*this).prng,
-                    );
+                    Domain::init_2::<ReversibleMapImplArbitraryFloat32Closure>(t.p(), inner_2, *(*this).prng);
                     t.live()
                 },
                 {
-                    Domain::<Float32>::init_2::<ReversibleMapImplArbitraryFloat32Closure>(
-                        t_2.p(),
-                        inner_3,
-                        *(*this).prng,
-                    );
+                    Domain::init_2::<ReversibleMapImplArbitraryFloat32Closure>(t_2.p(), inner_3, *(*this).prng);
                     t_2.live()
                 },
             )
@@ -3267,7 +3131,7 @@ impl AggregateOfImplInitClosureFloat32 {
         *ret = {
             rt::temp!(t, CopyableAny);
             TupleElementOfImplCorpusTypeCopyableAny::new(ElementOfImplWasmOpcode::init(inner, *(*this).prng), {
-                Domain::<Float32>::init_2::<ReversibleMapImplArbitraryFloat32Closure>(t.p(), inner_2, *(*this).prng);
+                Domain::init_2::<ReversibleMapImplArbitraryFloat32Closure>(t.p(), inner_2, *(*this).prng);
                 t.live()
             })
         };
@@ -3287,11 +3151,11 @@ impl AggregateOfImplInitClosureFuzzBinopOp {
         *ret = {
             rt::temp!(t, CopyableAny);
             rt::temp!(t_2, CopyableAny);
-            tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_4_u_element_of_impl_corpus_type(ElementOfImplWasmOpcode::init(inner, *(*this).prng), ElementOfImplWasmOpcode::init(inner_2, *(*this).prng), {
-                Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner_3, *(*this).prng);
+            tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_4_values_0_element_of_impl_corpus_type(ElementOfImplWasmOpcode::init(inner, *(*this).prng), ElementOfImplWasmOpcode::init(inner_2, *(*this).prng), {
+                Domain::init_2::<ReversibleMapImplArbitrarySimdClosure>(t.p(), inner_3, *(*this).prng);
                 t.live()
             }, {
-                FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::init::<unsafe fn(*mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, *mut TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, BitGenRef), unsafe fn(*mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, *const TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, *const CopyableAny)>(t_2.p(), inner_4, *(*this).prng);
+                FilterImpl::init::<unsafe fn(*mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, *mut TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, BitGenRef), unsafe fn(*mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, *const TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, *const CopyableAny)>(t_2.p(), inner_4, *(*this).prng);
                 t_2.live()
             })
         };
@@ -3318,8 +3182,8 @@ impl AggregateOfImplInitClosureSimd128Array {
     ) {
         {
             rt::temp!(t, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>);
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_u::<
-                ElementOfImplCorpusType,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_values::<
+                _,
                 *mut array<u8, 16>,
                 *mut i32,
                 *mut bool,
@@ -3393,15 +3257,15 @@ impl AggregateOfImplInitClosureSourceModuleSpec {
             rt::temp!(t, list<TupleU8ListU8, allocator<TupleU8ListU8>>);
             rt::temp!(t_2, list<ElementOfImplCorpusType, allocator<usize>>);
             rt::temp!(t_3, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>);
-            SequenceContainerOfImplBaseU8InRangeImpl::init_bit_gen_ref(
+            SequenceContainerOfImplBaseU8InRangeImpl::init_2(
                 t.p(),
                 inner as *mut SequenceContainerOfImplBaseU8InRangeImpl,
                 *(*this).prng,
             );
-            TupleU8ListTupleU8::construct_with_3_u::<
+            TupleU8ListTupleU8::construct_with_3_values::<
+                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
                 *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
                 *mut list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
             >(
                 ret,
                 t.live(),
@@ -3448,7 +3312,7 @@ impl AggregateOfImplInitClosureThenExportSpec {
             TupleU8ListU8::construct(
                 ret,
                 t.live(),
-                &mut <ElementOfImpl<DefaultExportKind>>::init(inner_2, *(*this).prng),
+                &mut ElementOfImpl::init(inner_2, *(*this).prng),
                 &mut InRangeImpl::<u8>::init(inner_3, *(*this).prng),
                 &mut AggregateOfImplU8ArbitraryImpl::init_then_export_spec(inner_4, *(*this).prng),
                 {
@@ -3473,11 +3337,11 @@ impl AggregateOfImplInitClosureU8ArbitraryImpl {
         inner_3: *mut ElementOfImpl<OpKind>,
         inner_4: *mut ArbitraryImpl<u8>,
     ) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> {
-        tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>::with_4_u(
-            <ElementOfImpl<WrapperKind>>::init(inner, *(*this).prng),
-            <ElementOfImpl<OpKind>>::init(inner_2, *(*this).prng),
-            <ElementOfImpl<OpKind>>::init(inner_3, *(*this).prng),
-            ArbitraryImpl::<u8>::init(inner_4, *(*this).prng),
+        tuple_4::with_4_values_0(
+            ElementOfImpl::init(inner, *(*this).prng),
+            ElementOfImpl::init(inner_2, *(*this).prng),
+            ElementOfImpl::init(inner_3, *(*this).prng),
+            ArbitraryImpl::init_2(inner_4, *(*this).prng),
         )
     }
 }
@@ -3490,16 +3354,20 @@ impl AggregateOfImplInitClosureThenSettleKind {
         inner_2: *mut ElementOfImpl<OpKind>,
         inner_3: *mut ArbitraryImpl<u8>,
     ) -> tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8> {
-        tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>::with_3_u(
-            <ElementOfImpl<ThenSettleKind>>::init(inner, *(*this).prng),
-            <ElementOfImpl<OpKind>>::init(inner_2, *(*this).prng),
-            ArbitraryImpl::<u8>::init(inner_3, *(*this).prng),
+        tuple::with_3_values_0(
+            ElementOfImpl::init(inner, *(*this).prng),
+            ElementOfImpl::init(inner_2, *(*this).prng),
+            ArbitraryImpl::init_2(inner_3, *(*this).prng),
         )
     }
 }
 
 impl
-    AggregateOfImplInitClosure<ArrayType, { RequireCustomCorpusType::Yes as i32 }, AggregateOfImplConstructorOfClosure>
+    AggregateOfImplInitClosure_2<
+        ArrayType,
+        { RequireCustomCorpusType::Yes as i32 },
+        AggregateOfImplConstructorOfClosure,
+    >
 {
     #[inline]
     pub unsafe fn call_field_type_aggregate_of_impl(
@@ -3514,7 +3382,7 @@ impl
 }
 
 impl
-    AggregateOfImplInitClosure_2<
+    AggregateOfImplInitClosure<
         FieldType,
         { RequireCustomCorpusType::Yes as i32 },
         OneOfImplConstructorOfClosure,
@@ -3535,7 +3403,7 @@ impl
 }
 
 impl
-    AggregateOfImplInitClosure_2<
+    AggregateOfImplInitClosure<
         FunctionType,
         { RequireCustomCorpusType::Yes as i32 },
         SequenceContainerOfImplConstructorOfClosureValType,
@@ -3559,8 +3427,12 @@ impl
                 inner as *mut SequenceContainerOfImplBaseConstructorOfClosure,
                 *(*this).prng,
             );
-            TupleListList::<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>::construct(ret, t.live(), {
-                SequenceContainerOfImplBaseConstructorOfClosure::init(t_2.p(), inner_2 as *mut SequenceContainerOfImplBaseConstructorOfClosure, *(*this).prng);
+            TupleListList::construct(ret, t.live(), {
+                SequenceContainerOfImplBaseConstructorOfClosure::init(
+                    t_2.p(),
+                    inner_2 as *mut SequenceContainerOfImplBaseConstructorOfClosure,
+                    *(*this).prng,
+                );
                 t_2.live()
             });
         }
@@ -3577,21 +3449,19 @@ impl AggregateOfImplInitClosureConstructorOfClosure {
     ) {
         {
             rt::temp!(t, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>);
-            SequenceContainerOfImplBaseSubType::init_bit_gen_ref(
+            SequenceContainerOfImplBaseSubType::init_2(
                 t.p(),
                 inner as *mut SequenceContainerOfImplBaseSubType,
                 *(*this).prng,
             );
-            TupleVariant::construct(
-                ret,
-                t.live(),
-                &mut ElementOfImpl::<bool, VectorBool>::init(inner_2, *(*this).prng),
-            );
+            TupleVariant::construct(ret, t.live(), &mut ElementOfImpl::init(inner_2, *(*this).prng));
         }
     }
 }
 
-impl AggregateOfImplInitClosure<StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType> {
+impl
+    AggregateOfImplInitClosure_2<StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>
+{
     #[inline]
     pub unsafe fn call_field_type_vector(
         ret: *mut TupleList<
@@ -3607,9 +3477,7 @@ impl AggregateOfImplInitClosure<StructType, { RequireCustomCorpusType::Yes as i3
                 inner as *mut SequenceContainerOfImplBaseFieldType,
                 *(*this).prng,
             );
-            TupleList::<
-                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-            >::construct(ret, t.live());
+            TupleList::construct(ret, t.live());
         }
     }
 }
@@ -3624,13 +3492,10 @@ impl AggregateOfImplWasmOpcode {
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
@@ -3643,7 +3508,7 @@ impl AggregateOfImplWasmOpcode {
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalElementOfImplCorpusTypeTupleCopyableAny_2::to_bool(&raw const seed) {
-                <StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>::construct_from_u(
+                StatusOr::construct_from_value(
                     ret,
                     OptionalElementOfImplCorpusTypeTupleCopyableAny_2::deref_move(&raw mut seed),
                 );
@@ -3654,6 +3519,26 @@ impl AggregateOfImplWasmOpcode {
             ret,
             AggregateOfImplInitWithTraversalCtxClosure_2::<Self> { this_: this, prng: &raw mut prng, ctx },
         );
+    }
+
+    #[inline]
+    pub unsafe fn update_memory_dictionary_wasm_opcode(
+        this: *mut Self,
+        val: *const TupleElementOfImplCorpusTypeCopyableAny,
+        mut cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = bind_aggregate_value_element_of_impl_corpus_type_const_2(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_update_memory_dictionary_closure_2_6(UpdateMemoryDictionaryClosure::<
+            Self,
+            tuple_2_2<*const ElementOfImplCorpusType, *const CopyableAny>,
+        > {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
     }
 
     #[inline]
@@ -3668,7 +3553,7 @@ impl AggregateOfImplWasmOpcode {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32ArbitraryImpl> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOr<array<i32, 4>>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -3690,38 +3575,18 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32ArbitraryImp
             status: &raw mut status,
             results: &raw mut results,
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, InitTraversalContext<ArbitraryImpl<i32>>, ArbitraryImpl<i32>, 0, 0, optional<i32>, 0, ()>(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, InitTraversalContext<ArbitraryImpl<i32>>, ArbitraryImpl<i32>, 1, 0, optional<i32>, 0, ()>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, InitTraversalContext<ArbitraryImpl<i32>>, ArbitraryImpl<i32>, 2, 0, optional<i32>, 0, ()>(&raw const init_one, is_3) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, InitTraversalContext<ArbitraryImpl<i32>>, ArbitraryImpl<i32>, 3, 336, optional<i32>, 0, ()>(&raw const init_one, is_4)))) {
-            <StatusOr<array<i32, 4>>>::construct_from_status(ret, &raw mut status);
+        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, _, ArbitraryImpl<i32>, 0, 0, optional<i32>, 0, _>(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, _, ArbitraryImpl<i32>, 1, 0, optional<i32>, 0, _>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, _, ArbitraryImpl<i32>, 2, 0, optional<i32>, 0, _>(&raw const init_one, is_3) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32ArbitraryImpl, TupleI32OptionalI32Optional>::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, _, ArbitraryImpl<i32>, 3, 336, optional<i32>, 0, _>(&raw const init_one, is_4)))) {
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<array<i32, 4>>>::construct_from_u_3(
+        StatusOr::construct_from_value_3(
             ret,
             array::<i32, 4> {
                 __elems: [
-                    *optional::<i32>::deref_move(get_mut_0_tuple::<
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                    >(&raw mut results)),
-                    *optional::<i32>::deref_move(get_mut_1_tuple::<
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                    >(&raw mut results)),
-                    *optional::<i32>::deref_move(get_mut_2_tuple::<
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                    >(&raw mut results)),
-                    *optional::<i32>::deref_move(get_mut_3_tuple::<
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                        optional<i32>,
-                    >(&raw mut results)),
+                    *optional::deref_move(get_mut_0_tuple(&raw mut results)),
+                    *optional::deref_move(get_mut_1_tuple(&raw mut results)),
+                    *optional::deref_move(get_mut_2_tuple(&raw mut results)),
+                    *optional::deref_move(get_mut_3_tuple(&raw mut results)),
                 ],
             },
         );
@@ -3730,7 +3595,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32ArbitraryImp
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_16_args(
         ret: *mut StatusOr<array<u8, 16>>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -3763,29 +3628,29 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplU8
                 results: &raw mut results,
             };
         if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<0>(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<1>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<2>(&raw const init_one, is_3) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<3>(&raw const init_one, is_4) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<4>(&raw const init_one, is_5) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<5>(&raw const init_one, is_6) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<6>(&raw const init_one, is_7) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<7>(&raw const init_one, is_8) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<8>(&raw const init_one, is_9) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<9>(&raw const init_one, is_10) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<10>(&raw const init_one, is_11) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<11>(&raw const init_one, is_12) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<12>(&raw const init_one, is_13) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<13>(&raw const init_one, is_14) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<14>(&raw const init_one, is_15) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>>::call::<15>(&raw const init_one, is_16)))))))))))))))) {
-            <StatusOr<array<u8, 16>>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<array<u8, 16>>>::construct_from_u_3(
+        StatusOr::construct_from_value_3(
             ret,
             array::<u8, 16> {
                 __elems: [
-                    *optional::<u8>::deref_move(get_mut_u8_optional_0(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_1(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_2(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_3(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_4(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_5(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_6(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_7(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_8(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_9(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_10(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_11(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_12(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_13(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_14(&raw mut results)),
-                    *optional::<u8>::deref_move(get_mut_u8_optional_15(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_0(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_1(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_2(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_3(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_4(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_5(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_6(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_7(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_8(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_9(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_10(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_11(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_12(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_13(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_14(&raw mut results)),
+                    *optional::deref_move(get_mut_u8_optional_15(&raw mut results)),
                 ],
             },
         );
@@ -3794,7 +3659,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplU8
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128> {
     #[inline]
-    pub unsafe fn call_simd128(
+    pub unsafe fn call_with_2_args_simd128(
         ret: *mut StatusOr<TupleCopyableAnyCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -3823,14 +3688,14 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128> {
                 TupleOptionalOptional<OptionalCopyableAny, OptionalCopyableAny>,
             >::call_2::<1, OptionalCopyableAny>(&raw const init_one, is_2))
         {
-            <StatusOr<TupleCopyableAnyCopyableAny>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleCopyableAnyCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
             &mut rt::scoped(TupleCopyableAnyCopyableAny::new(
-                OptionalCopyableAny::deref_move(get_mut_optional_0::<CopyableAny, CopyableAny>(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_optional_1::<CopyableAny, CopyableAny>(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_optional_0(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_optional_1(&raw mut results)),
             ))
             .0,
         );
@@ -3839,7 +3704,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -3861,29 +3726,15 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSi
             && (AggregateOfImplInitWithTraversalCtxClosureSimd128::call_simd128_domain_2(&raw const init_one, is_2)
                 && AggregateOfImplInitWithTraversalCtxClosureSimd128::call_simd128_domain_3(&raw const init_one, is_3)))
         {
-            <StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_u_copyable_any(
-                OptionalCopyableAny::deref_move(get_mut_0_2::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_1_2::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_2::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    2,
-                    48,
-                >(&raw mut results)),
+            &mut rt::scoped(tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
+                OptionalCopyableAny::deref_move(get_mut_0_2(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_1_2(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_2::<2, _, _, _, 48>(&raw mut results)),
             ))
             .0,
         );
@@ -3892,7 +3743,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSi
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSimd128Domain> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOrCopyableAnyTuple,
         this: *const Self,
         is: integral_constant<usize>,
@@ -3911,55 +3762,40 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSi
             status: &raw mut status,
             results: &raw mut results,
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<Domain<Simd128>, 0, 0, 0, (), ()>(
+        if !(AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<CopyableAny, Domain<Simd128>, 0, 0, 0, _, _>(
             &raw const init_one,
             is,
-        ) && (AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<Domain<Simd128>, 1, 0, 0, (), ()>(
+        ) && (AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<CopyableAny, Domain<Simd128>, 1, 0, 0, _, _>(
             &raw const init_one,
             is_2,
-        ) && (AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<Domain<Simd128>, 2, 0, 48, (), ()>(
-            &raw const init_one,
-            is_3,
-        ) && AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<Domain<Simd128>, 3, 0, 72, (), ()>(
-            &raw const init_one,
-            is_4,
-        )))) {
+        ) && (AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<
+            CopyableAny,
+            Domain<Simd128>,
+            2,
+            0,
+            48,
+            _,
+            _,
+        >(&raw const init_one, is_3)
+            && AggregateOfImplInitWithTraversalCtxClosureNo::call_2::<CopyableAny, Domain<Simd128>, 3, 0, 72, _, _>(
+                &raw const init_one,
+                is_4,
+            ))))
+        {
             StatusOrCopyableAnyTuple::construct_from_status(ret, &raw mut status);
             return;
         }
-        StatusOrCopyableAnyTuple::construct_from_u(
+        StatusOrCopyableAnyTuple::construct_from_value(
             ret,
-            &mut rt::scoped(tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_4_u_move(
-                OptionalCopyableAny::deref_move(get_mut_0_tuple_2::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_1_tuple_2::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_tuple_ref::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    2,
-                    48,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_tuple_ref::<
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    OptionalCopyableAny,
-                    3,
-                    72,
-                >(&raw mut results)),
+            &mut rt::scoped(tuple_4::with_4_values_0_move(
+                OptionalCopyableAny::deref_move(get_mut_0_tuple_2(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_1_tuple_2(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_tuple_ref::<2, _, _, _, _, OptionalCopyableAny, 48>(
+                    &raw mut results,
+                )),
+                OptionalCopyableAny::deref_move(get_mut_tuple_ref::<3, _, _, _, _, OptionalCopyableAny, 72>(
+                    &raw mut results,
+                )),
             ))
             .0,
         );
@@ -3968,7 +3804,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSi
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringValue> {
     #[inline]
-    pub unsafe fn call_string(
+    pub unsafe fn call_with_2_args_string(
         ret: *mut StatusOr<TupleStringBasicStringCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4008,14 +3844,14 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringValue> {
                 TupleOptionalOptional<OptionalStringBasicString, OptionalCopyableAny>,
             >::call_2::<1, OptionalStringBasicString>(&raw const init_one, is_2))
         {
-            <StatusOr<TupleStringBasicStringCopyableAny>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleStringBasicStringCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
             &mut rt::scoped(TupleStringBasicStringCopyableAny::new(
-                OptionalStringBasicString::deref_move(get_mut_optional_0::<string, CopyableAny>(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_optional_1::<string, CopyableAny>(&raw mut results)),
+                OptionalStringBasicString::deref_move(get_mut_optional_0(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_optional_1(&raw mut results)),
             ))
             .0,
         );
@@ -4024,7 +3860,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringValue> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceContainerOfImplBool> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOr<TupleI32I32U8Allocator>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4049,94 +3885,65 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceConta
         if !(AggregateOfImplInitWithTraversalCtxClosure::<
             AggregateOfImplU8SequenceContainerOfImplBool,
             TupleI32OptionalBool,
+        >::call::<i32, StatusOrData<i32>, DomainBaseI32ArbitraryImpl, _, ArbitraryImpl<i32>, 0, 0, optional<i32>, 0, _>(
+            &raw const init_one,
+            is,
+        ) && (AggregateOfImplInitWithTraversalCtxClosure::<
+            AggregateOfImplU8SequenceContainerOfImplBool,
+            TupleI32OptionalBool,
         >::call::<
             i32,
             StatusOrData<i32>,
             DomainBaseI32ArbitraryImpl,
-            InitTraversalContext<ArbitraryImpl<i32>>,
+            _,
             ArbitraryImpl<i32>,
-            0,
+            1,
             0,
             optional<i32>,
             0,
-            (),
-        >(&raw const init_one, is)
+            _,
+        >(&raw const init_one, is_2)
             && (AggregateOfImplInitWithTraversalCtxClosure::<
                 AggregateOfImplU8SequenceContainerOfImplBool,
                 TupleI32OptionalBool,
             >::call::<
-                i32,
-                StatusOrData<i32>,
-                DomainBaseI32ArbitraryImpl,
-                InitTraversalContext<ArbitraryImpl<i32>>,
-                ArbitraryImpl<i32>,
-                1,
+                vector<u8, allocator<u8>>,
+                StatusOrData<vector<u8, allocator<u8>>>,
+                SequenceContainerOfImplBaseU8,
+                _,
+                SequenceContainerOfImplU8,
+                2,
                 0,
-                optional<i32>,
+                OptionalU8Vector,
                 0,
-                (),
-            >(&raw const init_one, is_2)
-                && (AggregateOfImplInitWithTraversalCtxClosure::<
+                StatusOrData_2<u8>,
+            >(&raw const init_one, is_3)
+                && AggregateOfImplInitWithTraversalCtxClosure::<
                     AggregateOfImplU8SequenceContainerOfImplBool,
                     TupleI32OptionalBool,
                 >::call::<
-                    vector<u8, allocator<u8>>,
-                    StatusOrData<vector<u8, allocator<u8>>>,
-                    SequenceContainerOfImplBaseU8,
-                    InitTraversalContext<SequenceContainerOfImplU8>,
-                    SequenceContainerOfImplU8,
-                    2,
+                    bool,
+                    StatusOrData_2<bool>,
+                    DomainBaseBoolArbitraryImpl,
+                    _,
+                    ArbitraryImplBool,
+                    3,
+                    584,
+                    optional<bool>,
                     0,
-                    OptionalU8Vector,
-                    0,
-                    StatusOrData_2<u8>,
-                >(&raw const init_one, is_3)
-                    && AggregateOfImplInitWithTraversalCtxClosure::<
-                        AggregateOfImplU8SequenceContainerOfImplBool,
-                        TupleI32OptionalBool,
-                    >::call::<
-                        bool,
-                        StatusOrData_2<bool>,
-                        DomainBaseBoolArbitraryImpl,
-                        InitTraversalContext<ArbitraryImplBool>,
-                        ArbitraryImplBool,
-                        3,
-                        584,
-                        optional<bool>,
-                        0,
-                        (),
-                    >(&raw const init_one, is_4))))
+                    _,
+                >(&raw const init_one, is_4))))
         {
-            <StatusOr<TupleI32I32U8Allocator>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleI32I32U8Allocator>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(TupleI32I32U8Allocator::with_4_u_i32(
-                *optional::<i32>::deref_move(get_mut_0_tuple::<
-                    optional<i32>,
-                    optional<i32>,
-                    OptionalU8Vector,
-                    optional<bool>,
-                >(&raw mut results)),
-                *optional::<i32>::deref_move(get_mut_1_tuple::<
-                    optional<i32>,
-                    optional<i32>,
-                    OptionalU8Vector,
-                    optional<bool>,
-                >(&raw mut results)),
-                OptionalU8Vector::deref_move(get_mut_2_tuple::<
-                    optional<i32>,
-                    optional<i32>,
-                    OptionalU8Vector,
-                    optional<bool>,
-                >(&raw mut results)),
-                optional::<bool>::deref_move(get_mut_3_tuple::<
-                    optional<i32>,
-                    optional<i32>,
-                    OptionalU8Vector,
-                    optional<bool>,
-                >(&raw mut results)),
+            &mut rt::scoped(TupleI32I32U8Allocator::with_4_values_0_i32(
+                *optional::deref_move(get_mut_0_tuple(&raw mut results)),
+                *optional::deref_move(get_mut_1_tuple(&raw mut results)),
+                OptionalU8Vector::deref_move(get_mut_2_tuple(&raw mut results)),
+                optional::deref_move(get_mut_3_tuple(&raw mut results)),
             ))
             .0,
         );
@@ -4145,7 +3952,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceConta
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceContainerOfImplI32> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut StatusOr<TupleI32I32U8>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4184,21 +3991,15 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceConta
                     StatusOrData_2<u8>,
                 >(&raw const init_one, is_3)))
         {
-            <StatusOr<TupleI32I32U8>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleI32I32U8>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(TupleI32I32U8::with_3_u_i32(
-                *optional::<i32>::deref_move(get_mut_0::<optional<i32>, optional<i32>, OptionalU8Vector>(
-                    &raw mut results,
-                )),
-                *optional::<i32>::deref_move(get_mut_1::<optional<i32>, optional<i32>, OptionalU8Vector>(
-                    &raw mut results,
-                )),
-                OptionalU8Vector::deref_move(get_mut_2_2::<optional<i32>, optional<i32>, OptionalU8Vector>(
-                    &raw mut results,
-                )),
+            &mut rt::scoped(TupleI32I32U8::with_3_values_0_i32(
+                *optional::deref_move(get_mut_0(&raw mut results)),
+                *optional::deref_move(get_mut_1(&raw mut results)),
+                OptionalU8Vector::deref_move(get_mut_2_2(&raw mut results)),
             ))
             .0,
         );
@@ -4207,7 +4008,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceConta
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOr<TupleCopyableAnyTupleCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4229,43 +4030,17 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplS
             status: &raw mut status,
             results: &raw mut results,
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call_simd128_array(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call_2::<Domain<FuzzExtMulPairwiseTree>, 1, 0, 0, (), ()>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call::<i32, StatusOrData<i32>, DomainBaseI32InRangeImpl, InitTraversalContext<InRangeImpl<i32>>, InRangeImpl<i32>, 2, 0, optional<i32>, 96, ()>(&raw const init_one, is_3) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call::<bool, StatusOrData_2<bool>, DomainBaseBoolArbitraryImpl, InitTraversalContext<ArbitraryImplBool>, ArbitraryImplBool, 3, 0, optional<bool>, 104, ()>(&raw const init_one, is_4)))) {
-            <StatusOr<TupleCopyableAnyTupleCopyableAny>>::construct_from_status(ret, &raw mut status);
+        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call_simd128_array(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call_2::<CopyableAny, Domain<FuzzExtMulPairwiseTree>, 1, 0, 0, _, _>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call::<i32, StatusOrData<i32>, DomainBaseI32InRangeImpl, _, InRangeImpl<i32>, 2, 0, optional<i32>, 96, _>(&raw const init_one, is_3) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyOptional>::call::<bool, StatusOrData_2<bool>, DomainBaseBoolArbitraryImpl, _, ArbitraryImplBool, 3, 0, optional<bool>, 104, _>(&raw const init_one, is_4)))) {
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleCopyableAnyTupleCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(TupleCopyableAnyTupleCopyableAny::with_4_u_copyable_any(
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(get_mut_0_tuple_2::<
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    OptionalCopyableAny,
-                    optional<i32>,
-                    optional<bool>,
-                >(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_1_tuple_2::<
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    OptionalCopyableAny,
-                    optional<i32>,
-                    optional<bool>,
-                >(&raw mut results)),
-                optional::<i32>::deref_move(get_mut_tuple_ref::<
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    OptionalCopyableAny,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<i32>,
-                    2,
-                    96,
-                >(&raw mut results)),
-                optional::<bool>::deref_move(get_mut_tuple_ref::<
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    OptionalCopyableAny,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<bool>,
-                    3,
-                    104,
-                >(&raw mut results)),
+            &mut rt::scoped(TupleCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any(
+                OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(get_mut_0_tuple_2(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_1_tuple_2(&raw mut results)),
+                optional::deref_move(get_mut_tuple_ref::<2, _, _, _, _, optional<i32>, 96>(&raw mut results)),
+                optional::deref_move(get_mut_tuple_ref::<3, _, _, _, _, optional<bool>, 104>(&raw mut results)),
             ))
             .0,
         );
@@ -4274,7 +4049,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplS
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplModuleGraphSpec> {
     #[inline]
-    pub unsafe fn call(ret: *mut StatusOr<TupleU8Tuple>, this: *const Self, is: integral_constant<usize>) {
+    pub unsafe fn call_with_arg(ret: *mut StatusOr<TupleU8Tuple>, this: *const Self, is: integral_constant<usize>) {
         rt::scoped!(TupleOptional<OptionalU8TupleList>, results = TupleOptional::<OptionalU8TupleList>::new_2());
         let mut status = rt::room!(Status);
         ok_status(&raw mut status);
@@ -4294,26 +4069,20 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplModuleGraphSpec
             TupleOptional<OptionalU8TupleList>,
         >::call_module_graph_spec(&raw const init_one, is)
         {
-            <StatusOr<TupleU8Tuple>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
         {
             rt::temp!(t, TupleU8Tuple);
-            TupleU8Tuple::construct(
-                t.p(),
-                OptionalU8TupleList::deref_move_2(get_mut_tuple_optional::<
-                    TupleU8ListTupleU8,
-                    __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-                >(&raw mut results)),
-            );
-            <StatusOr<TupleU8Tuple>>::construct_from_u_2::<*mut TupleU8Tuple, TupleU8Tuple>(ret, t.live());
+            TupleU8Tuple::construct(t.p(), OptionalU8TupleList::deref_move_2(get_mut_tuple_optional(&raw mut results)));
+            StatusOr::construct_from_value_2::<TupleU8Tuple, *mut TupleU8Tuple>(ret, t.live());
         }
     }
 }
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplWasmOpcode> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4356,7 +4125,15 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplW
             && (AggregateOfImplInitWithTraversalCtxClosure::<
                 AggregateOfImplI32InRangeImplWasmOpcode,
                 TupleElementOfImplCorpusTypeOptionalOptionalBool,
-            >::call_wasm_opcode(&raw const init_one, is_2)
+            >::call_2::<
+                tuple<CopyableAny, CopyableAny, CopyableAny>,
+                AggregateOfImplSimd128DomainSimd128,
+                1,
+                0,
+                0,
+                _,
+                _,
+            >(&raw const init_one, is_2)
                 && (AggregateOfImplInitWithTraversalCtxClosure::<
                     AggregateOfImplI32InRangeImplWasmOpcode,
                     TupleElementOfImplCorpusTypeOptionalOptionalBool,
@@ -4364,13 +4141,13 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplW
                     i32,
                     StatusOrData<i32>,
                     DomainBaseI32InRangeImpl,
-                    InitTraversalContext<InRangeImpl<i32>>,
+                    _,
                     InRangeImpl<i32>,
                     2,
                     0,
                     optional<i32>,
                     0,
-                    (),
+                    _,
                 >(&raw const init_one, is_3)
                     && AggregateOfImplInitWithTraversalCtxClosure::<
                         AggregateOfImplI32InRangeImplWasmOpcode,
@@ -4379,55 +4156,28 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplW
                         bool,
                         StatusOrData_2<bool>,
                         DomainBaseBoolArbitraryImpl,
-                        InitTraversalContext<ArbitraryImplBool>,
+                        _,
                         ArbitraryImplBool,
                         3,
                         296,
                         optional<bool>,
                         0,
-                        (),
+                        _,
                     >(&raw const init_one, is_4))))
         {
-            <StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>::construct_from_status(
-                ret,
-                &raw mut status,
-            );
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_u_copyable_any_tuple(
-                *optional::<usize>::deref_move(get_mut_0_tuple_2::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-                    optional<i32>,
-                    optional<bool>,
-                >(&raw mut results)),
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_move(get_mut_1_tuple_2::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-                    optional<i32>,
-                    optional<bool>,
-                >(&raw mut results)),
-                optional::<i32>::deref_move(get_mut_tuple_ref::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<i32>,
-                    2,
-                    72,
-                >(&raw mut results)),
-                optional::<bool>::deref_move(get_mut_tuple_ref::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<bool>,
-                    3,
-                    80,
-                >(&raw mut results)),
-            ))
+            &mut rt::scoped(
+                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any_tuple(
+                    *optional::deref_move(get_mut_0_tuple_2(&raw mut results)),
+                    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_move(get_mut_1_tuple_2(&raw mut results)),
+                    optional::deref_move(get_mut_tuple_ref::<2, _, _, _, _, optional<i32>, 72>(&raw mut results)),
+                    optional::deref_move(get_mut_tuple_ref::<3, _, _, _, _, optional<bool>, 80>(&raw mut results)),
+                ),
+            )
             .0,
         );
     }
@@ -4435,7 +4185,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplW
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplFloat32> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4462,24 +4212,15 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplFloat32> {
         ) && (AggregateOfImplInitWithTraversalCtxClosureWasmOpcode::call_float32(&raw const init_one, is_2)
             && AggregateOfImplInitWithTraversalCtxClosureWasmOpcode::call_float32_2(&raw const init_one, is_3)))
         {
-            <StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>>::construct_from_status(
-                ret,
-                &raw mut status,
-            );
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
-            &mut rt::scoped(tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_u_copyable_any(
-                *optional::<usize>::deref_move(get_mut_0::<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>(
-                    &raw mut results,
-                )),
-                OptionalCopyableAny::deref_move(
-                    get_mut_1::<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>(&raw mut results),
-                ),
-                OptionalCopyableAny::deref_move(
-                    get_mut_2_2::<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>(&raw mut results),
-                ),
+            &mut rt::scoped(tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
+                *optional::deref_move(get_mut_0(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_1(&raw mut results)),
+                OptionalCopyableAny::deref_move(get_mut_2_2(&raw mut results)),
             ))
             .0,
         );
@@ -4488,7 +4229,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplFloat32> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcode> {
     #[inline]
-    pub unsafe fn call_wasm_opcode(
+    pub unsafe fn call_with_2_args_wasm_opcode(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4531,13 +4272,13 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcode> {
                 TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny,
             >::call_2::<1, optional<usize>>(&raw const init_one, is_2))
         {
-            <StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
             &mut rt::scoped(TupleElementOfImplCorpusTypeCopyableAny::new(
-                *optional::<usize>::deref_move(get_mut_copyable_any_optional_0(&raw mut results)),
+                *optional::deref_move(get_mut_copyable_any_optional_0(&raw mut results)),
                 OptionalCopyableAny::deref_move(get_mut_copyable_any_optional_1(&raw mut results)),
             ))
             .0,
@@ -4547,7 +4288,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcode> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainFuzzBinopOp> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOrElementOfImplCorpusTypeTupleCopyableAny,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4605,37 +4346,39 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainFu
                 && (AggregateOfImplInitWithTraversalCtxClosure::<
                     AggregateOfImplSimd128DomainFuzzBinopOp,
                     TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional,
-                >::call_2::<Domain<Simd128>, 2, 0, 32, (), ()>(&raw const init_one, is_3)
-                    && AggregateOfImplInitWithTraversalCtxClosure::<
-                        AggregateOfImplSimd128DomainFuzzBinopOp,
-                        TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional,
-                    >::call_2::<
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                        3,
-                        168,
-                        56,
-                        unsafe fn(
-                            *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                            *mut TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            BitGenRef,
-                        ),
-                        unsafe fn(
-                            *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                            *const TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            *const CopyableAny,
-                        ),
-                    >(&raw const init_one, is_4))))
+                >::call_2::<CopyableAny, Domain<Simd128>, 2, 0, 32, _, _>(
+                    &raw const init_one, is_3
+                ) && AggregateOfImplInitWithTraversalCtxClosure::<
+                    AggregateOfImplSimd128DomainFuzzBinopOp,
+                    TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional,
+                >::call_2::<
+                    CopyableAny,
+                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
+                    3,
+                    168,
+                    56,
+                    unsafe fn(
+                        *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+                        *mut TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+                        *const TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
+                        *const CopyableAny,
+                    ),
+                >(&raw const init_one, is_4))))
         {
             StatusOrElementOfImplCorpusTypeTupleCopyableAny::construct_from_status(ret, &raw mut status);
             return;
         }
-        StatusOrElementOfImplCorpusTypeTupleCopyableAny::construct_from_u(ret, &mut rt::scoped(tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_4_u_element_of_impl_corpus_type(*optional::<usize>::deref_move(get_mut_0_tuple_2::<optional<usize>, optional<usize>, OptionalCopyableAny, OptionalCopyableAny>(&raw mut results)), *optional::<usize>::deref_move(get_mut_1_tuple_2::<optional<usize>, optional<usize>, OptionalCopyableAny, OptionalCopyableAny>(&raw mut results)), OptionalCopyableAny::deref_move(get_mut_tuple_ref::<optional<usize>, optional<usize>, OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, 2, 32>(&raw mut results)), OptionalCopyableAny::deref_move(get_mut_tuple_ref::<optional<usize>, optional<usize>, OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, 3, 56>(&raw mut results)))).0);
+        StatusOrElementOfImplCorpusTypeTupleCopyableAny::construct_from_value(ret, &mut rt::scoped(tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_4_values_0_element_of_impl_corpus_type(*optional::deref_move(get_mut_0_tuple_2(&raw mut results)), *optional::deref_move(get_mut_1_tuple_2(&raw mut results)), OptionalCopyableAny::deref_move(get_mut_tuple_ref::<2, _, _, _, _, OptionalCopyableAny, 32>(&raw mut results)), OptionalCopyableAny::deref_move(get_mut_tuple_ref::<3, _, _, _, _, OptionalCopyableAny, 56>(&raw mut results)))).0);
     }
 }
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeElementOfImplSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_12_args(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -4776,139 +4519,38 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeEleme
                                     &raw const init_one, is_12
                                 ))))))))))))
         {
-            <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::construct_from_status(
-                ret,
-                &raw mut status,
-            );
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
         {
             rt::temp!(t, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2);
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_u::<
-                ElementOfImplCorpusType,
-                *mut array<u8, 16>,
-                *mut i32,
-                *mut bool,
-            >(
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_values(
                 t.p(),
-                *optional::<usize>::deref_move(get_mut_0_7::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                >(results)),
-                *optional::<usize>::deref_move(get_mut_1_7::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                >(results)),
-                *optional::<usize>::deref_move(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<usize>,
-                    2,
-                    32,
-                >(results)),
+                *optional::deref_move(get_mut_0_7(results)),
+                *optional::deref_move(get_mut_1_7(results)),
+                *optional::deref_move(get_mut::<2, _, _, _, _, _, optional<usize>, 32>(results)),
                 OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
                     3,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
                     48,
                 >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    4,
-                    120,
-                >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    5,
-                    137,
-                >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    6,
-                    154,
-                >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    7,
-                    171,
-                >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    8,
-                    188,
-                >(results)),
-                optional::<array<u8, 16>>::deref_move_2(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<array<u8, 16>>,
-                    9,
-                    205,
-                >(results)),
-                optional::<i32>::deref_move(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<i32>,
-                    10,
-                    224,
-                >(results)),
-                optional::<bool>::deref_move(get_mut::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                    optional<array<u8, 16>>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<bool>,
-                    11,
-                    232,
-                >(results)),
+                optional::deref_move_2(get_mut::<4, _, _, _, _, _, optional<array<u8, 16>>, 120>(results)),
+                optional::deref_move_2(get_mut::<5, _, _, _, _, _, optional<array<u8, 16>>, 137>(results)),
+                optional::deref_move_2(get_mut::<6, _, _, _, _, _, optional<array<u8, 16>>, 154>(results)),
+                optional::deref_move_2(get_mut::<7, _, _, _, _, _, optional<array<u8, 16>>, 171>(results)),
+                optional::deref_move_2(get_mut::<8, _, _, _, _, _, optional<array<u8, 16>>, 188>(results)),
+                optional::deref_move_2(get_mut::<9, _, _, _, _, _, optional<array<u8, 16>>, 205>(results)),
+                optional::deref_move(get_mut::<10, _, _, _, _, _, optional<i32>, 224>(results)),
+                optional::deref_move(get_mut::<11, _, _, _, _, _, optional<bool>, 232>(results)),
             );
-            <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::construct_from_u_2::<
-                *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+            StatusOr::construct_from_value_2::<
                 TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+                *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
             >(ret, t.live());
         }
     }
@@ -4916,7 +4558,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeEleme
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_9_args(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5011,7 +4653,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeEleme
                                 AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
                                 TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional,
                             >::call::<
-                                variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+                                variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
                                 StatusOrDataElementOfImplCorpusTypeVariantI32,
                                 OneOfImplI32,
                                 i32,
@@ -5068,108 +4710,41 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeEleme
                                             140,
                                         >(&raw const init_one, is_9)))))))))
         {
-            <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::construct_from_status(
-                ret,
-                &raw mut status,
-            );
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
             &mut rt::scoped(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny::new(
-                *optional::<usize>::deref_move(get_mut_0_12::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                >(results)),
-                *optional::<usize>::deref_move(get_mut_1_12::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                >(results)),
-                *optional::<usize>::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<usize>,
-                    2,
-                    32,
-                >(results)),
-                *optional::<usize>::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<usize>,
-                    3,
-                    48,
-                >(results)),
+                *optional::deref_move(get_mut_0_12(results)),
+                *optional::deref_move(get_mut_1_12(results)),
+                *optional::deref_move(get_mut_4::<2, _, _, _, _, _, _, optional<usize>, 32>(results)),
+                *optional::deref_move(get_mut_4::<3, _, _, _, _, _, _, optional<usize>, 48>(results)),
                 OptionalCopyableAnyTupleCopyableAny::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    OptionalCopyableAnyTupleCopyableAny,
                     4,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    OptionalCopyableAnyTupleCopyableAny,
                     64,
                 >(results)),
                 OptionalElementOfImplCorpusTypeVariantI32::deref_move_2(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    OptionalElementOfImplCorpusTypeVariantI32,
                     5,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    OptionalElementOfImplCorpusTypeVariantI32,
                     104,
                 >(results)),
-                optional::<u8>::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<u8>,
-                    6,
-                    128,
-                >(results)),
-                optional::<i32>::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<i32>,
-                    7,
-                    132,
-                >(results)),
-                optional::<bool>::deref_move(get_mut_4::<
-                    optional<usize>,
-                    OptionalCopyableAnyTupleCopyableAny,
-                    OptionalElementOfImplCorpusTypeVariantI32,
-                    optional<u8>,
-                    optional<i32>,
-                    optional<bool>,
-                    optional<bool>,
-                    8,
-                    140,
-                >(results)),
+                optional::deref_move(get_mut_4::<6, _, _, _, _, _, _, optional<u8>, 128>(results)),
+                optional::deref_move(get_mut_4::<7, _, _, _, _, _, _, optional<i32>, 132>(results)),
+                optional::deref_move(get_mut_4::<8, _, _, _, _, _, _, optional<bool>, 140>(results)),
             ))
             .0,
         );
@@ -5178,7 +4753,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeEleme
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplDriverActionSpec> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut StatusOr<TupleU8ListTupleU8>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5206,46 +4781,25 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplDriverActionSpe
             &raw const init_one,
             is_3,
         ))) {
-            <StatusOr<TupleU8ListTupleU8>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
         {
             rt::temp!(t, TupleU8ListTupleU8);
-            TupleU8ListTupleU8::construct_with_3_u::<
-                *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                *mut list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-            >(
+            TupleU8ListTupleU8::construct_with_3_values::<list<TupleU8ListU8, allocator<TupleU8ListU8>>, _, _>(
                 t.p(),
-                OptionalU8ListTuple::deref_move(get_mut_0_2::<
-                    OptionalU8ListTuple,
-                    OptionalElementOfImplCorpusTypeList,
-                    OptionalElementOfImplCorpusTypeListU8,
-                >(&raw mut results)),
-                OptionalElementOfImplCorpusTypeList::deref_move(get_mut_1_2::<
-                    OptionalU8ListTuple,
-                    OptionalElementOfImplCorpusTypeList,
-                    OptionalElementOfImplCorpusTypeListU8,
-                >(&raw mut results)),
-                OptionalElementOfImplCorpusTypeListU8::deref_move(get_mut_2::<
-                    OptionalU8ListTuple,
-                    OptionalElementOfImplCorpusTypeList,
-                    OptionalElementOfImplCorpusTypeListU8,
-                    2,
-                    64,
-                >(&raw mut results)),
+                OptionalU8ListTuple::deref_move(get_mut_0_2(&raw mut results)),
+                OptionalElementOfImplCorpusTypeList::deref_move(get_mut_1_2(&raw mut results)),
+                OptionalElementOfImplCorpusTypeListU8::deref_move(get_mut_2::<2, _, _, _, 64>(&raw mut results)),
             );
-            <StatusOr<TupleU8ListTupleU8>>::construct_from_u_2::<*mut TupleU8ListTupleU8, TupleU8ListTupleU8>(
-                ret,
-                t.live(),
-            );
+            StatusOr::construct_from_value_2::<TupleU8ListTupleU8, *mut TupleU8ListTupleU8>(ret, t.live());
         }
     }
 }
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplSourceModuleSpec> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_5_args(
         ret: *mut StatusOr<TupleU8ListU8>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5268,71 +4822,50 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplSo
             status: &raw mut status,
             results: &raw mut results,
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, StatusOrData<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>, SequenceContainerOfImplBaseEdgeSpec, SequenceContainerOfImplEdgeSpec, 0, 0, OptionalU8List, 0>(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<ElementOfImplCorpusType, StatusOrData<usize>, DomainBase<ElementOfImpl<DefaultExportKind>, DefaultExportKind, ElementOfImplCorpusType>, ElementOfImpl<DefaultExportKind>, 1, 0, optional<usize>, 0>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<u8, StatusOrData_2<u8>, DomainBaseU8InRangeImpl, InRangeImpl<u8>, 2, 464, optional<u8>, 48>(&raw const init_one, is_3) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call_yes(&raw const init_one, is_4) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<ListElementOfImplCorpusType, StatusOrData<ListElementOfImplCorpusType>, SequenceContainerOfImplBaseOpKind, SequenceContainerOfImplStmtSpec, 4, 928, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, 88>(&raw const init_one, is_5))))) {
-            <StatusOr<TupleU8ListU8>>::construct_from_status(ret, &raw mut status);
+        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, StatusOrData<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>, SequenceContainerOfImplBaseEdgeSpec, SequenceContainerOfImplEdgeSpec, 0, 0, OptionalU8List, 0>(&raw const init_one, is) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<ElementOfImplCorpusType, StatusOrData<usize>, DomainBase<ElementOfImpl<DefaultExportKind>, DefaultExportKind, ElementOfImplCorpusType>, ElementOfImpl<DefaultExportKind>, 1, 0, optional<usize>, 0>(&raw const init_one, is_2) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<u8, StatusOrData_2<u8>, DomainBaseU8InRangeImpl, _, 2, 464, optional<u8>, 48>(&raw const init_one, is_3) && (AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call_yes(&raw const init_one, is_4) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional>::call::<ListElementOfImplCorpusType, StatusOrData<ListElementOfImplCorpusType>, SequenceContainerOfImplBaseOpKind, SequenceContainerOfImplStmtSpec, 4, 928, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, 88>(&raw const init_one, is_5))))) {
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
         {
             rt::temp!(t, TupleU8ListU8);
             TupleU8ListU8::construct(
                 t.p(),
-                OptionalU8List::deref_move(get_mut_0_14::<
-                    OptionalU8List,
-                    optional<usize>,
-                    optional<u8>,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                >(&raw mut results)),
-                optional::<usize>::deref_move(get_mut_1_14::<
-                    OptionalU8List,
-                    optional<usize>,
-                    optional<u8>,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                >(&raw mut results)),
-                optional::<u8>::deref_move(get_mut_8::<
-                    OptionalU8List,
-                    optional<usize>,
-                    optional<u8>,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                    optional<u8>,
-                    2,
-                    48,
-                >(&raw mut results)),
+                OptionalU8List::deref_move(get_mut_0_14(&raw mut results)),
+                optional::deref_move(get_mut_1_14(&raw mut results)),
+                optional::deref_move(get_mut_8::<2, _, _, _, _, _, optional<u8>, 48>(&raw mut results)),
                 OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::deref_move(get_mut_8::<
-                    OptionalU8List,
-                    optional<usize>,
-                    optional<u8>,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
                     3,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
                     56,
                 >(
                     &raw mut results
                 )),
                 OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::deref_move(get_mut_8::<
-                    OptionalU8List,
-                    optional<usize>,
-                    optional<u8>,
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
                     4,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
                     88,
                 >(
                     &raw mut results
                 )),
             );
-            <StatusOr<TupleU8ListU8>>::construct_from_u_2::<*mut TupleU8ListU8, TupleU8ListU8>(ret, t.live());
+            StatusOr::construct_from_value_2::<TupleU8ListU8, *mut TupleU8ListU8>(ret, t.live());
         }
     }
 }
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplOpKind> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5406,45 +4939,25 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplOpKind> {
                         u8,
                         StatusOrData_2<u8>,
                         DomainBaseU8ArbitraryImpl,
-                        InitTraversalContext<ArbitraryImpl<u8>>,
+                        _,
                         ArbitraryImpl<u8>,
                         3,
                         240,
                         optional<u8>,
                         0,
-                        (),
+                        _,
                     >(&raw const init_one, is_4))))
         {
             StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_status(ret, &raw mut status);
             return;
         }
-        StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_u_move(
+        StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType::construct_from_value_move(
             ret,
-            &mut tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>::with_4_u(
-                *optional::<usize>::deref_move(get_mut_0_tuple::<
-                    optional<usize>,
-                    optional<usize>,
-                    optional<usize>,
-                    optional<u8>,
-                >(&raw mut results)),
-                *optional::<usize>::deref_move(get_mut_1_tuple::<
-                    optional<usize>,
-                    optional<usize>,
-                    optional<usize>,
-                    optional<u8>,
-                >(&raw mut results)),
-                *optional::<usize>::deref_move(get_mut_2_tuple::<
-                    optional<usize>,
-                    optional<usize>,
-                    optional<usize>,
-                    optional<u8>,
-                >(&raw mut results)),
-                *optional::<u8>::deref_move(get_mut_3_tuple::<
-                    optional<usize>,
-                    optional<usize>,
-                    optional<usize>,
-                    optional<u8>,
-                >(&raw mut results)),
+            &mut tuple_4::with_4_values_0(
+                *optional::deref_move(get_mut_0_tuple(&raw mut results)),
+                *optional::deref_move(get_mut_1_tuple(&raw mut results)),
+                *optional::deref_move(get_mut_2_tuple(&raw mut results)),
+                *optional::deref_move(get_mut_3_tuple(&raw mut results)),
             ),
         );
     }
@@ -5452,7 +4965,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplOpKind> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8ArbitraryImpl> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5489,24 +5002,15 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8ArbitraryImpl
                 &raw const init_one, is_3
             )))
         {
-            <StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::construct_from_status(
-                ret,
-                &raw mut status,
-            );
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::construct_from_u_move(
+        StatusOr::construct_from_value_move(
             ret,
-            &mut tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>::with_3_u(
-                *optional::<usize>::deref_move(get_mut_0::<optional<usize>, optional<usize>, optional<u8>>(
-                    &raw mut results,
-                )),
-                *optional::<usize>::deref_move(get_mut_1::<optional<usize>, optional<usize>, optional<u8>>(
-                    &raw mut results,
-                )),
-                *optional::<u8>::deref_move(get_mut_2_2::<optional<usize>, optional<usize>, optional<u8>>(
-                    &raw mut results,
-                )),
+            &mut tuple::with_3_values_0(
+                *optional::deref_move(get_mut_0(&raw mut results)),
+                *optional::deref_move(get_mut_1(&raw mut results)),
+                *optional::deref_move(get_mut_2_2(&raw mut results)),
             ),
         );
     }
@@ -5514,7 +5018,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8ArbitraryImpl
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplYes> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_arg(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeTuple>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5538,19 +5042,13 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplYes> {
             TupleOptional<OptionalElementOfImplCorpusTypeVariant_4>,
         >::call_field_type(&raw const init_one, is)
         {
-            <StatusOr<TupleElementOfImplCorpusTypeTuple>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleElementOfImplCorpusTypeTuple>>::construct_from_u_move(
+        StatusOr::construct_from_value_move(
             ret,
             &mut TupleElementOfImplCorpusTypeTuple::new(OptionalElementOfImplCorpusTypeVariant_4::deref_move_3(
-                get_mut_tuple_optional::<
-                    TupleElementOfImplCorpusTypeVariantVariant,
-                    OptionalMoveBaseTrue<
-                        TupleElementOfImplCorpusTypeVariantVariant,
-                        __optional_copy_base<TupleElementOfImplCorpusTypeVariantVariant>,
-                    >,
-                >(&raw mut results),
+                get_mut_tuple_optional(&raw mut results),
             )),
         );
     }
@@ -5558,7 +5056,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplYes> {
 
 impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplConstructorOfClosure> {
     #[inline]
-    pub unsafe fn call_field_type(
+    pub unsafe fn call_with_2_args_field_type(
         ret: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>,
         this: *const Self,
         is: integral_constant<usize>,
@@ -5589,7 +5087,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplConstructorOfCl
                 bool,
                 StatusOrData_2<bool>,
                 DomainBaseBoolArbitraryImpl,
-                InitTraversalContext<ArbitraryImplBool>,
+                _,
                 ArbitraryImplBool,
                 1,
                 optional<bool>,
@@ -5598,20 +5096,17 @@ impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplConstructorOfCl
                     OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
                 >,
                 optional<bool>,
-                (),
+                _,
             >(&raw const init_one, is_2))
         {
-            <StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::construct_from_status(ret, &raw mut status);
+            StatusOr::construct_from_status(ret, &raw mut status);
             return;
         }
-        <StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::construct_from_u_move(
+        StatusOr::construct_from_value_move(
             ret,
             &mut TupleElementOfImplCorpusTypeVariantVariant::new(
-                optional_2::<
-                    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-                    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-                >::deref_move_3(get_mut_bool_optional_0(&raw mut results)),
-                *optional::<bool>::deref_move(get_mut_bool_optional_1(&raw mut results)),
+                optional_2::deref_move_3(get_mut_bool_optional_0(&raw mut results)),
+                *optional::deref_move(get_mut_bool_optional_1(&raw mut results)),
             ),
         );
     }
@@ -5621,14 +5116,11 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
     #[inline]
     pub unsafe fn call_simd128_domain(this: *const Self, i: integral_constant<usize>) -> bool {
         let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::<Simd128>::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
+        Domain::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
             &raw mut res,
-            get_mut_0::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
+            get_mut_0(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new::<AggregateOfImplSimd128DomainSimd128>(
-                (*this).ctx,
-            ))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<CopyableAny>>::ok(&raw const res) {
@@ -5641,9 +5133,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
             }
             return false;
         }
-        OptionalCopyableAny::emplace_move(
-            get_mut_0_2::<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>((*this).results),
-            OperatorBase::<CopyableAny>::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
+        OptionalCopyableAny::emplace(
+            get_mut_0_2((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
         );
         true
     }
@@ -5651,14 +5143,11 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
     #[inline]
     pub unsafe fn call_simd128_domain_2(this: *const Self, i: integral_constant<usize>) -> bool {
         let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::<Simd128>::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
+        Domain::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
             &raw mut res,
-            get_mut_1::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
+            get_mut_1(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new::<AggregateOfImplSimd128DomainSimd128>(
-                (*this).ctx,
-            ))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<CopyableAny>>::ok(&raw const res) {
@@ -5671,9 +5160,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
             }
             return false;
         }
-        OptionalCopyableAny::emplace_move(
-            get_mut_1_2::<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>((*this).results),
-            OperatorBase::<CopyableAny>::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
+        OptionalCopyableAny::emplace(
+            get_mut_1_2((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
         );
         true
     }
@@ -5681,14 +5170,11 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
     #[inline]
     pub unsafe fn call_simd128_domain_3(this: *const Self, i: integral_constant<usize>) -> bool {
         let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::<Simd128>::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
+        Domain::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(
             &raw mut res,
-            get_mut_2_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
+            get_mut_2_2(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new::<AggregateOfImplSimd128DomainSimd128>(
-                (*this).ctx,
-            ))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<Domain<Simd128>>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<CopyableAny>>::ok(&raw const res) {
@@ -5701,9 +5187,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureSimd128 {
             }
             return false;
         }
-        OptionalCopyableAny::emplace_move(
-            get_mut_2::<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, 2, 48>((*this).results),
-            OperatorBase::<CopyableAny>::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
+        OptionalCopyableAny::emplace(
+            get_mut_2::<2, _, _, _, 48>((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
         );
         true
     }
@@ -5715,17 +5201,9 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32InRangeImplSim
         let mut res = rt::room!(StatusOrCopyableAnyTuple);
         AggregateOfImplSimd128DomainSimd128Domain::init_with_traversal_ctx(
             &raw mut res,
-            get_mut_0_tuple_2::<
-                AggregateOfImplSimd128DomainSimd128Domain,
-                Domain<FuzzExtMulPairwiseTree>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
+            get_mut_0_tuple_2(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::new::<
-                AggregateOfImplI32InRangeImplSimd128,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !StatusOrCopyableAnyTuple::ok(&raw const res) {
@@ -5739,12 +5217,7 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32InRangeImplSim
             return false;
         }
         OptionalCopyableAnyTupleCopyableAnyCopyableAny::emplace_copyable_any(
-            get_mut_0_tuple_2::<
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                OptionalCopyableAny,
-                optional<i32>,
-                optional<bool>,
-            >((*this).results),
+            get_mut_0_tuple_2((*this).results),
             OperatorBaseCopyableAnyTuple::deref_move(&raw mut res as *mut OperatorBaseCopyableAnyTuple),
         );
         true
@@ -5757,12 +5230,9 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplModuleGraphSpec, 
         let mut res = rt::room!(StatusOr<TupleU8ListTupleU8>);
         AggregateOfImplDriverActionSpec::init_with_traversal_ctx(
             &raw mut res,
-            get_mut_aggregate_of_impl::<AggregateOfImplDriverActionSpec>(&raw mut (*(*this).this_).inner),
+            get_mut_aggregate_of_impl(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplDriverActionSpec>::new::<
-                AggregateOfImplModuleGraphSpec,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplDriverActionSpec>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<TupleU8ListTupleU8>>::ok(&raw const res) {
@@ -5776,60 +5246,8 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplModuleGraphSpec, 
             return false;
         }
         OptionalU8TupleList::emplace_u8(
-            get_mut_tuple_optional::<
-                TupleU8ListTupleU8,
-                __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-            >((*this).results),
-            OperatorBase::<TupleU8ListTupleU8>::deref_move(&raw mut res as *mut OperatorBase<TupleU8ListTupleU8>),
-        );
-        true
-    }
-}
-
-impl
-    AggregateOfImplInitWithTraversalCtxClosure<
-        AggregateOfImplI32InRangeImplWasmOpcode,
-        TupleElementOfImplCorpusTypeOptionalOptionalBool,
-    >
-{
-    #[inline]
-    pub unsafe fn call_wasm_opcode(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>);
-        AggregateOfImplSimd128DomainSimd128::init_with_traversal_ctx_no(
-            &raw mut res,
-            get_mut_1_tuple_2::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128DomainSimd128>::new::<
-                AggregateOfImplI32InRangeImplWasmOpcode,
-            >((*this).ctx))
-            .0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::ok(&raw const res) {
-            {
-                rt::temp!(t, Status);
-                Status::assign_move((*this).status, {
-                    <StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>::status_move(t.p(), &raw mut res);
-                    t.live()
-                });
-            }
-            return false;
-        }
-        OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::emplace_copyable_any(
-            get_mut_1_tuple_2::<
-                optional<usize>,
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-                optional<i32>,
-                optional<bool>,
-            >((*this).results),
-            OperatorBase::<tuple<CopyableAny, CopyableAny, CopyableAny>>::deref_move(
-                &raw mut res as *mut OperatorBase<tuple<CopyableAny, CopyableAny, CopyableAny>>,
-            ),
+            get_mut_tuple_optional((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<TupleU8ListTupleU8>),
         );
         true
     }
@@ -5839,11 +5257,11 @@ impl AggregateOfImplInitWithTraversalCtxClosureWasmOpcode {
     #[inline]
     pub unsafe fn call_float32(this: *const Self, i: integral_constant<usize>) -> bool {
         let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::<Float32>::init_with_traversal_ctx_2::<ReversibleMapImplArbitraryFloat32Closure>(
+        Domain::init_with_traversal_ctx_2::<ReversibleMapImplArbitraryFloat32Closure>(
             &raw mut res,
-            get_mut_1_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(&raw mut (*(*this).this_).inner),
+            get_mut_1_2(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Float32>>::new::<AggregateOfImplFloat32>((*this).ctx)).0,
+            &mut rt::scoped(InitTraversalContext::<Domain<Float32>>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<CopyableAny>>::ok(&raw const res) {
@@ -5856,9 +5274,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureWasmOpcode {
             }
             return false;
         }
-        OptionalCopyableAny::emplace_move(
-            get_mut_1::<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>((*this).results),
-            OperatorBase::<CopyableAny>::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
+        OptionalCopyableAny::emplace(
+            get_mut_1((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
         );
         true
     }
@@ -5866,13 +5284,11 @@ impl AggregateOfImplInitWithTraversalCtxClosureWasmOpcode {
     #[inline]
     pub unsafe fn call_float32_2(this: *const Self, i: integral_constant<usize>) -> bool {
         let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::<Float32>::init_with_traversal_ctx_2::<ReversibleMapImplArbitraryFloat32Closure>(
+        Domain::init_with_traversal_ctx_2::<ReversibleMapImplArbitraryFloat32Closure>(
             &raw mut res,
-            get_mut_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, 2, 88>(
-                &raw mut (*(*this).this_).inner,
-            ),
+            get_mut_2::<2, _, _, _, 88>(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Float32>>::new::<AggregateOfImplFloat32>((*this).ctx)).0,
+            &mut rt::scoped(InitTraversalContext::<Domain<Float32>>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<CopyableAny>>::ok(&raw const res) {
@@ -5885,9 +5301,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureWasmOpcode {
             }
             return false;
         }
-        OptionalCopyableAny::emplace_move(
-            get_mut_2_2::<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>((*this).results),
-            OperatorBase::<CopyableAny>::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
+        OptionalCopyableAny::emplace(
+            get_mut_2_2((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
         );
         true
     }
@@ -5904,21 +5320,11 @@ impl
         let mut res = rt::room!(StatusOrCopyableAnyTuple);
         AggregateOfImplSimd128DomainSimd128Domain::init_with_traversal_ctx(
             &raw mut res,
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                3,
-                240,
-            >(&raw mut (*(*this).this_).inner),
+            get_mut::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(
+                &raw mut (*(*this).this_).inner,
+            ),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::new::<
-                AggregateOfImplWasmOpcodeElementOfImplSimd128,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !StatusOrCopyableAnyTuple::ok(&raw const res) {
@@ -5932,16 +5338,7 @@ impl
             return false;
         }
         OptionalCopyableAnyTupleCopyableAnyCopyableAny::emplace_copyable_any(
-            get_mut::<
-                optional<usize>,
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                optional<array<u8, 16>>,
-                optional<i32>,
-                optional<bool>,
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-                3,
-                48,
-            >((*this).results),
+            get_mut::<3, _, _, _, _, _, OptionalCopyableAnyTupleCopyableAnyCopyableAny, 48>((*this).results),
             OperatorBaseCopyableAnyTuple::deref_move(&raw mut res as *mut OperatorBaseCopyableAnyTuple),
         );
         true
@@ -5959,22 +5356,9 @@ impl
         let mut res = rt::room!(StatusOr<TupleCopyableAnyCopyableAny>);
         AggregateOfImplSimd128::init_with_traversal_ctx::<(), (), (), (), ()>(
             &raw mut res,
-            get_mut_4::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128,
-                OneOfImplI32,
-                InRangeImpl<u8>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplSimd128,
-                4,
-                320,
-            >(&raw mut (*(*this).this_).inner),
+            get_mut_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128>::new::<
-                AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplSimd128>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<TupleCopyableAnyCopyableAny>>::ok(&raw const res) {
@@ -5987,21 +5371,9 @@ impl
             }
             return false;
         }
-        OptionalCopyableAnyTupleCopyableAny::emplace_move(
-            get_mut_4::<
-                optional<usize>,
-                OptionalCopyableAnyTupleCopyableAny,
-                OptionalElementOfImplCorpusTypeVariantI32,
-                optional<u8>,
-                optional<i32>,
-                optional<bool>,
-                OptionalCopyableAnyTupleCopyableAny,
-                4,
-                64,
-            >((*this).results),
-            OperatorBase::<TupleCopyableAnyCopyableAny>::deref_move(
-                &raw mut res as *mut OperatorBase<TupleCopyableAnyCopyableAny>,
-            ),
+        OptionalCopyableAnyTupleCopyableAny::emplace(
+            get_mut_4::<4, _, _, _, _, _, _, OptionalCopyableAnyTupleCopyableAny, 64>((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<TupleCopyableAnyCopyableAny>),
         );
         true
     }
@@ -6013,16 +5385,9 @@ impl AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec {
         let mut res = rt::room!(StatusOr<list<ElementOfImplCorpusType, allocator<usize>>>);
         SequenceContainerOfImplBaseSyntheticModuleKind::init_with_traversal_ctx_bit_gen_ref::<StatusOrData<usize>>(
             &raw mut res,
-            get_mut_1_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >(&raw mut (*(*this).this_).inner) as *mut SequenceContainerOfImplBaseSyntheticModuleKind,
+            get_mut_1_2(&raw mut (*(*this).this_).inner) as *mut SequenceContainerOfImplBaseSyntheticModuleKind,
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::new::<
-                AggregateOfImplDriverActionSpec,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<list<ElementOfImplCorpusType, allocator<usize>>>>::ok(&raw const res) {
@@ -6036,12 +5401,8 @@ impl AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec {
             return false;
         }
         OptionalElementOfImplCorpusTypeList::emplace_list(
-            get_mut_1_2::<
-                OptionalU8ListTuple,
-                OptionalElementOfImplCorpusTypeList,
-                OptionalElementOfImplCorpusTypeListU8,
-            >((*this).results),
-            OperatorBase::<list<ElementOfImplCorpusType, allocator<usize>>>::deref_move(
+            get_mut_1_2((*this).results),
+            OperatorBase::deref_move(
                 &raw mut res as *mut OperatorBase<list<ElementOfImplCorpusType, allocator<usize>>>,
             ),
         );
@@ -6054,18 +5415,10 @@ impl AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec {
             rt::room!(StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>);
         SequenceContainerOfImplBaseDriverActionSpec::init_with_traversal_ctx(
             &raw mut res,
-            get_mut_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-                2,
-                1880,
-            >(&raw mut (*(*this).this_).inner) as *mut SequenceContainerOfImplBaseDriverActionSpec,
+            get_mut_2::<2, _, _, _, 1880>(&raw mut (*(*this).this_).inner)
+                as *mut SequenceContainerOfImplBaseDriverActionSpec,
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<SequenceContainerOfImplDriverActionSpec>::new::<
-                AggregateOfImplDriverActionSpec,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<SequenceContainerOfImplDriverActionSpec>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>>::ok(
@@ -6081,14 +5434,8 @@ impl AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec {
             return false;
         }
         OptionalElementOfImplCorpusTypeListU8::emplace_list(
-            get_mut_2::<
-                OptionalU8ListTuple,
-                OptionalElementOfImplCorpusTypeList,
-                OptionalElementOfImplCorpusTypeListU8,
-                2,
-                64,
-            >((*this).results),
-            OperatorBase::<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>::deref_move(
+            get_mut_2::<2, _, _, _, 64>((*this).results),
+            OperatorBase::deref_move(
                 &raw mut res
                     as *mut OperatorBase<
                         list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
@@ -6105,21 +5452,9 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8InRangeImplSour
         let mut res = rt::room!(StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>);
         AggregateOfImplU8ArbitraryImpl::init_with_traversal_ctx_yes(
             &raw mut res,
-            get_mut_8::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                AggregateOfImplU8ArbitraryImpl,
-                3,
-                600,
-            >(&raw mut (*(*this).this_).inner),
+            get_mut_8::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplU8ArbitraryImpl>::new::<
-                AggregateOfImplU8InRangeImplSourceModuleSpec,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplU8ArbitraryImpl>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::ok(&raw const res) {
@@ -6136,17 +5471,10 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8InRangeImplSour
             return false;
         }
         OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::emplace(
-            get_mut_8::<
-                OptionalU8List,
-                optional<usize>,
-                optional<u8>,
-                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-                3,
-                56,
-            >((*this).results),
-            OperatorBase::<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>::deref_move(
+            get_mut_8::<3, _, _, _, _, _, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2, 56>(
+                (*this).results,
+            ),
+            OperatorBase::deref_move(
                 &raw mut res as *mut OperatorBase<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>,
             ),
         );
@@ -6165,12 +5493,9 @@ impl
         let mut res = rt::room!(StatusOr<TupleElementOfImplCorpusTypeVariantVariant>);
         AggregateOfImplConstructorOfClosure::init_with_traversal_ctx_field_type(
             &raw mut res,
-            get_mut_aggregate_of_impl::<AggregateOfImplConstructorOfClosure>(&raw mut (*(*this).this_).inner),
+            get_mut_aggregate_of_impl(&raw mut (*(*this).this_).inner),
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<AggregateOfImplConstructorOfClosure>::new::<AggregateOfImplYes>(
-                (*this).ctx,
-            ))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<AggregateOfImplConstructorOfClosure>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::ok(&raw const res) {
@@ -6183,17 +5508,9 @@ impl
             }
             return false;
         }
-        OptionalElementOfImplCorpusTypeVariant_4::emplace_move(
-            get_mut_tuple_optional::<
-                TupleElementOfImplCorpusTypeVariantVariant,
-                OptionalMoveBaseTrue<
-                    TupleElementOfImplCorpusTypeVariantVariant,
-                    __optional_copy_base<TupleElementOfImplCorpusTypeVariantVariant>,
-                >,
-            >((*this).results),
-            OperatorBase::<TupleElementOfImplCorpusTypeVariantVariant>::deref_move(
-                &raw mut res as *mut OperatorBase<TupleElementOfImplCorpusTypeVariantVariant>,
-            ),
+        OptionalElementOfImplCorpusTypeVariant_4::emplace_0(
+            get_mut_tuple_optional((*this).results),
+            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<TupleElementOfImplCorpusTypeVariantVariant>),
         );
         true
     }
@@ -6213,10 +5530,7 @@ impl
             get_mut_bool_arbitrary_impl_0(&raw mut (*(*this).this_).inner)
                 as *mut DomainBaseConstructorOfClosureOneOfImpl,
             *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<OneOfImplConstructorOfClosure>::new::<
-                AggregateOfImplConstructorOfClosure,
-            >((*this).ctx))
-            .0,
+            &mut rt::scoped(InitTraversalContext::<OneOfImplConstructorOfClosure>::new((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
         if !<StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>>::ok(&raw const res) {
@@ -6235,9 +5549,9 @@ impl
         optional_2::<
             variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
             OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-        >::emplace_move(
+        >::emplace_0(
             get_mut_bool_optional_0((*this).results),
-            OperatorBase::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>::deref_move(
+            OperatorBase::deref_move(
                 &raw mut res as *mut OperatorBase<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
             ),
         );
@@ -6266,7 +5580,7 @@ impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*mut 
     pub unsafe fn call_u8(this: *const Self, i: integral_constant<usize>) {
         InRangeImpl::<u8>::mutate(
             get_mut_u8_in_range_impl_0(&raw mut (*(*this).this_).inner),
-            get_mut_0_10::<*mut u8>((*this).bound),
+            get_mut_0_10((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6277,7 +5591,7 @@ impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*mut 
     pub unsafe fn call_u8_2(this: *const Self, i: integral_constant<usize>) {
         InRangeImpl::<u8>::mutate(
             get_mut_u8_in_range_impl_1(&raw mut (*(*this).this_).inner),
-            get_mut_1_9::<*mut u8>((*this).bound),
+            get_mut_1_9((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6287,33 +5601,14 @@ impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*mut 
 
 impl AggregateOfImplMutateClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32RefBool> {
     #[inline]
-    pub unsafe fn call_bool(this: *const Self, i: integral_constant<usize>) {
-        ContainerOfImplBaseU8::mutate_u8(
-            get_mut_tuple_ref::<
-                ArbitraryImpl<i32>,
-                ArbitraryImpl<i32>,
-                SequenceContainerOfImplU8,
-                ArbitraryImplBool,
-                SequenceContainerOfImplU8,
-                2,
-                224,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseU8,
-            get_mut_2_tuple_2::<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>, *mut bool>((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl AggregateOfImplMutateClosure<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32Ref> {
-    #[inline]
     pub unsafe fn call_i32(this: *const Self, i: integral_constant<usize>) {
-        ContainerOfImplBaseU8::mutate_u8(
-            get_mut_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, 2, 224>(
-                &raw mut (*(*this).this_).inner,
-            ) as *mut ContainerOfImplBaseU8,
-            get_mut_2_3::<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>>((*this).bound),
+        ContainerOfImplBaseU8::mutate::<
+            { ContainerOfImplBaseU8::CONTAINER_HAS_MEMORY_DICT },
+            { BUF_SIZE_VALUE_MASK_U8_2 },
+        >(
+            get_mut_tuple_ref::<2, _, _, _, _, SequenceContainerOfImplU8, 224>(&raw mut (*(*this).this_).inner)
+                as *mut ContainerOfImplBaseU8,
+            get_mut_2_tuple_2((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6323,10 +5618,10 @@ impl AggregateOfImplMutateClosure<AggregateOfImplU8SequenceContainerOfImplI32, T
 
 impl AggregateOfImplMutateClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call_wasm_opcode(this: *const Self, i: integral_constant<usize>) {
-        Domain::<Float32>::mutate_2::<ReversibleMapImplArbitraryFloat32Closure>(
-            get_mut_1_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(&raw mut (*(*this).this_).inner),
-            get_mut_1_4::<*mut ElementOfImplCorpusType, *mut CopyableAny, *mut CopyableAny>((*this).bound),
+    pub unsafe fn call_float32(this: *const Self, i: integral_constant<usize>) {
+        Domain::mutate_2::<ReversibleMapImplArbitraryFloat32Closure>(
+            get_mut_1_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_4((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6334,12 +5629,10 @@ impl AggregateOfImplMutateClosureWasmOpcode {
     }
 
     #[inline]
-    pub unsafe fn call_wasm_opcode_2(this: *const Self, i: integral_constant<usize>) {
-        Domain::<Float32>::mutate_2::<ReversibleMapImplArbitraryFloat32Closure>(
-            get_mut_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, 2, 88>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_2_3::<*mut ElementOfImplCorpusType, *mut CopyableAny, *mut CopyableAny>((*this).bound),
+    pub unsafe fn call_float32_2(this: *const Self, i: integral_constant<usize>) {
+        Domain::mutate_2::<ReversibleMapImplArbitraryFloat32Closure>(
+            get_mut_2::<2, _, _, _, 88>(&raw mut (*(*this).this_).inner),
+            get_mut_2_3((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6354,22 +5647,10 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call_simd128(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_wasm_opcode(this: *const Self, i: integral_constant<usize>) {
         ElementOfImplWasmOpcode::mutate(
-            get_mut_0_7::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_0_9::<
-                *mut ElementOfImplCorpusType,
-                *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *mut array<u8, 16>,
-                *mut i32,
-                *mut bool,
-            >((*this).bound),
+            get_mut_0_7(&raw mut (*(*this).this_).inner),
+            get_mut_0_9((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6377,22 +5658,10 @@ impl
     }
 
     #[inline]
-    pub unsafe fn call_simd128_2(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_wasm_opcode_2(this: *const Self, i: integral_constant<usize>) {
         ElementOfImplWasmOpcode::mutate(
-            get_mut_1_7::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_1_8::<
-                *mut ElementOfImplCorpusType,
-                *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *mut array<u8, 16>,
-                *mut i32,
-                *mut bool,
-            >((*this).bound),
+            get_mut_1_7(&raw mut (*(*this).this_).inner),
+            get_mut_1_8((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6402,18 +5671,10 @@ impl
 
 impl AggregateOfImplMutateClosure<AggregateOfImplDriverActionSpec, TupleU8RefTuple> {
     #[inline]
-    pub unsafe fn call_source_module_spec(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_synthetic_module_kind(this: *const Self, i: integral_constant<usize>) {
         ContainerOfImplBaseU8InRangeImpl::mutate::<(), ()>(
-            get_mut_0_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseU8InRangeImpl,
-            get_mut_0_4::<
-                *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                *mut list<ElementOfImplCorpusType, allocator<usize>>,
-                *mut list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >((*this).bound),
+            get_mut_0_2(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseU8InRangeImpl,
+            get_mut_0_4((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6421,39 +5682,10 @@ impl AggregateOfImplMutateClosure<AggregateOfImplDriverActionSpec, TupleU8RefTup
     }
 
     #[inline]
-    pub unsafe fn call_source_module_spec_2(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_synthetic_module_kind_2(this: *const Self, i: integral_constant<usize>) {
         ContainerOfImplBaseSyntheticModuleKind::mutate::<(), ()>(
-            get_mut_1_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseSyntheticModuleKind,
-            get_mut_1_4::<
-                *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                *mut list<ElementOfImplCorpusType, allocator<usize>>,
-                *mut list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_source_module_spec_3(this: *const Self, i: integral_constant<usize>) {
-        ContainerOfImplBaseDriverActionSpec::mutate::<ElementOfImplCorpusType, u8>(
-            get_mut_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-                2,
-                1880,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseDriverActionSpec,
-            get_mut_2_3::<
-                *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                *mut list<ElementOfImplCorpusType, allocator<usize>>,
-                *mut list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >((*this).bound),
+            get_mut_1_2(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseSyntheticModuleKind,
+            get_mut_1_4((*this).bound),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6503,7 +5735,7 @@ impl AggregateOfImplStringStringSequenceContainerOfImpl {
         let size = rt::room!(integral_constant<i32>);
         let mut bound = bind_aggregate_value_string_tuple_2(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_update_memory_dictionary_closure_2_3(UpdateMemoryDictionaryClosure::<
+        apply_index_update_memory_dictionary_closure_2_4(UpdateMemoryDictionaryClosure::<
             Self,
             tuple_2_2<*const string, *const string>,
         > {
@@ -6523,6 +5755,25 @@ impl AggregateOfImplStringStringSequenceContainerOfImpl {
             type_name: get_type_name_if_user_defined_string_tuple(),
         }
     }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_string(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleStringBasicStringString,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_2_5(AggregateOfImplValidateCorpusValueClosure::<
+            Self,
+            TupleStringBasicStringString,
+        > {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
+    }
 }
 
 impl AggregateOfImplU8Domain {
@@ -6534,7 +5785,7 @@ impl AggregateOfImplU8Domain {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<ASTNode, CopyableAny, CopyableAny>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3_5(UpdateMemoryDictionaryClosureStringU8 {
             this_: this,
@@ -6578,7 +5829,7 @@ impl AggregateOfImplU16 {
     ) {
         // Copy codes from Mutate that does the mutable domain filtering things.
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_3::<ASTNode, CopyableAny, CopyableAny>(val, size);
+        let mut bound = bind_aggregate_value_3(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         apply_index_update_memory_dictionary_closure_3_6(UpdateMemoryDictionaryClosureStringU16 {
             this_: this,
@@ -6648,18 +5899,104 @@ impl AggregateOfImplStringStringBasicString {
         this: *const Self,
         value: *const TupleStringBasicStringI8,
     ) {
-        *ret = OptionalStringTupleI8::from_v_3(value);
+        *ret = OptionalStringTupleI8::from_value_2(value);
     }
 
     #[inline]
-    pub unsafe fn parse_corpus_string(ret: *mut OptionalStringTupleI8, this: *const Self, obj: *const IRObject) {
+    pub unsafe fn parse_corpus(ret: *mut OptionalStringTupleI8, this: *const Self, obj: *const IRObject) {
         IRObject::to_corpus::<TupleStringBasicStringI8, 1, TupleOptional<OptionalStringBasicString>>(ret, obj);
+    }
+}
+
+impl AggregateOfImplDriverActionKind {
+    #[inline]
+    pub unsafe fn update_memory_dictionary_driver_action_spec(
+        this: *mut Self,
+        val: *const TupleElementOfImplCorpusTypeU8,
+        mut cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = bind_aggregate_value_element_of_impl_corpus_type_const_3(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_update_memory_dictionary_closure_2_5(UpdateMemoryDictionaryClosure::<
+            Self,
+            tuple_2_2<*const ElementOfImplCorpusType, *const u8>,
+        > {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinterDriverActionSpec {
+        AggregatePrinterDriverActionSpec {
+            domain: this,
+            inner: &raw const (*this).inner,
+            type_name: get_type_name_if_user_defined_driver_action_spec(),
+        }
+    }
+}
+
+impl AggregateOfImplU8 {
+    #[inline]
+    pub unsafe fn update_memory_dictionary_edge_spec(
+        this: *mut Self,
+        val: *const TupleU8ElementOfImplCorpusType,
+        mut cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = bind_aggregate_value_u8_const_2(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_update_memory_dictionary_closure_2_3(UpdateMemoryDictionaryClosure::<
+            Self,
+            tuple_2_2<*const u8, *const ElementOfImplCorpusType>,
+        > {
+            this_: this,
+            bound: &raw mut bound,
+            cmp_tables: &raw mut cmp_tables,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleU8ArbitraryImpl> {
+        AggregatePrinter::<Self, TupleU8ArbitraryImpl> {
+            domain: this,
+            inner: &raw const (*this).inner,
+            type_name: get_type_name_if_user_defined_edge_spec(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_edge_spec(this: *const Self, obj: *const IRObject) -> OptionalU8Tuple {
+        parse_with_domain_tuple_edge_kind(&raw const (*this).inner, obj, 0)
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_edge_spec(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleU8ElementOfImplCorpusType,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_2_4(AggregateOfImplValidateCorpusValueClosure::<
+            Self,
+            TupleU8ElementOfImplCorpusType,
+        > {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
     }
 }
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*const u8>> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_16_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -6678,84 +6015,84 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*con
         i_15: integral_constant<usize>,
         i_16: integral_constant<usize>,
     ) {
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl_0(&raw mut (*(*this).this_).inner),
-            get_mut_0_10::<*const u8>((*this).bound),
+            get_mut_0_10((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl_1(&raw mut (*(*this).this_).inner),
-            get_mut_1_9::<*const u8>((*this).bound),
+            get_mut_1_9((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<2, 272>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 2, 16>((*this).bound),
+            get_mut_7::<2, _, 16>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<3, 408>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 3, 24>((*this).bound),
+            get_mut_7::<3, _, 24>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<4, 544>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 4, 32>((*this).bound),
+            get_mut_7::<4, _, 32>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<5, 680>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 5, 40>((*this).bound),
+            get_mut_7::<5, _, 40>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<6, 816>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 6, 48>((*this).bound),
+            get_mut_7::<6, _, 48>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<7, 952>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 7, 56>((*this).bound),
+            get_mut_7::<7, _, 56>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<8, 1088>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 8, 64>((*this).bound),
+            get_mut_7::<8, _, 64>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<9, 1224>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 9, 72>((*this).bound),
+            get_mut_7::<9, _, 72>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<10, 1360>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 10, 80>((*this).bound),
+            get_mut_7::<10, _, 80>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<11, 1496>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 11, 88>((*this).bound),
+            get_mut_7::<11, _, 88>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<12, 1632>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 12, 96>((*this).bound),
+            get_mut_7::<12, _, 96>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<13, 1768>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 13, 104>((*this).bound),
+            get_mut_7::<13, _, 104>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<14, 1904>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 14, 112>((*this).bound),
+            get_mut_7::<14, _, 112>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
             get_mut_u8_in_range_impl::<15, 2040>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<*const u8, 15, 120>((*this).bound),
+            get_mut_7::<15, _, 120>((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -6763,79 +6100,63 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*con
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplSimd128, tuple_2_2<*const CopyableAny, *const CopyableAny>> {
     #[inline]
-    pub unsafe fn call_simd128(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        Domain::<Simd128>::update_memory_dictionary_2::<
+    pub unsafe fn call_with_2_args_simd128(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) {
+        Domain::update_memory_dictionary_2::<
             ArbitrarySimdClosure,
             ArbitrarySimdClosure_2,
             AggregateOfImplI32ArbitraryImpl,
             TupleArray<array<i32, 4>>,
             TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-        >(
-            get_mut_simd128_0(&raw mut (*(*this).this_).inner),
-            get_mut_0_3::<CopyableAny, CopyableAny>((*this).bound),
-            *(*this).cmp_tables,
-        );
-        Domain::<Simd128>::update_memory_dictionary_2::<
+        >(get_mut_simd128_0(&raw mut (*(*this).this_).inner), get_mut_0_3((*this).bound), *(*this).cmp_tables);
+        Domain::update_memory_dictionary_2::<
             ArbitrarySimdClosure,
             ArbitrarySimdClosure_2,
             AggregateOfImplI32ArbitraryImpl,
             TupleArray<array<i32, 4>>,
             TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-        >(
-            get_mut_simd128_1(&raw mut (*(*this).this_).inner),
-            get_mut_1_3::<CopyableAny, CopyableAny>((*this).bound),
-            *(*this).cmp_tables,
-        );
+        >(get_mut_simd128_1(&raw mut (*(*this).this_).inner), get_mut_1_3((*this).bound), *(*this).cmp_tables);
     }
 }
 
 impl UpdateMemoryDictionaryClosureSimd128 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        Domain::<Simd128>::update_memory_dictionary_2::<
+        Domain::update_memory_dictionary_2::<
             ArbitrarySimdClosure,
             ArbitrarySimdClosure_2,
             AggregateOfImplI32ArbitraryImpl,
             TupleArray<array<i32, 4>>,
             TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-        >(
-            get_mut_0::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
-            get_mut_0_4::<*const CopyableAny, *const CopyableAny, *const CopyableAny>((*this).bound),
-            *(*this).cmp_tables,
-        );
-        Domain::<Simd128>::update_memory_dictionary_2::<
+        >(get_mut_0(&raw mut (*(*this).this_).inner), get_mut_0_4((*this).bound), *(*this).cmp_tables);
+        Domain::update_memory_dictionary_2::<
             ArbitrarySimdClosure,
             ArbitrarySimdClosure_2,
             AggregateOfImplI32ArbitraryImpl,
             TupleArray<array<i32, 4>>,
             TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-        >(
-            get_mut_1::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
-            get_mut_1_4::<*const CopyableAny, *const CopyableAny, *const CopyableAny>((*this).bound),
-            *(*this).cmp_tables,
-        );
-        Domain::<Simd128>::update_memory_dictionary_2::<
+        >(get_mut_1(&raw mut (*(*this).this_).inner), get_mut_1_4((*this).bound), *(*this).cmp_tables);
+        Domain::update_memory_dictionary_2::<
             ArbitrarySimdClosure,
             ArbitrarySimdClosure_2,
             AggregateOfImplI32ArbitraryImpl,
             TupleArray<array<i32, 4>>,
             TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-        >(
-            get_mut_2_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw mut (*(*this).this_).inner),
-            get_mut_2_3::<*const CopyableAny, *const CopyableAny, *const CopyableAny>((*this).bound),
-            *(*this).cmp_tables,
-        );
+        >(get_mut_2_2(&raw mut (*(*this).this_).inner), get_mut_2_3((*this).bound), *(*this).cmp_tables);
     }
 }
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -6843,30 +6164,19 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplBool,
         i_4: integral_constant<usize>,
     ) {
         ArbitraryImpl::<i32>::update_memory_dictionary(
-            get_mut_0_tuple_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_0_tuple_3::<*const i32, *const i32, *const vector<u8, allocator<u8>>, *const bool>((*this).bound),
+            get_mut_0_tuple_2(&raw mut (*(*this).this_).inner),
+            get_mut_0_tuple_3((*this).bound),
             *(*this).cmp_tables,
         );
         ArbitraryImpl::<i32>::update_memory_dictionary(
-            get_mut_1_tuple_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_1_tuple_3::<*const i32, *const i32, *const vector<u8, allocator<u8>>, *const bool>((*this).bound),
+            get_mut_1_tuple_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_tuple_3((*this).bound),
             *(*this).cmp_tables,
         );
         ContainerOfImplBaseU8::update_memory_dictionary(
-            get_mut_tuple_ref::<
-                ArbitraryImpl<i32>,
-                ArbitraryImpl<i32>,
-                SequenceContainerOfImplU8,
-                ArbitraryImplBool,
-                SequenceContainerOfImplU8,
-                2,
-                224,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseU8,
-            get_mut_2_tuple_2::<*const i32, *const i32, *const vector<u8, allocator<u8>>, *const bool>((*this).bound),
+            get_mut_tuple_ref::<2, _, _, _, _, SequenceContainerOfImplU8, 224>(&raw mut (*(*this).this_).inner)
+                as *mut ContainerOfImplBaseU8,
+            get_mut_2_tuple_2((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -6874,31 +6184,25 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplBool,
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32I32_2> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         ArbitraryImpl::<i32>::update_memory_dictionary(
-            get_mut_0_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_0_4::<*const i32, *const i32, *const vector<u8, allocator<u8>>>((*this).bound),
+            get_mut_0_2(&raw mut (*(*this).this_).inner),
+            get_mut_0_4((*this).bound),
             *(*this).cmp_tables,
         );
         ArbitraryImpl::<i32>::update_memory_dictionary(
-            get_mut_1_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_1_4::<*const i32, *const i32, *const vector<u8, allocator<u8>>>((*this).bound),
+            get_mut_1_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_4((*this).bound),
             *(*this).cmp_tables,
         );
         ContainerOfImplBaseU8::update_memory_dictionary(
-            get_mut_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, 2, 224>(
-                &raw mut (*(*this).this_).inner,
-            ) as *mut ContainerOfImplBaseU8,
-            get_mut_2_3::<*const i32, *const i32, *const vector<u8, allocator<u8>>>((*this).bound),
+            get_mut_2::<2, _, _, _, 224>(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseU8,
+            get_mut_2_3((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -6906,7 +6210,7 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplI32, 
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTuple> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -6920,51 +6224,16 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplSimd128, TupleCo
             CopyableAny,
             0,
         >(
-            get_mut_0_tuple_2::<
-                AggregateOfImplSimd128DomainSimd128Domain,
-                Domain<FuzzExtMulPairwiseTree>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_0_tuple_3::<
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const CopyableAny,
-                *const i32,
-                *const bool,
-            >((*this).bound),
+            get_mut_0_tuple_2(&raw mut (*(*this).this_).inner), get_mut_0_tuple_3((*this).bound), *(*this).cmp_tables
+        );
+        Domain::update_memory_dictionary(
+            get_mut_1_tuple_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_tuple_3((*this).bound),
             *(*this).cmp_tables,
         );
-        Domain::<FuzzExtMulPairwiseTree>::update_memory_dictionary(
-            get_mut_1_tuple_2::<
-                AggregateOfImplSimd128DomainSimd128Domain,
-                Domain<FuzzExtMulPairwiseTree>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_1_tuple_3::<
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const CopyableAny,
-                *const i32,
-                *const bool,
-            >((*this).bound),
-            *(*this).cmp_tables,
-        );
-        InRangeImpl::<i32>::update_memory_dictionary_2(
-            get_mut_tuple_ref::<
-                AggregateOfImplSimd128DomainSimd128Domain,
-                Domain<FuzzExtMulPairwiseTree>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                InRangeImpl<i32>,
-                2,
-                96,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_2_tuple_2::<
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const CopyableAny,
-                *const i32,
-                *const bool,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u32, _, _>(
+            get_mut_tuple_ref::<2, _, _, _, _, InRangeImpl<i32>, 96>(&raw mut (*(*this).this_).inner),
+            get_mut_2_tuple_2((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -6977,27 +6246,21 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call_string(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+    pub unsafe fn call_with_2_args_string(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) {
         ContainerOfImplBaseI8Allocator::update_memory_dictionary(
-            get_mut_sequence_container_of_impl_0::<
-                string,
-                InRangeImpl<i8>,
-                string,
-                ContainerDictionary<string>,
-                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseI8Allocator,
-            get_mut_0_3::<string, string>((*this).bound),
+            get_mut_sequence_container_of_impl_0(&raw mut (*(*this).this_).inner)
+                as *mut ContainerOfImplBaseI8Allocator,
+            get_mut_0_3((*this).bound),
             *(*this).cmp_tables,
         );
         ContainerOfImplBaseI8Allocator::update_memory_dictionary(
-            get_mut_sequence_container_of_impl_1::<
-                string,
-                InRangeImpl<i8>,
-                string,
-                ContainerDictionary<string>,
-                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
-            >(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseI8Allocator,
-            get_mut_1_3::<string, string>((*this).bound),
+            get_mut_sequence_container_of_impl_1(&raw mut (*(*this).this_).inner)
+                as *mut ContainerOfImplBaseI8Allocator,
+            get_mut_1_3((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7005,10 +6268,10 @@ impl
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplStringStringBasicString, tuple_1<*const string>> {
     #[inline]
-    pub unsafe fn call_no(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg_string(this: *const Self, i: integral_constant<usize>) {
         ContainerOfImplBaseI8CharTraits::update_memory_dictionary(
             get_mut_string_arbitrary_impl(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBaseI8CharTraits,
-            get_mut_tuple_ref_2::<string>((*this).bound),
+            get_mut_tuple_ref_2((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7018,7 +6281,7 @@ impl
     UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTuple>
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7026,36 +6289,13 @@ impl
         i_4: integral_constant<usize>,
     ) {
         AggregateOfImplSimd128DomainSimd128::update_memory_dictionary(
-            get_mut_1_tuple_2::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_1_tuple_3::<
-                *const ElementOfImplCorpusType,
-                *const tuple<CopyableAny, CopyableAny, CopyableAny>,
-                *const i32,
-                *const bool,
-            >((*this).bound),
+            get_mut_1_tuple_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_tuple_3((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<i32>::update_memory_dictionary_2(
-            get_mut_tuple_ref::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                InRangeImpl<i32>,
-                2,
-                160,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_2_tuple_2::<
-                *const ElementOfImplCorpusType,
-                *const tuple<CopyableAny, CopyableAny, CopyableAny>,
-                *const i32,
-                *const bool,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u32, _, _>(
+            get_mut_tuple_ref::<2, _, _, _, _, InRangeImpl<i32>, 160>(&raw mut (*(*this).this_).inner),
+            get_mut_2_tuple_2((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7068,7 +6308,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_12_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7090,187 +6330,47 @@ impl
             CopyableAny,
             0,
         >(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                3,
-                240,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                3,
-                24,
-            >((*this).bound),
+            get_mut::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_mut_5::<3, _, _, _, _, _, *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, 24>(
+                (*this).bound,
+            ),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                4,
-                328,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                4,
-                32,
-            >((*this).bound),
+            get_mut::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<4, _, _, _, _, _, *const array<u8, 16>, 32>((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                5,
-                2560,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                5,
-                40,
-            >((*this).bound),
+            get_mut::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<5, _, _, _, _, _, *const array<u8, 16>, 40>((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                6,
-                4792,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                6,
-                48,
-            >((*this).bound),
+            get_mut::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<6, _, _, _, _, _, *const array<u8, 16>, 48>((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                7,
-                7024,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                7,
-                56,
-            >((*this).bound),
+            get_mut::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<7, _, _, _, _, _, *const array<u8, 16>, 56>((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                8,
-                9256,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                8,
-                64,
-            >((*this).bound),
+            get_mut::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<8, _, _, _, _, _, *const array<u8, 16>, 64>((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8InRangeImplU8::update_memory_dictionary(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplU8InRangeImplU8,
-                9,
-                11488,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const array<u8, 16>,
-                9,
-                72,
-            >((*this).bound),
+            get_mut::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<9, _, _, _, _, _, *const array<u8, 16>, 72>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<i32>::update_memory_dictionary_2(
-            get_mut::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128DomainSimd128Domain,
-                AggregateOfImplU8InRangeImplU8,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                InRangeImpl<i32>,
-                10,
-                13720,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_5::<
-                *const ElementOfImplCorpusType,
-                *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *const array<u8, 16>,
-                *const i32,
-                *const bool,
-                *const i32,
-                10,
-                80,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u32, _, _>(
+            get_mut::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(&raw mut (*(*this).this_).inner),
+            get_mut_5::<10, _, _, _, _, _, *const i32, 80>((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7283,7 +6383,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_9_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7296,78 +6396,18 @@ impl
         i_9: integral_constant<usize>,
     ) {
         AggregateOfImplSimd128::update_memory_dictionary_simd128(
-            get_mut_4::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128,
-                OneOfImplI32,
-                InRangeImpl<u8>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                AggregateOfImplSimd128,
-                4,
-                320,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_6::<
-                *const ElementOfImplCorpusType,
-                *const TupleCopyableAnyCopyableAny,
-                *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                *const u8,
-                *const i32,
-                *const bool,
-                *const TupleCopyableAnyCopyableAny,
-                4,
-                32,
-            >((*this).bound),
+            get_mut_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(&raw mut (*(*this).this_).inner),
+            get_mut_6::<4, _, _, _, _, _, _, *const TupleCopyableAnyCopyableAny, 32>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<u8>::update_memory_dictionary(
-            get_mut_4::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128,
-                OneOfImplI32,
-                InRangeImpl<u8>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                InRangeImpl<u8>,
-                6,
-                640,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_6::<
-                *const ElementOfImplCorpusType,
-                *const TupleCopyableAnyCopyableAny,
-                *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                *const u8,
-                *const i32,
-                *const bool,
-                *const u8,
-                6,
-                48,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
+            get_mut_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(&raw mut (*(*this).this_).inner),
+            get_mut_6::<6, _, _, _, _, _, _, *const u8, 48>((*this).bound),
             *(*this).cmp_tables,
         );
-        InRangeImpl::<i32>::update_memory_dictionary_2(
-            get_mut_4::<
-                ElementOfImplWasmOpcode,
-                AggregateOfImplSimd128,
-                OneOfImplI32,
-                InRangeImpl<u8>,
-                InRangeImpl<i32>,
-                ArbitraryImplBool,
-                InRangeImpl<i32>,
-                7,
-                776,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_6::<
-                *const ElementOfImplCorpusType,
-                *const TupleCopyableAnyCopyableAny,
-                *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                *const u8,
-                *const i32,
-                *const bool,
-                *const i32,
-                7,
-                56,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u32, _, _>(
+            get_mut_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(&raw mut (*(*this).this_).inner),
+            get_mut_6::<7, _, _, _, _, _, _, *const i32, 56>((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7375,7 +6415,7 @@ impl
 
 impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8List> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_5_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7383,44 +6423,14 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplSourceModuleSpec,
         i_4: integral_constant<usize>,
         i_5: integral_constant<usize>,
     ) {
-        InRangeImpl::<u8>::update_memory_dictionary(
-            get_mut_8::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                InRangeImpl<u8>,
-                2,
-                464,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_2_5::<
-                *const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                *const ElementOfImplCorpusType,
-                *const u8,
-                *const tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                *const ListElementOfImplCorpusType,
-            >((*this).bound),
+        InRangeImpl::update_memory_dictionary::<u8, _, _>(
+            get_mut_8::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(&raw mut (*(*this).this_).inner),
+            get_mut_2_5((*this).bound),
             *(*this).cmp_tables,
         );
         AggregateOfImplU8ArbitraryImpl::update_memory_dictionary(
-            get_mut_8::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                AggregateOfImplU8ArbitraryImpl,
-                3,
-                600,
-            >(&raw mut (*(*this).this_).inner),
-            get_mut_3_3::<
-                *const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                *const ElementOfImplCorpusType,
-                *const u8,
-                *const tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                *const ListElementOfImplCorpusType,
-            >((*this).bound),
+            get_mut_8::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(&raw mut (*(*this).this_).inner),
+            get_mut_3_3((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7428,17 +6438,15 @@ impl UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplSourceModuleSpec,
 
 impl UpdateMemoryDictionaryClosureThenSettleKind {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         ArbitraryImpl::<u8>::update_memory_dictionary(
-            get_mut_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, 2, 160>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_2_3::<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const u8>((*this).bound),
+            get_mut_2::<2, _, _, _, 160>(&raw mut (*(*this).this_).inner),
+            get_mut_2_3((*this).bound),
             *(*this).cmp_tables,
         );
     }
@@ -7463,6 +6471,22 @@ impl AggregateOfImplI32Set {
             inner: &raw const (*this).inner,
             type_name: get_type_name_if_user_defined_i32_set(),
         }
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_i32(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleListList<list<i32, allocator<i32>>>,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_2_6(AggregateOfImplValidateCorpusValueClosureI32 {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
     }
 }
 
@@ -7502,53 +6526,7 @@ impl AggregateOfImplModule {
         this: *const Self,
         v: *const TupleList<list<CopyableAny, allocator<CopyableAny>>>,
     ) {
-        serialize_with_domain_tuple_module(ret, &raw const (*this).inner, v);
-    }
-}
-
-impl AggregateOfImplDriverActionKind {
-    #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinterDriverActionSpec {
-        AggregatePrinterDriverActionSpec {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_driver_action_spec(),
-        }
-    }
-}
-
-impl AggregateOfImplU8 {
-    #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, TupleU8ArbitraryImpl> {
-        AggregatePrinter::<Self, TupleU8ArbitraryImpl> {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_edge_spec(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_edge_spec(this: *const Self, obj: *const IRObject) -> OptionalU8Tuple {
-        parse_with_domain_tuple_edge_kind(&raw const (*this).inner, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value_edge_spec(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const TupleU8ElementOfImplCorpusType,
-    ) {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_2_4(AggregateOfImplValidateCorpusValueClosure::<
-            Self,
-            TupleU8ElementOfImplCorpusType,
-        > {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
+        serialize_with_domain_tuple_copyable_any_list(ret, &raw const (*this).inner, v);
     }
 }
 
@@ -7562,6 +6540,24 @@ impl AggregateOfImplValType {
             inner: &raw const (*this).inner,
             type_name: get_type_name_if_user_defined_function_type(),
         }
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_function_type(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleListList<
+            list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+        >,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_2_7(AggregateOfImplValidateCorpusValueClosureConstructorOfClosure {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
     }
 }
 
@@ -7596,7 +6592,7 @@ impl AggregateOfImplSubType {
     ) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_2_5(
+        apply_index_validate_corpus_value_closure_2_8(
             AggregateOfImplValidateCorpusValueClosure::<Self, TupleVariant> { result: ret, this_: this, corpus_value },
         );
         core::mem::forget(_result);
@@ -7605,18 +6601,18 @@ impl AggregateOfImplSubType {
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplSimd128, TupleCopyableAnyCopyableAny> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> array<Simd128, 2> {
         array::<Simd128, 2> {
             __elems: [
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
                     get_copy_simd128_0(&raw const (*(*this).this_).inner),
                     get_copy_copyable_any_copyable_any_0((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
                     get_copy_simd128_1(&raw const (*(*this).this_).inner),
                     get_copy_copyable_any_copyable_any_1((*this).value),
                 ),
@@ -7627,7 +6623,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplSimd128, TupleCopyableAnyCopy
 
 impl AggregateOfImplGetValueClosureSimd128 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7635,23 +6631,17 @@ impl AggregateOfImplGetValueClosureSimd128 {
     ) -> array<Simd128, 3> {
         array::<Simd128, 3> {
             __elems: [
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_0_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_0_tuple::<CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_0_tuple(&raw const (*(*this).this_).inner),
+                    get_copy_0_tuple((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_1_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_1_tuple::<CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_1_tuple(&raw const (*(*this).this_).inner),
+                    get_copy_1_tuple((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_2_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_2_2::<CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_2_2(&raw const (*(*this).this_).inner),
+                    get_copy_2_2((*this).value),
                 ),
             ],
         }
@@ -7660,7 +6650,7 @@ impl AggregateOfImplGetValueClosureSimd128 {
 
 impl AggregateOfImplGetValueClosure4 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7669,29 +6659,21 @@ impl AggregateOfImplGetValueClosure4 {
     ) -> array<Simd128, 4> {
         array::<Simd128, 4> {
             __elems: [
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_0_3::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_0_3::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_0_3(&raw const (*(*this).this_).inner),
+                    get_copy_0_3((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_1_3::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_1_3::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_1_3(&raw const (*(*this).this_).inner),
+                    get_copy_1_3((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_2_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_2_tuple::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_2_tuple(&raw const (*(*this).this_).inner),
+                    get_copy_2_tuple((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_3_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_3_2::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>((*this).value),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_3_2(&raw const (*(*this).this_).inner),
+                    get_copy_3_2((*this).value),
                 ),
             ],
         }
@@ -7700,7 +6682,7 @@ impl AggregateOfImplGetValueClosure4 {
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplStringValue, TupleStringBasicStringCopyableAny> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut pair<string, Value>,
         this: *const Self,
         i: integral_constant<usize>,
@@ -7715,7 +6697,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplStringValue, TupleStringBasic
                 get_copy_copyable_any_string_0((*this).value),
             );
             pair::<string, Value>::construct_with_u1_string_basic_string(ret, t.live(), {
-                Domain::<Value>::get_value_copyable_any(
+                Domain::get_value_copyable_any(
                     t_2.p(),
                     get_copy_value_1(&raw const (*(*this).this_).inner),
                     get_copy_copyable_any_string_1((*this).value),
@@ -7728,75 +6710,31 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplStringValue, TupleStringBasic
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTupleCopyableAny> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) -> TupleSimd128ArraySimd128 {
-        TupleSimd128ArraySimd128::with_4_u_fuzz_ext_mul_pairwise_tree(
+        TupleSimd128ArraySimd128::with_4_values_0_fuzz_ext_mul_pairwise_tree(
             &mut AggregateOfImplSimd128DomainSimd128Domain::get_value(
-                get_copy_0_4::<
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    Domain<FuzzExtMulPairwiseTree>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_0_4::<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool>(
-                    (*this).value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                get_copy_0_4((*this).value),
             ),
-            &mut Domain::<FuzzExtMulPairwiseTree>::get_value_copyable_any_2(
-                get_copy_1_4::<
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    Domain<FuzzExtMulPairwiseTree>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_1_4::<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool>(
-                    (*this).value,
-                ),
+            &mut Domain::get_value_copyable_any_2(
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                get_copy_1_4((*this).value),
             ),
             DomainBaseI32InRangeImpl::get_value(
-                get_copy_2::<
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    Domain<FuzzExtMulPairwiseTree>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    2,
-                    96,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                *get_copy_2::<
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    CopyableAny,
-                    i32,
-                    bool,
-                    i32,
-                    2,
-                    80,
-                >((*this).value),
+                get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseI32InRangeImpl,
+                *get_copy_2::<2, _, _, _, _, i32, 80>((*this).value),
             ),
             DomainBaseBoolArbitraryImpl::get_value(
-                get_copy_2::<
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    Domain<FuzzExtMulPairwiseTree>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    3,
-                    232,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                *get_copy_2::<
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    CopyableAny,
-                    i32,
-                    bool,
-                    bool,
-                    3,
-                    84,
-                >((*this).value),
+                get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseBoolArbitraryImpl,
+                *get_copy_2::<3, _, _, _, _, bool, 84>((*this).value),
             ),
         )
     }
@@ -7804,7 +6742,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplSimd128, TupleC
 
 impl AggregateOfImplGetValueClosureI32 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut TupleI32Set,
         this: *const Self,
         i: integral_constant<usize>,
@@ -7816,13 +6754,13 @@ impl AggregateOfImplGetValueClosureI32 {
             ContainerOfImplBaseI32Allocator::get_value(
                 t.p(),
                 get_copy_i32_set_0(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseI32Allocator,
-                get_copy_list_0::<i32>((*this).value),
+                get_copy_list_0((*this).value),
             );
             TupleI32Set::construct(ret, t.live(), {
                 ContainerOfImplBaseI32Allocator::get_value(
                     t_2.p(),
                     get_copy_i32_set_1(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseI32Allocator,
-                    get_copy_list_1::<i32>((*this).value),
+                    get_copy_list_1((*this).value),
                 );
                 t_2.live()
             });
@@ -7832,14 +6770,13 @@ impl AggregateOfImplGetValueClosureI32 {
 
 impl AggregateOfImplGetValueClosureModule {
     #[inline]
-    pub unsafe fn call_module_vector(ret: *mut TupleModule, this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg_module_vector(ret: *mut TupleModule, this: *const Self, i: integral_constant<usize>) {
         *ret = {
             rt::temp!(t, vector<Module, allocator<Module>>);
             ContainerOfImplBaseModule::get_value_list(
                 t.p(),
-                get_copy_vector::<Module, Domain<Module>, CopyableAny>(&raw const (*(*this).this_).inner)
-                    as *const ContainerOfImplBaseModule,
-                get_copy_list_tuple::<CopyableAny>((*this).value),
+                get_copy_vector(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseModule,
+                get_copy_list_tuple((*this).value),
             );
             TupleModule::new(t.live())
         };
@@ -7853,63 +6790,31 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) -> TupleWasmOpcodeBoolSimd128 {
-        TupleWasmOpcodeBoolSimd128::with_4_u_simd128(
+        TupleWasmOpcodeBoolSimd128::with_4_values_0_simd128(
             ElementOfImplWasmOpcode::get_value(
-                get_copy_0_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_3::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_copy_0_3((*this).value),
             ),
             &mut AggregateOfImplSimd128DomainSimd128::get_value(
-                get_copy_1_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_1_3::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).value,
-                ),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                get_copy_1_3((*this).value),
             ),
             DomainBaseI32InRangeImpl::get_value(
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                *get_copy_2_tuple::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).value,
-                ),
+                get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseI32InRangeImpl,
+                *get_copy_2_tuple((*this).value),
             ),
             DomainBaseBoolArbitraryImpl::get_value(
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    3,
-                    296,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                *get_copy_3_2::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).value,
-                ),
+                get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseBoolArbitraryImpl,
+                *get_copy_3_2((*this).value),
             ),
         )
     }
@@ -7917,30 +6822,24 @@ impl
 
 impl AggregateOfImplGetValueClosureFloat32 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) -> tuple<WasmOpcode, Float32, Float32> {
-        tuple::<WasmOpcode, Float32, Float32>::with_3_u(
+        tuple::with_3_values_0(
             ElementOfImplWasmOpcode::get_value(
-                get_copy_0_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_0_tuple((*this).value),
             ),
-            Domain::<Float32>::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
-                get_copy_1_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).value),
+            Domain::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple((*this).value),
             ),
-            Domain::<Float32>::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
-                get_copy_2_3::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, 88>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_2_2::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).value),
+            Domain::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
+                get_copy_2_3::<_, _, _, 88>(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).value),
             ),
         )
     }
@@ -7948,7 +6847,7 @@ impl AggregateOfImplGetValueClosureFloat32 {
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -7958,7 +6857,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImp
                 get_copy_float32_domain_0(&raw const (*(*this).this_).inner),
                 *get_copy_copyable_any_element_of_impl_corpus_type_0((*this).value),
             ),
-            Domain::<Float32>::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
+            Domain::get_value::<ReversibleMapImplArbitraryFloat32Closure>(
                 get_copy_float32_domain_1(&raw const (*(*this).this_).inner),
                 get_copy_copyable_any_element_of_impl_corpus_type_1((*this).value),
             ),
@@ -7968,7 +6867,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImp
 
 impl AggregateOfImplGetValueClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
         this: *const Self,
         i: integral_constant<usize>,
@@ -7978,58 +6877,26 @@ impl AggregateOfImplGetValueClosureWasmOpcode {
     ) {
         *ret = {
             rt::temp!(t, vector<FuzzBinopOp, allocator<FuzzBinopOp>>);
-            TupleWasmOpcodeFuzzBinopOpFuzzBinopOp::with_4_u_wasm_opcode(
+            TupleWasmOpcodeFuzzBinopOpFuzzBinopOp::with_4_values_0_wasm_opcode(
                 ElementOfImplWasmOpcode::get_value(
-                    get_copy_0_4::<
-                        ElementOfImplWasmOpcode,
-                        ElementOfImplWasmOpcode,
-                        Domain<Simd128>,
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_copy_0_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                        (*this).value,
-                    ),
+                    get_copy_0_4(&raw const (*(*this).this_).inner),
+                    *get_copy_0_3((*this).value),
                 ),
                 ElementOfImplWasmOpcode::get_value(
-                    get_copy_1_4::<
-                        ElementOfImplWasmOpcode,
-                        ElementOfImplWasmOpcode,
-                        Domain<Simd128>,
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_copy_1_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                        (*this).value,
-                    ),
+                    get_copy_1_4(&raw const (*(*this).this_).inner),
+                    *get_copy_1_3((*this).value),
                 ),
-                Domain::<Simd128>::get_value::<ReversibleMapImplArbitrarySimdClosure>(
-                    get_copy_2::<
-                        ElementOfImplWasmOpcode,
-                        ElementOfImplWasmOpcode,
-                        Domain<Simd128>,
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                        Domain<Simd128>,
-                        2,
-                        160,
-                    >(&raw const (*(*this).this_).inner),
-                    get_copy_2_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                        (*this).value,
-                    ),
+                Domain::get_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>(&raw const (*(*this).this_).inner),
+                    get_copy_2_tuple((*this).value),
                 ),
                 {
                     FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::get_value(
                         t.p(),
-                        get_copy_2::<
-                            ElementOfImplWasmOpcode,
-                            ElementOfImplWasmOpcode,
-                            Domain<Simd128>,
-                            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            3,
-                            168,
-                        >(&raw const (*(*this).this_).inner),
-                        get_copy_3_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                            (*this).value,
+                        get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(
+                            &raw const (*(*this).this_).inner,
                         ),
+                        get_copy_3_2((*this).value),
                     );
                     t.live()
                 },
@@ -8045,7 +6912,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_12_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -8064,262 +6931,82 @@ impl
         {
             rt::local!(
                 TupleWasmOpcodeSimd128Simd128,
-                v = TupleWasmOpcodeSimd128Simd128::construct_with_12_u::<WasmOpcode, array<u8, 16>, i32, bool>(
+                v = TupleWasmOpcodeSimd128Simd128::construct_with_12_values::<WasmOpcode, array<u8, 16>, i32, bool>(
                     ElementOfImplWasmOpcode::get_value(
-                        get_copy_0_9::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_0_9::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                        >((*this).value)
+                        get_copy_0_9(&raw const (*(*this).this_).inner),
+                        *get_copy_0_9((*this).value)
                     ),
                     ElementOfImplWasmOpcode::get_value(
-                        get_copy_1_9::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_1_9::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                        >((*this).value)
+                        get_copy_1_9(&raw const (*(*this).this_).inner),
+                        *get_copy_1_9((*this).value)
                     ),
                     ElementOfImplWasmOpcode::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            ElementOfImplWasmOpcode,
-                            2,
-                            160,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            ElementOfImplCorpusType,
-                            2,
-                            16,
-                        >((*this).value)
+                        get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                        *get_copy_3::<2, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).value)
                     ),
                     {
                         t = AggregateOfImplSimd128DomainSimd128Domain::get_value(
+                            get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(
+                                &raw const (*(*this).this_).inner,
+                            ),
                             get_copy_3::<
-                                ElementOfImplWasmOpcode,
-                                AggregateOfImplSimd128DomainSimd128Domain,
-                                AggregateOfImplU8InRangeImplU8,
-                                InRangeImpl<i32>,
-                                ArbitraryImplBool,
-                                AggregateOfImplSimd128DomainSimd128Domain,
                                 3,
-                                240,
-                            >(&raw const (*(*this).this_).inner),
-                            get_copy_3::<
-                                ElementOfImplCorpusType,
+                                _,
+                                _,
+                                _,
+                                _,
+                                _,
                                 tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                                array<u8, 16>,
-                                i32,
-                                bool,
-                                tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                                3,
                                 24,
                             >((*this).value),
                         );
                         &raw mut t
                     },
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            4,
-                            328,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            4,
-                            88,
-                        >((*this).value)
+                        get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<4, _, _, _, _, _, array<u8, 16>, 88>((*this).value)
                     ),
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            5,
-                            2560,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            5,
-                            104,
-                        >((*this).value)
+                        get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<5, _, _, _, _, _, array<u8, 16>, 104>((*this).value)
                     ),
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            6,
-                            4792,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            6,
-                            120,
-                        >((*this).value)
+                        get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<6, _, _, _, _, _, array<u8, 16>, 120>((*this).value)
                     ),
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            7,
-                            7024,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            7,
-                            136,
-                        >((*this).value)
+                        get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<7, _, _, _, _, _, array<u8, 16>, 136>((*this).value)
                     ),
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            8,
-                            9256,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            8,
-                            152,
-                        >((*this).value)
+                        get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<8, _, _, _, _, _, array<u8, 16>, 152>((*this).value)
                     ),
                     AggregateOfImplU8InRangeImplU8::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplU8InRangeImplU8,
-                            9,
-                            11488,
-                        >(&raw const (*(*this).this_).inner),
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            array<u8, 16>,
-                            9,
-                            168,
-                        >((*this).value)
+                        get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(
+                            &raw const (*(*this).this_).inner
+                        ),
+                        *get_copy_3::<9, _, _, _, _, _, array<u8, 16>, 168>((*this).value)
                     ),
                     DomainBaseI32InRangeImpl::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            InRangeImpl<i32>,
-                            10,
-                            13720,
-                        >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            i32,
-                            10,
-                            184,
-                        >((*this).value)
+                        get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(&raw const (*(*this).this_).inner)
+                            as *const DomainBaseI32InRangeImpl,
+                        *get_copy_3::<10, _, _, _, _, _, i32, 184>((*this).value)
                     ),
                     DomainBaseBoolArbitraryImpl::get_value(
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            ArbitraryImplBool,
-                            11,
-                            13856,
-                        >(&raw const (*(*this).this_).inner)
+                        get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>(&raw const (*(*this).this_).inner)
                             as *const DomainBaseBoolArbitraryImpl,
-                        *get_copy_3::<
-                            ElementOfImplCorpusType,
-                            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                            array<u8, 16>,
-                            i32,
-                            bool,
-                            bool,
-                            11,
-                            188,
-                        >((*this).value)
+                        *get_copy_3::<11, _, _, _, _, _, bool, 188>((*this).value)
                     )
                 )
             );
@@ -8335,7 +7022,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_9_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -8349,208 +7036,53 @@ impl
     ) -> TupleWasmOpcodeWasmOpcodeSimd128 {
         TupleWasmOpcodeWasmOpcodeSimd128::new(
             ElementOfImplWasmOpcode::get_value(
-                get_copy_0_10::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_10::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                >((*this).value),
+                get_copy_0_10(&raw const (*(*this).this_).inner),
+                *get_copy_0_10((*this).value),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy_1_10::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_10::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                >((*this).value),
+                get_copy_1_10(&raw const (*(*this).this_).inner),
+                *get_copy_1_10((*this).value),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    ElementOfImplCorpusType,
-                    2,
-                    16,
-                >((*this).value),
+                get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                *get_copy_4::<2, _, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).value),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    ElementOfImplCorpusType,
-                    3,
-                    24,
-                >((*this).value),
+                get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(&raw const (*(*this).this_).inner),
+                *get_copy_4::<3, _, _, _, _, _, _, ElementOfImplCorpusType, 24>((*this).value),
             ),
             &mut AggregateOfImplSimd128::get_value_2(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplSimd128,
-                    4,
-                    320,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    TupleCopyableAnyCopyableAny,
-                    4,
-                    32,
-                >((*this).value),
+                get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(&raw const (*(*this).this_).inner),
+                get_copy_4::<4, _, _, _, _, _, _, TupleCopyableAnyCopyableAny, 32>((*this).value),
             ),
             OneOfImplI32::get_value(
+                get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(&raw const (*(*this).this_).inner),
                 get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    OneOfImplI32,
                     5,
-                    392,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    5,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
                     64,
                 >((*this).value),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<u8>,
-                    6,
-                    640,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseU8InRangeImpl,
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    u8,
-                    6,
-                    80,
-                >((*this).value),
+                get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy_4::<6, _, _, _, _, _, _, u8, 80>((*this).value),
             ),
             DomainBaseI32InRangeImpl::get_value(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    7,
-                    776,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    i32,
-                    7,
-                    84,
-                >((*this).value),
+                get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseI32InRangeImpl,
+                *get_copy_4::<7, _, _, _, _, _, _, i32, 84>((*this).value),
             ),
             DomainBaseBoolArbitraryImpl::get_value(
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    8,
-                    912,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    bool,
-                    8,
-                    88,
-                >((*this).value),
+                get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseBoolArbitraryImpl,
+                *get_copy_4::<8, _, _, _, _, _, _, bool, 88>((*this).value),
             ),
         )
     }
@@ -8558,19 +7090,18 @@ impl
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplDriverActionKind, TupleElementOfImplCorpusTypeU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> DriverActionSpec {
         DriverActionSpec {
             kind: <ElementOfImpl<DriverActionKind>>::get_value(
-                get_copy_arbitrary_impl_0::<DriverActionKind, u8>(&raw const (*(*this).this_).inner),
+                get_copy_arbitrary_impl_0(&raw const (*(*this).this_).inner),
                 *get_copy_u8_0((*this).value),
             ),
             target: DomainBaseU8ArbitraryImpl::get_value(
-                get_copy_arbitrary_impl_1::<DriverActionKind, u8>(&raw const (*(*this).this_).inner)
-                    as *const DomainBaseU8ArbitraryImpl,
+                get_copy_arbitrary_impl_1(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
                 *get_copy_u8_1((*this).value),
             ),
         }
@@ -8579,7 +7110,11 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplDriverActionKind, TupleElemen
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> EdgeSpec {
+    pub unsafe fn call_with_2_args(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) -> EdgeSpec {
         EdgeSpec {
             target: DomainBaseU8ArbitraryImpl::get_value(
                 get_copy_edge_kind_0(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
@@ -8595,7 +7130,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpu
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut ModuleGraphSpec,
         this: *const Self,
         i: integral_constant<usize>,
@@ -8604,51 +7139,26 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplDriverActionSpec, TupleU8List
     ) {
         ContainerOfImplBaseU8InRangeImpl::get_value_list(
             &raw mut (*ret).source_modules,
-            get_copy_0_tuple_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8InRangeImpl,
-            get_copy_0_tuple_2::<
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >((*this).value),
+            get_copy_0_tuple_2(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8InRangeImpl,
+            get_copy_0_tuple_2((*this).value),
         );
         ContainerOfImplBaseSyntheticModuleKind::get_value_synthetic_module_kind(
             &raw mut (*ret).synthetic_modules,
-            get_copy_1_tuple_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseSyntheticModuleKind,
-            get_copy_1_tuple_2::<
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >((*this).value),
+            get_copy_1_tuple_2(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseSyntheticModuleKind,
+            get_copy_1_tuple_2((*this).value),
         );
         ContainerOfImplBaseDriverActionSpec::get_value::<()>(
             &raw mut (*ret).actions,
-            get_copy_2_3::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-                1880,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseDriverActionSpec,
-            get_copy_2_3::<
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-                48,
-            >((*this).value),
+            get_copy_2_3::<_, _, _, 1880>(&raw const (*(*this).this_).inner)
+                as *const ContainerOfImplBaseDriverActionSpec,
+            get_copy_2_3::<_, _, _, 48>((*this).value),
         );
     }
 }
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8ListU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_5_args(
         ret: *mut SourceModuleSpec,
         this: *const Self,
         i: integral_constant<usize>,
@@ -8659,110 +7169,36 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplU8InRangeImplSourceModuleSpec
     ) {
         ContainerOfImplBaseEdgeSpec::get_value::<()>(
             &raw mut (*ret).edges,
-            get_copy_0_7::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseEdgeSpec,
-            get_copy_0_7::<
-                list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                ElementOfImplCorpusType,
-                u8,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                ListElementOfImplCorpusType,
-            >((*this).value),
+            get_copy_0_7(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseEdgeSpec,
+            get_copy_0_7((*this).value),
         );
         (*ret).default_export = <ElementOfImpl<DefaultExportKind>>::get_value(
-            get_copy_1_8::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-            >(&raw const (*(*this).this_).inner),
-            *get_copy_1_8::<
-                list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                ElementOfImplCorpusType,
-                u8,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                ListElementOfImplCorpusType,
-            >((*this).value),
+            get_copy_1_8(&raw const (*(*this).this_).inner),
+            *get_copy_1_8((*this).value),
         );
         (*ret).extra_export_flags = DomainBaseU8InRangeImpl::get_value(
-            get_copy_tuple::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                InRangeImpl<u8>,
-                2,
-                464,
-            >(&raw const (*(*this).this_).inner) as *const DomainBaseU8InRangeImpl,
-            *get_copy_tuple::<
-                list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                ElementOfImplCorpusType,
-                u8,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                ListElementOfImplCorpusType,
-                u8,
-                2,
-                32,
-            >((*this).value),
+            get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(&raw const (*(*this).this_).inner)
+                as *const DomainBaseU8InRangeImpl,
+            *get_copy_tuple::<2, _, _, _, _, _, u8, 32>((*this).value),
         );
         (*ret).then_export = AggregateOfImplU8ArbitraryImpl::get_value(
-            get_copy_tuple::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                AggregateOfImplU8ArbitraryImpl,
-                3,
-                600,
-            >(&raw const (*(*this).this_).inner),
-            get_copy_tuple::<
-                list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                ElementOfImplCorpusType,
-                u8,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                ListElementOfImplCorpusType,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                3,
-                40,
-            >((*this).value),
+            get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(&raw const (*(*this).this_).inner),
+            get_copy_tuple::<3, _, _, _, _, _, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, 40>(
+                (*this).value,
+            ),
         );
         ContainerOfImplBaseOpKind::get_value::<()>(
             &raw mut (*ret).statements,
-            get_copy_tuple::<
-                SequenceContainerOfImplEdgeSpec,
-                ElementOfImpl<DefaultExportKind>,
-                InRangeImpl<u8>,
-                AggregateOfImplU8ArbitraryImpl,
-                SequenceContainerOfImplStmtSpec,
-                SequenceContainerOfImplStmtSpec,
-                4,
-                928,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseOpKind,
-            get_copy_tuple::<
-                list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                ElementOfImplCorpusType,
-                u8,
-                tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                ListElementOfImplCorpusType,
-                ListElementOfImplCorpusType,
-                4,
-                64,
-            >((*this).value),
+            get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(&raw const (*(*this).this_).inner)
+                as *const ContainerOfImplBaseOpKind,
+            get_copy_tuple::<4, _, _, _, _, _, ListElementOfImplCorpusType, 64>((*this).value),
         );
     }
 }
 
 impl AggregateOfImplGetValueClosureOpKind {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -8771,54 +7207,21 @@ impl AggregateOfImplGetValueClosureOpKind {
     ) -> StmtSpec {
         StmtSpec {
             wrapper: <ElementOfImpl<WrapperKind>>::get_value(
-                get_copy_0_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_copy_0_3((*this).value),
             ),
             primary_op: <ElementOfImpl<OpKind>>::get_value(
-                get_copy_1_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).value,
-                ),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                *get_copy_1_3((*this).value),
             ),
             secondary_op: <ElementOfImpl<OpKind>>::get_value(
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ElementOfImpl<OpKind>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_2_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).value,
-                ),
+                get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>(&raw const (*(*this).this_).inner),
+                *get_copy_2_tuple((*this).value),
             ),
             target: DomainBaseU8ArbitraryImpl::get_value(
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ArbitraryImpl<u8>,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
-                *get_copy_3_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).value,
-                ),
+                get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8ArbitraryImpl,
+                *get_copy_3_2((*this).value),
             ),
         }
     }
@@ -8826,7 +7229,7 @@ impl AggregateOfImplGetValueClosureOpKind {
 
 impl AggregateOfImplGetValueClosureU8 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -8834,22 +7237,16 @@ impl AggregateOfImplGetValueClosureU8 {
     ) -> ThenExportSpec {
         ThenExportSpec {
             settle: <ElementOfImpl<ThenSettleKind>>::get_value(
-                get_copy_0_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_0_tuple((*this).value),
             ),
             side_effect: <ElementOfImpl<OpKind>>::get_value(
-                get_copy_1_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_1_tuple((*this).value),
             ),
             target: DomainBaseU8ArbitraryImpl::get_value(
-                get_copy_2_3::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, 160>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8ArbitraryImpl,
-                *get_copy_2_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).value),
+                get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
+                *get_copy_2_2((*this).value),
             ),
         }
     }
@@ -8857,10 +7254,10 @@ impl AggregateOfImplGetValueClosureU8 {
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplYes, TupleElementOfImplCorpusTypeTuple> {
     #[inline]
-    pub unsafe fn call_array_type(this: *const Self, i: integral_constant<usize>) -> ArrayType {
+    pub unsafe fn call_with_arg_array_type(this: *const Self, i: integral_constant<usize>) -> ArrayType {
         ArrayType {
             field_type: AggregateOfImplConstructorOfClosure::get_value_2(
-                get_copy_aggregate_of_impl::<AggregateOfImplConstructorOfClosure>(&raw const (*(*this).this_).inner),
+                get_copy_aggregate_of_impl(&raw const (*(*this).this_).inner),
                 get_copy_tuple_variant((*this).value),
             ),
         }
@@ -8869,7 +7266,11 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplYes, TupleElementOfImplCorpus
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeVariantVariant> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> FieldType {
+    pub unsafe fn call_with_2_args(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) -> FieldType {
         FieldType {
             val_type: OneOfImplConstructorOfClosure::get_value(
                 get_copy_bool_arbitrary_impl_0(&raw const (*(*this).this_).inner),
@@ -8885,7 +7286,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplConstructorOfClosure, TupleEl
 
 impl AggregateOfImplGetValueClosureConstructorOfClosure {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut FunctionType,
         this: *const Self,
         i: integral_constant<usize>,
@@ -8893,45 +7294,33 @@ impl AggregateOfImplGetValueClosureConstructorOfClosure {
     ) {
         ContainerOfImplBaseConstructorOfClosure::get_value_val_type(
             &raw mut (*ret).params,
-            get_copy_sequence_container_of_impl_0::<
-                vector<ValType, allocator<ValType>>,
-                MapImplNumTypeVariant,
-                list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
-                bool,
-                optional<bool>,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseConstructorOfClosure,
-            get_copy_list_0::<TupleElementOfImplCorpusTypeVariant>((*this).value),
+            get_copy_sequence_container_of_impl_0(&raw const (*(*this).this_).inner)
+                as *const ContainerOfImplBaseConstructorOfClosure,
+            get_copy_list_0((*this).value),
         );
         ContainerOfImplBaseConstructorOfClosure::get_value_val_type(
             &raw mut (*ret).returns,
-            get_copy_sequence_container_of_impl_1::<
-                vector<ValType, allocator<ValType>>,
-                MapImplNumTypeVariant,
-                list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
-                bool,
-                optional<bool>,
-            >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseConstructorOfClosure,
-            get_copy_list_1::<TupleElementOfImplCorpusTypeVariant>((*this).value),
+            get_copy_sequence_container_of_impl_1(&raw const (*(*this).this_).inner)
+                as *const ContainerOfImplBaseConstructorOfClosure,
+            get_copy_list_1((*this).value),
         );
     }
 }
 
 impl AggregateOfImplGetValueClosureRecursionGroup {
     #[inline]
-    pub unsafe fn call_module(ret: *mut Module, this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg_module(ret: *mut Module, this: *const Self, i: integral_constant<usize>) {
         ContainerOfImplBaseRecursionGroup::get_value_list(
             &raw mut (*ret).rec_groups,
-            get_copy_vector::<RecursionGroup, OneOfImplRecursionGroup, VariantVariant>(
-                &raw const (*(*this).this_).inner,
-            ) as *const ContainerOfImplBaseRecursionGroup,
-            get_copy_list_tuple::<VariantVariant>((*this).value),
+            get_copy_vector(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseRecursionGroup,
+            get_copy_list_tuple((*this).value),
         );
     }
 }
 
 impl AggregateOfImplGetValueClosure<AggregateOfImpl_2, tuple_1_4> {
     #[inline]
-    pub unsafe fn call_num_type(this: *const Self, i: integral_constant<usize>) -> NumType {
+    pub unsafe fn call_with_arg_num_type(this: *const Self, i: integral_constant<usize>) -> NumType {
         NumType {
             type_: <ElementOfImpl<ValueType>>::get_value(
                 get_copy_value_type(&raw const (*(*this).this_).inner),
@@ -8943,7 +7332,7 @@ impl AggregateOfImplGetValueClosure<AggregateOfImpl_2, tuple_1_4> {
 
 impl AggregateOfImplGetValueClosure<AggregateOfImplSubType, TupleVariant> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut RecursionGroup,
         this: *const Self,
         i: integral_constant<usize>,
@@ -8963,48 +7352,44 @@ impl AggregateOfImplGetValueClosure<AggregateOfImplSubType, TupleVariant> {
 
 impl AggregateOfImplGetValueClosureFieldType {
     #[inline]
-    pub unsafe fn call_struct_type(ret: *mut StructType, this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg_struct_type(ret: *mut StructType, this: *const Self, i: integral_constant<usize>) {
         ContainerOfImplBaseFieldType::get_value_field_type(
             &raw mut (*ret).field_types,
-            get_copy_vector::<FieldType, AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeVariantVariant>(
-                &raw const (*(*this).this_).inner,
-            ) as *const ContainerOfImplBaseFieldType,
-            get_copy_list_tuple::<TupleElementOfImplCorpusTypeVariantVariant>((*this).value),
+            get_copy_vector(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseFieldType,
+            get_copy_list_tuple((*this).value),
         );
     }
 }
 
 impl AggregateOfImplFromValueClosure<array<Simd128, 2>, AggregateOfImplSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut OptionalCopyableAnyTupleCopyableAny,
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_simd128(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_simd128((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
-            AggregateOfImplFromValueClosureSimd128Simd128::call::<TupleCopyableAnyCopyableAny, CopyableAny>(
+            AggregateOfImplFromValueClosureSimd128Simd128::call(
                 ret,
-                &AggregateOfImplFromValueClosureSimd128Simd128 { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureSimd128Simd128 { _empty: 0, _of: PhantomData },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t.p(),
                         get_copy_simd128_0(&raw const (*(*this).this_).inner),
-                        get_mut_0_3::<Simd128, Simd128>(&raw mut bound),
+                        get_mut_0_3(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_2.p(),
                         get_copy_simd128_1(&raw const (*(*this).this_).inner),
-                        get_mut_1_3::<Simd128, Simd128>(&raw mut bound),
+                        get_mut_1_3(&raw mut bound),
                     );
                     t_2.live()
                 },
@@ -9015,51 +7400,43 @@ impl AggregateOfImplFromValueClosure<array<Simd128, 2>, AggregateOfImplSimd128> 
 
 impl AggregateOfImplFromValueClosure<array<Simd128, 3>, AggregateOfImplSimd128DomainSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_simd128_2(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_simd128_2((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
             rt::temp!(t_3, OptionalCopyableAny);
             AggregateOfImplFromValueClosureSimd128Usize::call_simd128(
                 ret,
-                &AggregateOfImplFromValueClosureSimd128Usize { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureSimd128Usize { _empty: 0, _of: PhantomData },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t.p(),
-                        get_copy_0_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_0_4::<*const Simd128, *const Simd128, *const Simd128>(&raw mut bound),
+                        get_copy_0_tuple(&raw const (*(*this).this_).inner),
+                        get_mut_0_4(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_2.p(),
-                        get_copy_1_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_1_4::<*const Simd128, *const Simd128, *const Simd128>(&raw mut bound),
+                        get_copy_1_tuple(&raw const (*(*this).this_).inner),
+                        get_mut_1_4(&raw mut bound),
                     );
                     t_2.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_3.p(),
-                        get_copy_2_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_2_3::<*const Simd128, *const Simd128, *const Simd128>(&raw mut bound),
+                        get_copy_2_2(&raw const (*(*this).this_).inner),
+                        get_mut_2_3(&raw mut bound),
                     );
                     t_3.live()
                 },
@@ -9070,7 +7447,7 @@ impl AggregateOfImplFromValueClosure<array<Simd128, 3>, AggregateOfImplSimd128Do
 
 impl AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128DomainSimd128Domain> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9078,10 +7455,8 @@ impl AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128Do
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_array::<Simd128>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_array((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
@@ -9089,52 +7464,36 @@ impl AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128Do
             rt::temp!(t_4, OptionalCopyableAny);
             AggregateOfImplFromValueClosureNoSimd128Domain::call(
                 ret,
-                &AggregateOfImplFromValueClosureNoSimd128Domain { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureNoSimd128Domain { _empty: 0, _of: PhantomData },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t.p(),
-                        get_copy_0_3::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_0_tuple_3::<*const Simd128, *const Simd128, *const Simd128, *const Simd128>(
-                            &raw mut bound,
-                        ),
+                        get_copy_0_3(&raw const (*(*this).this_).inner),
+                        get_mut_0_tuple_3(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_2.p(),
-                        get_copy_1_3::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_1_tuple_3::<*const Simd128, *const Simd128, *const Simd128, *const Simd128>(
-                            &raw mut bound,
-                        ),
+                        get_copy_1_3(&raw const (*(*this).this_).inner),
+                        get_mut_1_tuple_3(&raw mut bound),
                     );
                     t_2.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_3.p(),
-                        get_copy_2_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_2_tuple_2::<*const Simd128, *const Simd128, *const Simd128, *const Simd128>(
-                            &raw mut bound,
-                        ),
+                        get_copy_2_tuple(&raw const (*(*this).this_).inner),
+                        get_mut_2_tuple_2(&raw mut bound),
                     );
                     t_3.live()
                 },
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t_4.p(),
-                        get_copy_3_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_3_tuple_2::<*const Simd128, *const Simd128, *const Simd128, *const Simd128>(
-                            &raw mut bound,
-                        ),
+                        get_copy_3_2(&raw const (*(*this).this_).inner),
+                        get_mut_3_tuple_2(&raw mut bound),
                     );
                     t_4.live()
                 },
@@ -9145,38 +7504,34 @@ impl AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128Do
 
 impl AggregateOfImplFromValueClosure<pair<string, Value>, AggregateOfImplStringValue> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut OptionalStringTupleCopyableAny,
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_string_pair(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_string_pair((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalStringBasicString);
             rt::temp!(t_2, OptionalCopyableAny);
-            AggregateOfImplFromValueClosureValue::call::<TupleStringBasicStringCopyableAny, string>(
+            AggregateOfImplFromValueClosureValue::call::<_, string>(
                 ret,
-                &AggregateOfImplFromValueClosureValue { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureValue { _empty: 0, _of: PhantomData },
                 {
                     ContainerOfImplBaseI8CharTraits::from_value(
                         t.p(),
                         get_copy_value_0(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseI8CharTraits,
-                        get_mut_0_3::<string, Value>(&raw mut bound),
+                        get_mut_0_3(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<Value>::from_value_2::<
+                    Domain::from_value_2::<
                         unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
                         unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
                     >(
-                        t_2.p(),
-                        get_copy_value_1(&raw const (*(*this).this_).inner),
-                        get_mut_1_3::<string, Value>(&raw mut bound),
+                        t_2.p(), get_copy_value_1(&raw const (*(*this).this_).inner), get_mut_1_3(&raw mut bound)
                     );
                     t_2.live()
                 },
@@ -9187,7 +7542,7 @@ impl AggregateOfImplFromValueClosure<pair<string, Value>, AggregateOfImplStringV
 
 impl AggregateOfImplFromValueClosure<TupleSimd128ArraySimd128, AggregateOfImplI32InRangeImplSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut OptionalCopyableAnyTupleTuple,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9195,91 +7550,42 @@ impl AggregateOfImplFromValueClosure<TupleSimd128ArraySimd128, AggregateOfImplI3
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_4::<array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound = bind_aggregate_value_4((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
             AggregateOfImplFromValueClosureNoFuzzExtMulPairwiseTree::call(
                 ret,
-                &AggregateOfImplFromValueClosureNoFuzzExtMulPairwiseTree { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureNoFuzzExtMulPairwiseTree { _empty: 0, _of: PhantomData },
                 {
                     AggregateOfImplSimd128DomainSimd128Domain::from_value(
                         t.p(),
-                        get_copy_0_4::<
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            Domain<FuzzExtMulPairwiseTree>,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_0_tuple_3::<
-                            *const array<Simd128, 4>,
-                            *const FuzzExtMulPairwiseTree,
-                            *const i32,
-                            *const bool,
-                        >(&raw mut bound),
+                        get_copy_0_4(&raw const (*(*this).this_).inner),
+                        get_mut_0_tuple_3(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<FuzzExtMulPairwiseTree>::from_value_2::<
+                    Domain::from_value_2::<
                         unsafe fn(*mut TypedDomainConcept<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
                         unsafe fn(
                             *const TypedDomainConcept<FuzzExtMulPairwiseTree>,
                             *const CopyableAny,
                         ) -> FuzzExtMulPairwiseTree,
                     >(
-                        t_2.p(),
-                        get_copy_1_4::<
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            Domain<FuzzExtMulPairwiseTree>,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_1_tuple_3::<
-                            *const array<Simd128, 4>,
-                            *const FuzzExtMulPairwiseTree,
-                            *const i32,
-                            *const bool,
-                        >(&raw mut bound),
+                        t_2.p(), get_copy_1_4(&raw const (*(*this).this_).inner), get_mut_1_tuple_3(&raw mut bound)
                     );
                     t_2.live()
                 },
                 DomainBaseI32InRangeImpl::from_value(
-                    get_copy_2::<
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        Domain<FuzzExtMulPairwiseTree>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        InRangeImpl<i32>,
-                        2,
-                        96,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                    *get_mut_2_tuple_2::<
-                        *const array<Simd128, 4>,
-                        *const FuzzExtMulPairwiseTree,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseI32InRangeImpl,
+                    *get_mut_2_tuple_2(&raw mut bound),
                 ),
                 DomainBaseBoolArbitraryImpl::from_value(
-                    get_copy_2::<
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        Domain<FuzzExtMulPairwiseTree>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ArbitraryImplBool,
-                        3,
-                        232,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                    *get_mut_3_tuple_2::<
-                        *const array<Simd128, 4>,
-                        *const FuzzExtMulPairwiseTree,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseBoolArbitraryImpl,
+                    *get_mut_3_tuple_2(&raw mut bound),
                 ),
             );
         }
@@ -9288,7 +7594,7 @@ impl AggregateOfImplFromValueClosure<TupleSimd128ArraySimd128, AggregateOfImplI3
 
 impl AggregateOfImplFromValueClosure<TupleWasmOpcodeBoolSimd128, AggregateOfImplI32InRangeImplWasmOpcode> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleBool,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9296,68 +7602,33 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeBoolSimd128, AggregateOfImpl
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_4::<WasmOpcode, array<Simd128, 3>, i32, bool>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound = bind_aggregate_value_4((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2);
             AggregateOfImplFromValueClosureNoSimd128Array::call(
                 ret,
-                &AggregateOfImplFromValueClosureNoSimd128Array { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureNoSimd128Array { _empty: 0, _of: PhantomData },
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_0_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_0_tuple_3::<*const WasmOpcode, *const array<Simd128, 3>, *const i32, *const bool>(
-                        &raw mut bound,
-                    ),
+                    get_copy_0_4(&raw const (*(*this).this_).inner),
+                    *get_mut_0_tuple_3(&raw mut bound),
                 ),
                 {
                     AggregateOfImplSimd128DomainSimd128::from_value(
                         t.p(),
-                        get_copy_1_4::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_1_tuple_3::<*const WasmOpcode, *const array<Simd128, 3>, *const i32, *const bool>(
-                            &raw mut bound,
-                        ),
+                        get_copy_1_4(&raw const (*(*this).this_).inner),
+                        get_mut_1_tuple_3(&raw mut bound),
                     );
                     t.live()
                 },
                 DomainBaseI32InRangeImpl::from_value(
-                    get_copy_2::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        InRangeImpl<i32>,
-                        2,
-                        160,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                    *get_mut_2_tuple_2::<*const WasmOpcode, *const array<Simd128, 3>, *const i32, *const bool>(
-                        &raw mut bound,
-                    ),
+                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseI32InRangeImpl,
+                    *get_mut_2_tuple_2(&raw mut bound),
                 ),
                 DomainBaseBoolArbitraryImpl::from_value(
-                    get_copy_2::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ArbitraryImplBool,
-                        3,
-                        296,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                    *get_mut_3_tuple_2::<*const WasmOpcode, *const array<Simd128, 3>, *const i32, *const bool>(
-                        &raw mut bound,
-                    ),
+                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseBoolArbitraryImpl,
+                    *get_mut_3_tuple_2(&raw mut bound),
                 ),
             );
         }
@@ -9366,46 +7637,37 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeBoolSimd128, AggregateOfImpl
 
 impl AggregateOfImplFromValueClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny,
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_3::<WasmOpcode, Float32, Float32>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound = bind_aggregate_value_3((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
             AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl::call_wasm_opcode(
                 ret,
-                &AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl { _empty: 0, _of: PhantomData },
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_0_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    *get_mut_0_4::<*const WasmOpcode, *const Float32, *const Float32>(&raw mut bound),
+                    get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                    *get_mut_0_4(&raw mut bound),
                 ),
                 {
-                    Domain::<Float32>::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
+                    Domain::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
                         t.p(),
-                        get_copy_1_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_1_4::<*const WasmOpcode, *const Float32, *const Float32>(&raw mut bound),
+                        get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                        get_mut_1_4(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    Domain::<Float32>::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
+                    Domain::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
                         t_2.p(),
-                        get_copy_2_3::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, 88>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_mut_2_3::<*const WasmOpcode, *const Float32, *const Float32>(&raw mut bound),
+                        get_copy_2_3::<_, _, _, 88>(&raw const (*(*this).this_).inner),
+                        get_mut_2_3(&raw mut bound),
                     );
                     t_2.live()
                 },
@@ -9416,30 +7678,28 @@ impl AggregateOfImplFromValueClosureWasmOpcode {
 
 impl AggregateOfImplFromValueClosure<TupleWasmOpcode, AggregateOfImplWasmOpcode> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_wasm_opcode(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_wasm_opcode((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             AggregateOfImplFromValueClosureFloat32::call_usize(
                 ret,
-                &AggregateOfImplFromValueClosureFloat32 { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureFloat32 { _empty: 0, _of: PhantomData },
                 ElementOfImplWasmOpcode::from_value(
                     get_copy_float32_domain_0(&raw const (*(*this).this_).inner),
-                    *get_mut_0_3::<WasmOpcode, Float32>(&raw mut bound),
+                    *get_mut_0_3(&raw mut bound),
                 ),
                 {
-                    Domain::<Float32>::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
+                    Domain::from_value::<ReversibleMapImplArbitraryFloat32Closure>(
                         t.p(),
                         get_copy_float32_domain_1(&raw const (*(*this).this_).inner),
-                        get_mut_1_3::<WasmOpcode, Float32>(&raw mut bound),
+                        get_mut_1_3(&raw mut bound),
                     );
                     t.live()
                 },
@@ -9450,7 +7710,7 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcode, AggregateOfImplWasmOpcode>
 
 impl AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplSimd128DomainFuzzBinopOp> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9458,68 +7718,31 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, Aggr
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        let mut bound =
-            bind_aggregate_value_4::<WasmOpcode, WasmOpcode, Simd128, vector<FuzzBinopOp, allocator<FuzzBinopOp>>>(
-                (*this).value,
-                integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-            );
+        let mut bound = bind_aggregate_value_4((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAny);
             rt::temp!(t_2, OptionalCopyableAny);
             AggregateOfImplFromValueClosureNoWasmOpcode::call(
                 ret,
-                &AggregateOfImplFromValueClosureNoWasmOpcode { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureNoWasmOpcode { _empty: 0, _of: PhantomData },
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_0_4::<
-                        ElementOfImplWasmOpcode,
-                        ElementOfImplWasmOpcode,
-                        Domain<Simd128>,
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_0_tuple_3::<
-                        *const WasmOpcode,
-                        *const WasmOpcode,
-                        *const Simd128,
-                        *const vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                    >(&raw mut bound),
+                    get_copy_0_4(&raw const (*(*this).this_).inner),
+                    *get_mut_0_tuple_3(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_1_4::<
-                        ElementOfImplWasmOpcode,
-                        ElementOfImplWasmOpcode,
-                        Domain<Simd128>,
-                        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_1_tuple_3::<
-                        *const WasmOpcode,
-                        *const WasmOpcode,
-                        *const Simd128,
-                        *const vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                    >(&raw mut bound),
+                    get_copy_1_4(&raw const (*(*this).this_).inner),
+                    *get_mut_1_tuple_3(&raw mut bound),
                 ),
                 {
-                    Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(
+                    Domain::from_value::<ReversibleMapImplArbitrarySimdClosure>(
                         t.p(),
-                        get_copy_2::<
-                            ElementOfImplWasmOpcode,
-                            ElementOfImplWasmOpcode,
-                            Domain<Simd128>,
-                            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            Domain<Simd128>,
-                            2,
-                            160,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_2_tuple_2::<
-                            *const WasmOpcode,
-                            *const WasmOpcode,
-                            *const Simd128,
-                            *const vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                        >(&raw mut bound),
+                        get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>(&raw const (*(*this).this_).inner),
+                        get_mut_2_tuple_2(&raw mut bound),
                     );
                     t.live()
                 },
                 {
-                    FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::from_value::<
+                    FilterImpl::from_value::<
                         unsafe fn(
                             *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
                             *mut TypedDomainConcept<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
@@ -9532,21 +7755,10 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, Aggr
                         ),
                     >(
                         t_2.p(),
-                        get_copy_2::<
-                            ElementOfImplWasmOpcode,
-                            ElementOfImplWasmOpcode,
-                            Domain<Simd128>,
-                            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                            3,
-                            168,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_3_tuple_2::<
-                            *const WasmOpcode,
-                            *const WasmOpcode,
-                            *const Simd128,
-                            *const vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-                        >(&raw mut bound),
+                        get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(
+                            &raw const (*(*this).this_).inner,
+                        ),
+                        get_mut_3_tuple_2(&raw mut bound),
                     );
                     t_2.live()
                 },
@@ -9557,7 +7769,7 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, Aggr
 
 impl AggregateOfImplFromValueClosure<TupleWasmOpcodeSimd128Simd128, AggregateOfImplWasmOpcodeElementOfImplSimd128> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_12_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9573,270 +7785,79 @@ impl AggregateOfImplFromValueClosure<TupleWasmOpcodeSimd128Simd128, AggregateOfI
         i_11: integral_constant<usize>,
         i_12: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_6::<WasmOpcode, array<Simd128, 4>>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound = bind_aggregate_value_6((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny);
             AggregateOfImplFromValueClosureUsizeUsize::call(
                 ret,
                 &AggregateOfImplFromValueClosureUsizeUsize { _empty: 0 },
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_0_9::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_0_9::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_0_9(&raw const (*(*this).this_).inner),
+                    *get_mut_0_9(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_1_9::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_1_8::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_1_9(&raw const (*(*this).this_).inner),
+                    *get_mut_1_8(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ElementOfImplWasmOpcode,
-                        2,
-                        160,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const WasmOpcode,
-                        2,
-                        16,
-                    >(&raw mut bound),
+                    get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                    *get_mut_5::<2, _, _, _, _, _, *const WasmOpcode, 16>(&raw mut bound),
                 ),
                 {
                     AggregateOfImplSimd128DomainSimd128Domain::from_value(
                         t.p(),
-                        get_copy_3::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            AggregateOfImplU8InRangeImplU8,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplSimd128DomainSimd128Domain,
-                            3,
-                            240,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_5::<
-                            *const WasmOpcode,
-                            *const array<Simd128, 4>,
-                            *const array<u8, 16>,
-                            *const i32,
-                            *const bool,
-                            *const array<Simd128, 4>,
-                            3,
-                            24,
-                        >(&raw mut bound),
+                        get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(
+                            &raw const (*(*this).this_).inner,
+                        ),
+                        get_mut_5::<3, _, _, _, _, _, *const array<Simd128, 4>, 24>(&raw mut bound),
                     );
                     t.live()
                 },
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        4,
-                        328,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        4,
-                        32,
-                    >(&raw mut bound),
+                    get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<4, _, _, _, _, _, *const array<u8, 16>, 32>(&raw mut bound),
                 ),
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        5,
-                        2560,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        5,
-                        40,
-                    >(&raw mut bound),
+                    get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<5, _, _, _, _, _, *const array<u8, 16>, 40>(&raw mut bound),
                 ),
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        6,
-                        4792,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        6,
-                        48,
-                    >(&raw mut bound),
+                    get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<6, _, _, _, _, _, *const array<u8, 16>, 48>(&raw mut bound),
                 ),
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        7,
-                        7024,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        7,
-                        56,
-                    >(&raw mut bound),
+                    get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<7, _, _, _, _, _, *const array<u8, 16>, 56>(&raw mut bound),
                 ),
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        8,
-                        9256,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        8,
-                        64,
-                    >(&raw mut bound),
+                    get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<8, _, _, _, _, _, *const array<u8, 16>, 64>(&raw mut bound),
                 ),
                 AggregateOfImplU8InRangeImplU8::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        AggregateOfImplU8InRangeImplU8,
-                        9,
-                        11488,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const array<u8, 16>,
-                        9,
-                        72,
-                    >(&raw mut bound),
+                    get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    *get_mut_5::<9, _, _, _, _, _, *const array<u8, 16>, 72>(&raw mut bound),
                 ),
                 DomainBaseI32InRangeImpl::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        InRangeImpl<i32>,
-                        10,
-                        13720,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const i32,
-                        10,
-                        80,
-                    >(&raw mut bound),
+                    get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseI32InRangeImpl,
+                    *get_mut_5::<10, _, _, _, _, _, *const i32, 80>(&raw mut bound),
                 ),
                 DomainBaseBoolArbitraryImpl::from_value(
-                    get_copy_3::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128DomainSimd128Domain,
-                        AggregateOfImplU8InRangeImplU8,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ArbitraryImplBool,
-                        11,
-                        13856,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                    *get_mut_5::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 4>,
-                        *const array<u8, 16>,
-                        *const i32,
-                        *const bool,
-                        *const bool,
-                        11,
-                        88,
-                    >(&raw mut bound),
+                    get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseBoolArbitraryImpl,
+                    *get_mut_5::<11, _, _, _, _, _, *const bool, 88>(&raw mut bound),
                 ),
             );
         }
@@ -9847,7 +7868,7 @@ impl
     AggregateOfImplFromValueClosure<TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_9_args(
         ret: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
         this: *const Self,
         i: integral_constant<usize>,
@@ -9860,222 +7881,56 @@ impl
         i_8: integral_constant<usize>,
         i_9: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_5::<WasmOpcode, array<Simd128, 2>, i32>(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound = bind_aggregate_value_5((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         {
             rt::temp!(t, OptionalCopyableAnyTupleCopyableAny);
             AggregateOfImplFromValueClosureUsizeWasmOpcode::call(
                 ret,
                 &AggregateOfImplFromValueClosureUsizeWasmOpcode { _empty: 0 },
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_0_10::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_0_11::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_0_10(&raw const (*(*this).this_).inner),
+                    *get_mut_0_11(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_1_10::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_1_10::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                    >(&raw mut bound),
+                    get_copy_1_10(&raw const (*(*this).this_).inner),
+                    *get_mut_1_10(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ElementOfImplWasmOpcode,
-                        2,
-                        160,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const WasmOpcode,
-                        2,
-                        16,
-                    >(&raw mut bound),
+                    get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                    *get_mut_6::<2, _, _, _, _, _, _, *const WasmOpcode, 16>(&raw mut bound),
                 ),
                 ElementOfImplWasmOpcode::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ElementOfImplWasmOpcode,
-                        3,
-                        240,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const WasmOpcode,
-                        3,
-                        24,
-                    >(&raw mut bound),
+                    get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(&raw const (*(*this).this_).inner),
+                    *get_mut_6::<3, _, _, _, _, _, _, *const WasmOpcode, 24>(&raw mut bound),
                 ),
                 {
                     AggregateOfImplSimd128::from_value::<(), ()>(
                         t.p(),
-                        get_copy_4::<
-                            ElementOfImplWasmOpcode,
-                            AggregateOfImplSimd128,
-                            OneOfImplI32,
-                            InRangeImpl<u8>,
-                            InRangeImpl<i32>,
-                            ArbitraryImplBool,
-                            AggregateOfImplSimd128,
-                            4,
-                            320,
-                        >(&raw const (*(*this).this_).inner),
-                        get_mut_6::<
-                            *const WasmOpcode,
-                            *const array<Simd128, 2>,
-                            *const i32,
-                            *const u8,
-                            *const i32,
-                            *const bool,
-                            *const array<Simd128, 2>,
-                            4,
-                            32,
-                        >(&raw mut bound),
+                        get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(
+                            &raw const (*(*this).this_).inner,
+                        ),
+                        get_mut_6::<4, _, _, _, _, _, _, *const array<Simd128, 2>, 32>(&raw mut bound),
                     );
                     t.live()
                 },
                 OneOfImplI32::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        OneOfImplI32,
-                        5,
-                        392,
-                    >(&raw const (*(*this).this_).inner),
-                    get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const i32,
-                        5,
-                        40,
-                    >(&raw mut bound),
+                    get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(&raw const (*(*this).this_).inner),
+                    get_mut_6::<5, _, _, _, _, _, _, *const i32, 40>(&raw mut bound),
                 ),
                 DomainBaseU8InRangeImpl::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        InRangeImpl<u8>,
-                        6,
-                        640,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseU8InRangeImpl,
-                    *get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const u8,
-                        6,
-                        48,
-                    >(&raw mut bound),
+                    get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseU8InRangeImpl,
+                    *get_mut_6::<6, _, _, _, _, _, _, *const u8, 48>(&raw mut bound),
                 ),
                 DomainBaseI32InRangeImpl::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        InRangeImpl<i32>,
-                        7,
-                        776,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
-                    *get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const i32,
-                        7,
-                        56,
-                    >(&raw mut bound),
+                    get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseI32InRangeImpl,
+                    *get_mut_6::<7, _, _, _, _, _, _, *const i32, 56>(&raw mut bound),
                 ),
                 DomainBaseBoolArbitraryImpl::from_value(
-                    get_copy_4::<
-                        ElementOfImplWasmOpcode,
-                        AggregateOfImplSimd128,
-                        OneOfImplI32,
-                        InRangeImpl<u8>,
-                        InRangeImpl<i32>,
-                        ArbitraryImplBool,
-                        ArbitraryImplBool,
-                        8,
-                        912,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                    *get_mut_6::<
-                        *const WasmOpcode,
-                        *const array<Simd128, 2>,
-                        *const i32,
-                        *const u8,
-                        *const i32,
-                        *const bool,
-                        *const bool,
-                        8,
-                        64,
-                    >(&raw mut bound),
+                    get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseBoolArbitraryImpl,
+                    *get_mut_6::<8, _, _, _, _, _, _, *const bool, 64>(&raw mut bound),
                 ),
             );
         }
@@ -10084,25 +7939,24 @@ impl
 
 impl AggregateOfImplFromValueClosure<DriverActionSpec, AggregateOfImplDriverActionKind> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8 {
         let mut bound = bind_aggregate_value_driver_action_spec(
             (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+            integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
-        AggregateOfImplFromValueClosureU8::call_optional::<ElementOfImplCorpusType, u8, TupleElementOfImplCorpusTypeU8>(
-            &AggregateOfImplFromValueClosureU8 { _empty: 0, _of: std::marker::PhantomData },
+        AggregateOfImplFromValueClosureU8::call_optional::<_, _, TupleElementOfImplCorpusTypeU8>(
+            &AggregateOfImplFromValueClosureU8 { _empty: 0, _of: PhantomData },
             <ElementOfImpl<DriverActionKind>>::from_value(
-                get_copy_arbitrary_impl_0::<DriverActionKind, u8>(&raw const (*(*this).this_).inner),
-                *get_mut_0_3::<DriverActionKind, u8>(&raw mut bound),
+                get_copy_arbitrary_impl_0(&raw const (*(*this).this_).inner),
+                *get_mut_0_3(&raw mut bound),
             ),
             DomainBaseU8ArbitraryImpl::from_value(
-                get_copy_arbitrary_impl_1::<DriverActionKind, u8>(&raw const (*(*this).this_).inner)
-                    as *const DomainBaseU8ArbitraryImpl,
-                *get_mut_1_3::<DriverActionKind, u8>(&raw mut bound),
+                get_copy_arbitrary_impl_1(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
+                *get_mut_1_3(&raw mut bound),
             ),
         )
     }
@@ -10110,28 +7964,22 @@ impl AggregateOfImplFromValueClosure<DriverActionSpec, AggregateOfImplDriverActi
 
 impl AggregateOfImplFromValueClosure<EdgeSpec, AggregateOfImplU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> OptionalU8Tuple {
-        let mut bound = bind_aggregate_value_edge_spec(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
-        AggregateOfImplFromValueClosureEdgeKind::call_optional::<
-            u8,
-            ElementOfImplCorpusType,
-            TupleU8ElementOfImplCorpusType,
-        >(
-            &AggregateOfImplFromValueClosureEdgeKind { _empty: 0, _of: std::marker::PhantomData },
+        let mut bound =
+            bind_aggregate_value_edge_spec((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
+        AggregateOfImplFromValueClosureEdgeKind::call_optional::<_, _, TupleU8ElementOfImplCorpusType>(
+            &AggregateOfImplFromValueClosureEdgeKind { _empty: 0, _of: PhantomData },
             DomainBaseU8ArbitraryImpl::from_value(
                 get_copy_edge_kind_0(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
-                *get_mut_0_3::<u8, EdgeKind>(&raw mut bound),
+                *get_mut_0_3(&raw mut bound),
             ),
             <ElementOfImpl<EdgeKind>>::from_value(
                 get_copy_edge_kind_1(&raw const (*(*this).this_).inner),
-                *get_mut_1_3::<u8, EdgeKind>(&raw mut bound),
+                *get_mut_1_3(&raw mut bound),
             ),
         )
     }
@@ -10139,7 +7987,7 @@ impl AggregateOfImplFromValueClosure<EdgeSpec, AggregateOfImplU8> {
 
 impl AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActionSpec> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut OptionalU8TupleList,
         this: *const Self,
         i: integral_constant<usize>,
@@ -10148,7 +7996,7 @@ impl AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActio
     ) {
         let mut bound = bind_aggregate_value_module_graph_spec_2(
             (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+            integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
         {
             rt::temp!(t, OptionalU8ListTuple);
@@ -10160,56 +8008,31 @@ impl AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActio
                 list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
             >(
                 ret,
-                &AggregateOfImplFromValueClosureSourceModuleSpecVector { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureSourceModuleSpecVector { _empty: 0, _of: PhantomData },
                 {
                     ContainerOfImplBaseU8InRangeImpl::from_value_source_module_spec(
                         t.p(),
-                        get_copy_0_tuple_2::<
-                            SequenceContainerOfImplSourceModuleSpec,
-                            SequenceContainerOfImplSyntheticModuleKind,
-                            SequenceContainerOfImplDriverActionSpec,
-                        >(&raw const (*(*this).this_).inner)
+                        get_copy_0_tuple_2(&raw const (*(*this).this_).inner)
                             as *const ContainerOfImplBaseU8InRangeImpl,
-                        get_mut_0_4::<
-                            *const vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
-                            *const vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
-                            *const vector<DriverActionSpec, allocator<DriverActionSpec>>,
-                        >(&raw mut bound),
+                        get_mut_0_4(&raw mut bound),
                     );
                     t.live()
                 },
                 {
                     ContainerOfImplBaseSyntheticModuleKind::from_value_synthetic_module_kind(
                         t_2.p(),
-                        get_copy_1_tuple_2::<
-                            SequenceContainerOfImplSourceModuleSpec,
-                            SequenceContainerOfImplSyntheticModuleKind,
-                            SequenceContainerOfImplDriverActionSpec,
-                        >(&raw const (*(*this).this_).inner)
+                        get_copy_1_tuple_2(&raw const (*(*this).this_).inner)
                             as *const ContainerOfImplBaseSyntheticModuleKind,
-                        get_mut_1_4::<
-                            *const vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
-                            *const vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
-                            *const vector<DriverActionSpec, allocator<DriverActionSpec>>,
-                        >(&raw mut bound),
+                        get_mut_1_4(&raw mut bound),
                     );
                     t_2.live()
                 },
                 {
                     ContainerOfImplBaseDriverActionSpec::from_value(
                         t_3.p(),
-                        get_copy_2_3::<
-                            SequenceContainerOfImplSourceModuleSpec,
-                            SequenceContainerOfImplSyntheticModuleKind,
-                            SequenceContainerOfImplDriverActionSpec,
-                            1880,
-                        >(&raw const (*(*this).this_).inner)
+                        get_copy_2_3::<_, _, _, 1880>(&raw const (*(*this).this_).inner)
                             as *const ContainerOfImplBaseDriverActionSpec,
-                        get_mut_2_3::<
-                            *const vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
-                            *const vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
-                            *const vector<DriverActionSpec, allocator<DriverActionSpec>>,
-                        >(&raw mut bound),
+                        get_mut_2_3(&raw mut bound),
                     );
                     t_3.live()
                 },
@@ -10220,7 +8043,7 @@ impl AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActio
 
 impl AggregateOfImplFromValueClosure<SourceModuleSpec, AggregateOfImplU8InRangeImplSourceModuleSpec> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_5_args(
         ret: *mut OptionalU8TupleList_2,
         this: *const Self,
         i: integral_constant<usize>,
@@ -10231,7 +8054,7 @@ impl AggregateOfImplFromValueClosure<SourceModuleSpec, AggregateOfImplU8InRangeI
     ) {
         let mut bound = bind_aggregate_value_source_module_spec(
             (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+            integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
         {
             rt::temp!(t, OptionalU8List);
@@ -10242,99 +8065,33 @@ impl AggregateOfImplFromValueClosure<SourceModuleSpec, AggregateOfImplU8InRangeI
                 {
                     ContainerOfImplBaseEdgeSpec::from_value(
                         t.p(),
-                        get_copy_0_7::<
-                            SequenceContainerOfImplEdgeSpec,
-                            ElementOfImpl<DefaultExportKind>,
-                            InRangeImpl<u8>,
-                            AggregateOfImplU8ArbitraryImpl,
-                            SequenceContainerOfImplStmtSpec,
-                        >(&raw const (*(*this).this_).inner)
-                            as *const ContainerOfImplBaseEdgeSpec,
-                        get_mut_0_8::<
-                            *const vector<EdgeSpec, allocator<EdgeSpec>>,
-                            *const DefaultExportKind,
-                            *const u8,
-                            *const ThenExportSpec,
-                            *const vector<StmtSpec, allocator<StmtSpec>>,
-                        >(&raw mut bound),
+                        get_copy_0_7(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseEdgeSpec,
+                        get_mut_0_8(&raw mut bound),
                     );
                     t.live()
                 },
                 <ElementOfImpl<DefaultExportKind>>::from_value(
-                    get_copy_1_8::<
-                        SequenceContainerOfImplEdgeSpec,
-                        ElementOfImpl<DefaultExportKind>,
-                        InRangeImpl<u8>,
-                        AggregateOfImplU8ArbitraryImpl,
-                        SequenceContainerOfImplStmtSpec,
-                    >(&raw const (*(*this).this_).inner),
-                    *get_mut_1_11::<
-                        *const vector<EdgeSpec, allocator<EdgeSpec>>,
-                        *const DefaultExportKind,
-                        *const u8,
-                        *const ThenExportSpec,
-                        *const vector<StmtSpec, allocator<StmtSpec>>,
-                    >(&raw mut bound),
+                    get_copy_1_8(&raw const (*(*this).this_).inner),
+                    *get_mut_1_11(&raw mut bound),
                 ),
                 DomainBaseU8InRangeImpl::from_value(
-                    get_copy_tuple::<
-                        SequenceContainerOfImplEdgeSpec,
-                        ElementOfImpl<DefaultExportKind>,
-                        InRangeImpl<u8>,
-                        AggregateOfImplU8ArbitraryImpl,
-                        SequenceContainerOfImplStmtSpec,
-                        InRangeImpl<u8>,
-                        2,
-                        464,
-                    >(&raw const (*(*this).this_).inner) as *const DomainBaseU8InRangeImpl,
-                    *get_mut_2_5::<
-                        *const vector<EdgeSpec, allocator<EdgeSpec>>,
-                        *const DefaultExportKind,
-                        *const u8,
-                        *const ThenExportSpec,
-                        *const vector<StmtSpec, allocator<StmtSpec>>,
-                    >(&raw mut bound),
+                    get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(&raw const (*(*this).this_).inner)
+                        as *const DomainBaseU8InRangeImpl,
+                    *get_mut_2_5(&raw mut bound),
                 ),
                 AggregateOfImplU8ArbitraryImpl::from_value_then_export_spec(
-                    get_copy_tuple::<
-                        SequenceContainerOfImplEdgeSpec,
-                        ElementOfImpl<DefaultExportKind>,
-                        InRangeImpl<u8>,
-                        AggregateOfImplU8ArbitraryImpl,
-                        SequenceContainerOfImplStmtSpec,
-                        AggregateOfImplU8ArbitraryImpl,
-                        3,
-                        600,
-                    >(&raw const (*(*this).this_).inner),
-                    get_mut_3_3::<
-                        *const vector<EdgeSpec, allocator<EdgeSpec>>,
-                        *const DefaultExportKind,
-                        *const u8,
-                        *const ThenExportSpec,
-                        *const vector<StmtSpec, allocator<StmtSpec>>,
-                    >(&raw mut bound),
+                    get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    get_mut_3_3(&raw mut bound),
                 ),
                 {
                     ContainerOfImplBaseOpKind::from_value_vector(
                         t_2.p(),
-                        get_copy_tuple::<
-                            SequenceContainerOfImplEdgeSpec,
-                            ElementOfImpl<DefaultExportKind>,
-                            InRangeImpl<u8>,
-                            AggregateOfImplU8ArbitraryImpl,
-                            SequenceContainerOfImplStmtSpec,
-                            SequenceContainerOfImplStmtSpec,
-                            4,
-                            928,
-                        >(&raw const (*(*this).this_).inner)
-                            as *const ContainerOfImplBaseOpKind,
-                        get_mut_4_3::<
-                            *const vector<EdgeSpec, allocator<EdgeSpec>>,
-                            *const DefaultExportKind,
-                            *const u8,
-                            *const ThenExportSpec,
-                            *const vector<StmtSpec, allocator<StmtSpec>>,
-                        >(&raw mut bound),
+                        get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(
+                            &raw const (*(*this).this_).inner,
+                        ) as *const ContainerOfImplBaseOpKind,
+                        get_mut_4_3(&raw mut bound),
                     );
                     t_2.live()
                 },
@@ -10345,60 +8102,33 @@ impl AggregateOfImplFromValueClosure<SourceModuleSpec, AggregateOfImplU8InRangeI
 
 impl AggregateOfImplFromValueClosure<StmtSpec, AggregateOfImplOpKind> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
-        let mut bound = bind_aggregate_value_stmt_spec(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_stmt_spec((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         AggregateOfImplFromValueClosureYes::call(
-            &AggregateOfImplFromValueClosureYes { _empty: 0, _of: std::marker::PhantomData },
+            &AggregateOfImplFromValueClosureYes { _empty: 0, _of: PhantomData },
             <ElementOfImpl<WrapperKind>>::from_value(
-                get_copy_0_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_mut_0_tuple_3::<*const WrapperKind, *const OpKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_mut_0_tuple_3(&raw mut bound),
             ),
             <ElementOfImpl<OpKind>>::from_value(
-                get_copy_1_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_mut_1_tuple_3::<*const WrapperKind, *const OpKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                *get_mut_1_tuple_3(&raw mut bound),
             ),
             <ElementOfImpl<OpKind>>::from_value(
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ElementOfImpl<OpKind>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_mut_2_tuple_2::<*const WrapperKind, *const OpKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>(&raw const (*(*this).this_).inner),
+                *get_mut_2_tuple_2(&raw mut bound),
             ),
             DomainBaseU8ArbitraryImpl::from_value(
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ArbitraryImpl<u8>,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
-                *get_mut_3_tuple_2::<*const WrapperKind, *const OpKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8ArbitraryImpl,
+                *get_mut_3_tuple_2(&raw mut bound),
             ),
         )
     }
@@ -10406,7 +8136,7 @@ impl AggregateOfImplFromValueClosure<StmtSpec, AggregateOfImplOpKind> {
 
 impl AggregateOfImplFromValueClosure<ThenExportSpec, AggregateOfImplU8ArbitraryImpl> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -10414,27 +8144,21 @@ impl AggregateOfImplFromValueClosure<ThenExportSpec, AggregateOfImplU8ArbitraryI
     ) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 {
         let mut bound = bind_aggregate_value_then_export_spec(
             (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+            integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
         AggregateOfImplFromValueClosureThenSettleKind::call_then_export_spec(
-            &AggregateOfImplFromValueClosureThenSettleKind { _empty: 0, _of: std::marker::PhantomData },
+            &AggregateOfImplFromValueClosureThenSettleKind { _empty: 0, _of: PhantomData },
             <ElementOfImpl<ThenSettleKind>>::from_value(
-                get_copy_0_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_mut_0_4::<*const ThenSettleKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                *get_mut_0_4(&raw mut bound),
             ),
             <ElementOfImpl<OpKind>>::from_value(
-                get_copy_1_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_mut_1_4::<*const ThenSettleKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                *get_mut_1_4(&raw mut bound),
             ),
             DomainBaseU8ArbitraryImpl::from_value(
-                get_copy_2_3::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, 160>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8ArbitraryImpl,
-                *get_mut_2_3::<*const ThenSettleKind, *const OpKind, *const u8>(&raw mut bound),
+                get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).inner) as *const DomainBaseU8ArbitraryImpl,
+                *get_mut_2_3(&raw mut bound),
             ),
         )
     }
@@ -10442,15 +8166,13 @@ impl AggregateOfImplFromValueClosure<ThenExportSpec, AggregateOfImplU8ArbitraryI
 
 impl AggregateOfImplFromValueClosure<FieldType, AggregateOfImplConstructorOfClosure> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeVariant_4 {
-        let mut bound = bind_aggregate_value_field_type(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        let mut bound =
+            bind_aggregate_value_field_type((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
         AggregateOfImplFromValueClosure1::<
             FieldType,
             { RequireCustomCorpusType::Yes as i32 },
@@ -10464,15 +8186,15 @@ impl AggregateOfImplFromValueClosure<FieldType, AggregateOfImplConstructorOfClos
                 ArbitraryImplBool,
             > {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             OneOfImplConstructorOfClosure::from_value(
                 get_copy_bool_arbitrary_impl_0(&raw const (*(*this).this_).inner),
-                get_mut_0_3::<ValType, bool>(&raw mut bound),
+                get_mut_0_3(&raw mut bound),
             ),
             DomainBaseBoolArbitraryImpl::from_value(
                 get_copy_bool_arbitrary_impl_1(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
-                *get_mut_1_3::<ValType, bool>(&raw mut bound),
+                *get_mut_1_3(&raw mut bound),
             ),
         )
     }
@@ -10480,7 +8202,7 @@ impl AggregateOfImplFromValueClosure<FieldType, AggregateOfImplConstructorOfClos
 
 impl AggregateOfImplFromValueClosure<RecursionGroup, AggregateOfImplSubType> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_2_args(
         ret: *mut OptionalTupleList,
         this: *const Self,
         i: integral_constant<usize>,
@@ -10488,25 +8210,25 @@ impl AggregateOfImplFromValueClosure<RecursionGroup, AggregateOfImplSubType> {
     ) {
         let mut bound = bind_aggregate_value_recursion_group(
             (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
+            integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
         {
             rt::temp!(t, OptionalVariantTuple);
             AggregateOfImplFromValueClosureBool::call(
                 ret,
-                &AggregateOfImplFromValueClosureBool { _empty: 0, _of: std::marker::PhantomData },
+                &AggregateOfImplFromValueClosureBool { _empty: 0, _of: PhantomData },
                 {
                     ContainerOfImplBaseSubType::from_value_sub_type(
                         t.p(),
                         get_copy_bool_element_of_impl_0(&raw const (*(*this).this_).inner)
                             as *const ContainerOfImplBaseSubType,
-                        get_mut_0_3::<vector<SubType, allocator<SubType>>, bool>(&raw mut bound),
+                        get_mut_0_3(&raw mut bound),
                     );
                     t.live()
                 },
                 ElementOfImpl::<bool, VectorBool>::from_value(
                     get_copy_bool_element_of_impl_1(&raw const (*(*this).this_).inner),
-                    *get_mut_1_3::<vector<SubType, allocator<SubType>>, bool>(&raw mut bound),
+                    *get_mut_1_3(&raw mut bound),
                 ),
             );
         }
@@ -10548,8 +8270,8 @@ impl AggregateOfImplFromValueClosureSimd128Usize {
             optional_values_3 as *const __optional_storage_base<CopyableAny, __optional_destruct_base<CopyableAny>>,
         )) {
             *ret = {
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::from_v(
-                    &mut rt::scoped(tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_u_copyable_any(
+                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::from_value(
+                    &mut rt::scoped(tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
                         OptionalCopyableAny::deref_move(optional_values),
                         OptionalCopyableAny::deref_move(optional_values_2),
                         OptionalCopyableAny::deref_move(optional_values_3),
@@ -10583,8 +8305,8 @@ impl AggregateOfImplFromValueClosureNoSimd128Domain {
             optional_values_4 as *const __optional_storage_base<CopyableAny, __optional_destruct_base<CopyableAny>>,
         ))) {
             *ret = {
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny::from_v(
-                    &mut rt::scoped(tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_4_u_move(
+                OptionalCopyableAnyTupleCopyableAnyCopyableAny::from_value(
+                    &mut rt::scoped(tuple_4::with_4_values_0_move(
                         OptionalCopyableAny::deref_move(optional_values),
                         OptionalCopyableAny::deref_move(optional_values_2),
                         OptionalCopyableAny::deref_move(optional_values_3),
@@ -10617,12 +8339,12 @@ impl AggregateOfImplFromValueClosureNoFuzzExtMulPairwiseTree {
             && optional_values_4.base.base.base.base.base.has_value()))
         {
             *ret = {
-                OptionalCopyableAnyTupleTuple::from_v(
-                    &mut rt::scoped(TupleCopyableAnyTupleCopyableAny::with_4_u_copyable_any(
+                OptionalCopyableAnyTupleTuple::from_value(
+                    &mut rt::scoped(TupleCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any(
                         OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(optional_values),
                         OptionalCopyableAny::deref_move(optional_values_2),
-                        optional::<i32>::deref_move(&raw mut optional_values_3),
-                        optional::<bool>::deref_move(&raw mut optional_values_4),
+                        optional::deref_move(&raw mut optional_values_3),
+                        optional::deref_move(&raw mut optional_values_4),
                     ))
                     .0,
                 )
@@ -10645,7 +8367,7 @@ impl AggregateOfImplFromValueClosure0<TupleStringBasicStringI8, { RequireCustomC
                 as *const __optional_storage_base<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>,
         ) {
             *ret = {
-                optional_2::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::from_v(
+                optional_2::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::from_value(
                     &mut rt::scoped(TupleTuple::<TupleCopyableAny>::new(OptionalCopyableAnyTuple::deref_move(
                         optional_values,
                     )))
@@ -10653,9 +8375,7 @@ impl AggregateOfImplFromValueClosure0<TupleStringBasicStringI8, { RequireCustomC
                 )
             };
         } else {
-            *ret = optional_2::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::from_nullopt_t(
-                NULLOPT,
-            );
+            *ret = optional_2::from_nullopt_t(NULLOPT);
         }
     }
 }
@@ -10676,7 +8396,7 @@ impl
             {
                 rt::temp!(t, TupleU8Tuple);
                 TupleU8Tuple::construct(t.p(), OptionalU8TupleList::deref_move_2(optional_values));
-                OptionalU8TupleTuple::construct_from_v(ret, t.live());
+                OptionalU8TupleTuple::construct_from_value(ret, t.live());
             }
         } else {
             *ret = OptionalU8TupleTuple::from_nullopt_t(NULLOPT);
@@ -10701,13 +8421,13 @@ impl AggregateOfImplFromValueClosureNoSimd128Array {
                 && optional_values_4.base.base.base.base.base.has_value()))
         {
             *ret = {
-                OptionalElementOfImplCorpusTypeTupleBool::from_v(
+                OptionalElementOfImplCorpusTypeTupleBool::from_value(
                     &mut rt::scoped(
-                        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_u_copyable_any_tuple(
-                            *optional::<usize>::deref_move(&raw mut optional_values),
+                        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any_tuple(
+                            *optional::deref_move(&raw mut optional_values),
                             OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_move(optional_values_2),
-                            optional::<i32>::deref_move(&raw mut optional_values_3),
-                            optional::<bool>::deref_move(&raw mut optional_values_4),
+                            optional::deref_move(&raw mut optional_values_3),
+                            optional::deref_move(&raw mut optional_values_4),
                         ),
                     )
                     .0,
@@ -10736,12 +8456,14 @@ impl AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl {
             ))
         {
             *ret = {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny::from_v(
-                    &mut rt::scoped(tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_u_copyable_any(
-                        *optional::<usize>::deref_move(&raw mut optional_values),
-                        OptionalCopyableAny::deref_move(optional_values_2),
-                        OptionalCopyableAny::deref_move(optional_values_3),
-                    ))
+                OptionalElementOfImplCorpusTypeTupleCopyableAny::from_value(
+                    &mut rt::scoped(
+                        tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
+                            *optional::deref_move(&raw mut optional_values),
+                            OptionalCopyableAny::deref_move(optional_values_2),
+                            OptionalCopyableAny::deref_move(optional_values_3),
+                        ),
+                    )
                     .0,
                 )
             };
@@ -10765,9 +8487,9 @@ impl AggregateOfImplFromValueClosureFloat32 {
             )
         {
             *ret = {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny_2::from_v(
+                OptionalElementOfImplCorpusTypeTupleCopyableAny_2::from_value(
                     &mut rt::scoped(TupleElementOfImplCorpusTypeCopyableAny::new(
-                        *optional::<usize>::deref_move(&raw mut optional_values),
+                        *optional::deref_move(&raw mut optional_values),
                         OptionalCopyableAny::deref_move(optional_values_2),
                     ))
                     .0,
@@ -10800,15 +8522,15 @@ impl AggregateOfImplFromValueClosureNoWasmOpcode {
                 )))
         {
             *ret = {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny_3::from_v(
+                OptionalElementOfImplCorpusTypeTupleCopyableAny_3::from_value(
                     &mut rt::scoped(tuple_4::<
                         ElementOfImplCorpusType,
                         ElementOfImplCorpusType,
                         CopyableAny,
                         CopyableAny,
-                    >::with_4_u_element_of_impl_corpus_type(
-                        *optional::<usize>::deref_move(&raw mut optional_values),
-                        *optional::<usize>::deref_move(&raw mut optional_values_2),
+                    >::with_4_values_0_element_of_impl_corpus_type(
+                        *optional::deref_move(&raw mut optional_values),
+                        *optional::deref_move(&raw mut optional_values_2),
                         OptionalCopyableAny::deref_move(optional_values_3),
                         OptionalCopyableAny::deref_move(optional_values_4),
                     ))
@@ -10867,27 +8589,22 @@ impl AggregateOfImplFromValueClosureUsizeUsize {
         {
             {
                 rt::temp!(t, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2);
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_u::<
-                    ElementOfImplCorpusType,
-                    *mut array<u8, 16>,
-                    *mut i32,
-                    *mut bool,
-                >(
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_values(
                     t.p(),
-                    *optional::<usize>::deref_move(&raw mut optional_values),
-                    *optional::<usize>::deref_move(&raw mut optional_values_2),
-                    *optional::<usize>::deref_move(&raw mut optional_values_3),
+                    *optional::deref_move(&raw mut optional_values),
+                    *optional::deref_move(&raw mut optional_values_2),
+                    *optional::deref_move(&raw mut optional_values_3),
                     OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(optional_values_4),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_5),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_6),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_7),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_8),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_9),
-                    optional::<array<u8, 16>>::deref_move_2(&raw mut optional_values_10),
-                    optional::<i32>::deref_move(&raw mut optional_values_11),
-                    optional::<bool>::deref_move(&raw mut optional_values_12),
+                    optional::deref_move_2(&raw mut optional_values_5),
+                    optional::deref_move_2(&raw mut optional_values_6),
+                    optional::deref_move_2(&raw mut optional_values_7),
+                    optional::deref_move_2(&raw mut optional_values_8),
+                    optional::deref_move_2(&raw mut optional_values_9),
+                    optional::deref_move_2(&raw mut optional_values_10),
+                    optional::deref_move(&raw mut optional_values_11),
+                    optional::deref_move(&raw mut optional_values_12),
                 );
-                OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_v(ret, t.live());
+                OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_value(ret, t.live());
             }
         } else {
             OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_nullopt_t(ret, NULLOPT);
@@ -10930,17 +8647,17 @@ impl AggregateOfImplFromValueClosureUsizeWasmOpcode {
                                 && optional_values_9.base.base.base.base.base.has_value())))))))
         {
             *ret = {
-                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::from_v(
+                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::from_value(
                     &mut rt::scoped(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny::new(
-                        *optional::<usize>::deref_move(&raw mut optional_values),
-                        *optional::<usize>::deref_move(&raw mut optional_values_2),
-                        *optional::<usize>::deref_move(&raw mut optional_values_3),
-                        *optional::<usize>::deref_move(&raw mut optional_values_4),
+                        *optional::deref_move(&raw mut optional_values),
+                        *optional::deref_move(&raw mut optional_values_2),
+                        *optional::deref_move(&raw mut optional_values_3),
+                        *optional::deref_move(&raw mut optional_values_4),
                         OptionalCopyableAnyTupleCopyableAny::deref_move(optional_values_5),
                         OptionalElementOfImplCorpusTypeVariantI32::deref_move_2(&raw mut optional_values_6),
-                        optional::<u8>::deref_move(&raw mut optional_values_7),
-                        optional::<i32>::deref_move(&raw mut optional_values_8),
-                        optional::<bool>::deref_move(&raw mut optional_values_9),
+                        optional::deref_move(&raw mut optional_values_7),
+                        optional::deref_move(&raw mut optional_values_8),
+                        optional::deref_move(&raw mut optional_values_9),
                     ))
                     .0,
                 )
@@ -10983,14 +8700,14 @@ impl AggregateOfImplFromValueClosureSourceModuleSpec {
                 TupleU8ListU8::construct(
                     t.p(),
                     OptionalU8List::deref_move(optional_values),
-                    optional::<usize>::deref_move(&raw mut optional_values_2),
-                    optional::<u8>::deref_move(&raw mut optional_values_3),
+                    optional::deref_move(&raw mut optional_values_2),
+                    optional::deref_move(&raw mut optional_values_3),
                     OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::deref_move(
                         &raw mut optional_values_4,
                     ),
                     OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::deref_move(optional_values_5),
                 );
-                OptionalU8TupleList_2::construct_from_v(ret, t.live());
+                OptionalU8TupleList_2::construct_from_value(ret, t.live());
             }
         } else {
             *ret = OptionalU8TupleList_2::from_nullopt_t(NULLOPT);
@@ -11012,16 +8729,11 @@ impl AggregateOfImplFromValueClosureYes {
                 && (optional_values_3.base.base.base.base.base.has_value()
                     && optional_values_4.base.base.base.base.base.has_value()))
         {
-            OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_v_3(&mut tuple_4::<
-                ElementOfImplCorpusType,
-                ElementOfImplCorpusType,
-                ElementOfImplCorpusType,
-                u8,
-            >::with_4_u(
-                *optional::<usize>::deref_move(&raw mut optional_values),
-                *optional::<usize>::deref_move(&raw mut optional_values_2),
-                *optional::<usize>::deref_move(&raw mut optional_values_3),
-                *optional::<u8>::deref_move(&raw mut optional_values_4),
+            OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_value_2(&mut tuple_4::with_4_values_0(
+                *optional::deref_move(&raw mut optional_values),
+                *optional::deref_move(&raw mut optional_values_2),
+                *optional::deref_move(&raw mut optional_values_3),
+                *optional::deref_move(&raw mut optional_values_4),
             ))
         } else {
             OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_nullopt_t(NULLOPT)
@@ -11041,14 +8753,10 @@ impl AggregateOfImplFromValueClosureThenSettleKind {
             && (optional_values_2.base.base.base.base.base.has_value()
                 && optional_values_3.base.base.base.base.base.has_value())
         {
-            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_v_3(&mut tuple::<
-                ElementOfImplCorpusType,
-                ElementOfImplCorpusType,
-                u8,
-            >::with_3_u(
-                *optional::<usize>::deref_move(&raw mut optional_values),
-                *optional::<usize>::deref_move(&raw mut optional_values_2),
-                *optional::<u8>::deref_move(&raw mut optional_values_3),
+            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_value_2(&mut tuple::with_3_values_0(
+                *optional::deref_move(&raw mut optional_values),
+                *optional::deref_move(&raw mut optional_values_2),
+                *optional::deref_move(&raw mut optional_values_3),
             ))
         } else {
             OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_nullopt_t(NULLOPT)
@@ -11068,17 +8776,14 @@ impl
         this: *const Self,
         mut optional_values: OptionalElementOfImplCorpusTypeVariant_4,
     ) -> OptionalElementOfImplCorpusTypeVariantTuple {
-        if __optional_storage_base::<
-            TupleElementOfImplCorpusTypeVariantVariant,
-            OptionalDestructBaseTrue<TupleElementOfImplCorpusTypeVariantVariant>,
-        >::has_value_2(
+        if __optional_storage_base::has_value_2(
             &raw mut optional_values
                 as *const __optional_storage_base<
                     TupleElementOfImplCorpusTypeVariantVariant,
                     OptionalDestructBaseTrue<TupleElementOfImplCorpusTypeVariantVariant>,
                 >,
         ) {
-            OptionalElementOfImplCorpusTypeVariantTuple::from_v_3(&mut TupleElementOfImplCorpusTypeTuple::new(
+            OptionalElementOfImplCorpusTypeVariantTuple::from_value_2(&mut TupleElementOfImplCorpusTypeTuple::new(
                 OptionalElementOfImplCorpusTypeVariant_4::deref_move_3(&raw mut optional_values),
             ))
         } else {
@@ -11108,13 +8813,12 @@ impl
             &raw mut optional_values as *const OptionalStorageBaseElementOfImplCorpusTypeVariantVariant_2,
         ) && optional_values_2.base.base.base.base.base.has_value()
         {
-            OptionalElementOfImplCorpusTypeVariant_4::from_v_3(&mut TupleElementOfImplCorpusTypeVariantVariant::new(
-                optional_2::<
-                    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-                    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-                >::deref_move_3(&raw mut optional_values),
-                *optional::<bool>::deref_move(&raw mut optional_values_2),
-            ))
+            OptionalElementOfImplCorpusTypeVariant_4::from_value_2(
+                &mut TupleElementOfImplCorpusTypeVariantVariant::new(
+                    optional_2::deref_move_3(&raw mut optional_values),
+                    *optional::deref_move(&raw mut optional_values_2),
+                ),
+            )
         } else {
             OptionalElementOfImplCorpusTypeVariant_4::from_nullopt_t(NULLOPT)
         }
@@ -11128,7 +8832,7 @@ impl AggregateOfImplFromValueClosure0<NumType, { RequireCustomCorpusType::Yes as
         mut optional_values: optional<usize>,
     ) -> OptionalElementOfImplCorpusTypeTuple {
         if optional_values.base.base.base.base.base.has_value() {
-            OptionalElementOfImplCorpusTypeTuple::from_v(tuple_1_4::from_move(*optional::<usize>::deref_move(
+            OptionalElementOfImplCorpusTypeTuple::from_value(tuple_1_4::from_move(*optional::deref_move(
                 &raw mut optional_values,
             )))
         } else {
@@ -11153,9 +8857,9 @@ impl AggregateOfImplFromValueClosureBool {
                 TupleVariant::construct(
                     t.p(),
                     OptionalVariantTuple::deref_move(optional_values),
-                    optional::<usize>::deref_move(&raw mut optional_values_2),
+                    optional::deref_move(&raw mut optional_values_2),
                 );
-                OptionalTupleList::construct_from_v(ret, t.live());
+                OptionalTupleList::construct_from_value(ret, t.live());
             }
         } else {
             *ret = OptionalTupleList::from_nullopt_t(NULLOPT);
@@ -11186,7 +8890,7 @@ impl AggregateOfImplFn {
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, array<i32, 4>> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11198,12 +8902,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, 
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_4::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_a::<i32, 4, 0>((*this).corpus_value),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                get_value::<0, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11219,12 +8921,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, 
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_4::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_a::<i32, 4, 1>((*this).corpus_value),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                get_value::<1, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11240,18 +8940,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, 
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    2,
-                    224,
-                >(&raw const (*(*this).this_).inner),
-                get_a::<i32, 4, 2>((*this).corpus_value),
+                get_copy_2::<2, _, _, _, _, ArbitraryImpl<i32>, 224>(&raw const (*(*this).this_).inner),
+                get_value::<2, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11267,18 +8959,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, 
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    3,
-                    336,
-                >(&raw const (*(*this).this_).inner),
-                get_a::<i32, 4, 3>((*this).corpus_value),
+                get_copy_2::<3, _, _, _, _, ArbitraryImpl<i32>, 336>(&raw const (*(*this).this_).inner),
+                get_value::<3, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11294,7 +8978,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, 
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, array<u8, 16>> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_16_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11321,7 +9005,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8_in_range_impl_0(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 0>((*this).corpus_value),
+                get_value::<0, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11340,7 +9024,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8_in_range_impl_1(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 1>((*this).corpus_value),
+                get_value::<1, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11359,7 +9043,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<2, 272>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 2>((*this).corpus_value),
+                get_value::<2, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11378,7 +9062,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<3, 408>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 3>((*this).corpus_value),
+                get_value::<3, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11397,7 +9081,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<4, 544>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 4>((*this).corpus_value),
+                get_value::<4, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11416,7 +9100,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<5, 680>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 5>((*this).corpus_value),
+                get_value::<5, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11435,7 +9119,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<6, 816>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 6>((*this).corpus_value),
+                get_value::<6, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11454,7 +9138,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<7, 952>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 7>((*this).corpus_value),
+                get_value::<7, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11473,7 +9157,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<8, 1088>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 8>((*this).corpus_value),
+                get_value::<8, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11492,7 +9176,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<9, 1224>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 9>((*this).corpus_value),
+                get_value::<9, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11511,7 +9195,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<10, 1360>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 10>((*this).corpus_value),
+                get_value::<10, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11530,7 +9214,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<11, 1496>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 11>((*this).corpus_value),
+                get_value::<11, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11549,7 +9233,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<12, 1632>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 12>((*this).corpus_value),
+                get_value::<12, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11568,7 +9252,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<13, 1768>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 13>((*this).corpus_value),
+                get_value::<13, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11587,7 +9271,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<14, 1904>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 14>((*this).corpus_value),
+                get_value::<14, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11606,7 +9290,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
                 get_copy_u8::<15, 2040>(&raw const (*(*this).this_).inner),
-                get_a::<u8, 16, 15>((*this).corpus_value),
+                get_value::<15, _, _>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11622,7 +9306,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, a
 
 impl AggregateOfImplValidateCorpusValueClosureSimd128 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11633,12 +9317,10 @@ impl AggregateOfImplValidateCorpusValueClosureSimd128 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Simd128>::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
                 &raw mut s,
-                get_copy_0_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_tuple::<CopyableAny, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_0_tuple(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11654,12 +9336,10 @@ impl AggregateOfImplValidateCorpusValueClosureSimd128 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Simd128>::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
                 &raw mut s,
-                get_copy_1_tuple::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_tuple::<CopyableAny, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_1_tuple(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11675,10 +9355,10 @@ impl AggregateOfImplValidateCorpusValueClosureSimd128 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Simd128>::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
                 &raw mut s,
-                get_copy_2_2::<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>(&raw const (*(*this).this_).inner),
-                get_copy_2_2::<CopyableAny, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_2_2(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11694,7 +9374,7 @@ impl AggregateOfImplValidateCorpusValueClosureSimd128 {
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32U8Allocator> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11706,12 +9386,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_4::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_3::<i32, i32, vector<u8, allocator<u8>>, bool>((*this).corpus_value),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                get_copy_0_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11727,12 +9405,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_4::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_3::<i32, i32, vector<u8, allocator<u8>>, bool>((*this).corpus_value),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                get_copy_1_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11750,16 +9426,9 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
             let mut s = rt::room!(Status);
             ContainerOfImplBaseU8::validate_corpus_value::<u8>(
                 &raw mut s,
-                get_copy_2::<
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    SequenceContainerOfImplU8,
-                    ArbitraryImplBool,
-                    SequenceContainerOfImplU8,
-                    2,
-                    224,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8,
-                get_copy_2_tuple::<i32, i32, vector<u8, allocator<u8>>, bool>((*this).corpus_value),
+                get_copy_2::<2, _, _, _, _, SequenceContainerOfImplU8, 224>(&raw const (*(*this).this_).inner)
+                    as *const ContainerOfImplBaseU8,
+                get_copy_2_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11777,16 +9446,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ArbitraryImpl<i32>,
-                    ArbitraryImpl<i32>,
-                    SequenceContainerOfImplU8,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    3,
-                    584,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3_2::<i32, i32, vector<u8, allocator<u8>>, bool>((*this).corpus_value),
+                get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 584>(&raw const (*(*this).this_).inner),
+                get_copy_3_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11802,7 +9463,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32I32U8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11813,12 +9474,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_tuple::<i32, i32, vector<u8, allocator<u8>>>((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11834,12 +9493,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<i32>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_tuple_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_tuple::<i32, i32, vector<u8, allocator<u8>>>((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11857,10 +9514,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContaine
             let mut s = rt::room!(Status);
             ContainerOfImplBaseU8::validate_corpus_value::<u8>(
                 &raw mut s,
-                get_copy_2_3::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, 224>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const ContainerOfImplBaseU8,
-                get_copy_2_2::<i32, i32, vector<u8, allocator<u8>>>((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 224>(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8,
+                get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11881,7 +9536,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -11895,15 +9550,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_3::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).corpus_value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_copy_0_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11921,15 +9569,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplSimd128DomainSimd128::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_1_3::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).corpus_value,
-                ),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                get_copy_1_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11947,18 +9588,8 @@ impl
             let mut s = rt::room!(Status);
             InRangeImpl::<i32>::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_2_tuple::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).corpus_value,
-                ),
+                get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>(&raw const (*(*this).this_).inner),
+                get_copy_2_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -11976,18 +9607,8 @@ impl
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    3,
-                    296,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3_2::<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>(
-                    (*this).corpus_value,
-                ),
+                get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>(&raw const (*(*this).this_).inner),
+                get_copy_3_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12003,7 +9624,7 @@ impl
 
 impl AggregateOfImplValidateCorpusValueClosureFloat32 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -12016,10 +9637,8 @@ impl AggregateOfImplValidateCorpusValueClosureFloat32 {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12035,12 +9654,10 @@ impl AggregateOfImplValidateCorpusValueClosureFloat32 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Float32>::validate_corpus_value_2::<ReversibleMapImplArbitraryFloat32Closure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitraryFloat32Closure>(
                 &raw mut s,
-                get_copy_1_tuple_2::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12056,12 +9673,10 @@ impl AggregateOfImplValidateCorpusValueClosureFloat32 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Float32>::validate_corpus_value_2::<ReversibleMapImplArbitraryFloat32Closure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitraryFloat32Closure>(
                 &raw mut s,
-                get_copy_2_3::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, 88>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_2_2::<ElementOfImplCorpusType, CopyableAny, CopyableAny>((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 88>(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12077,7 +9692,7 @@ impl AggregateOfImplValidateCorpusValueClosureFloat32 {
 
 impl AggregateOfImplValidateCorpusValueClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -12091,15 +9706,8 @@ impl AggregateOfImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_4::<
-                    ElementOfImplWasmOpcode,
-                    ElementOfImplWasmOpcode,
-                    Domain<Simd128>,
-                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                    (*this).corpus_value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_copy_0_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12117,15 +9725,8 @@ impl AggregateOfImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_4::<
-                    ElementOfImplWasmOpcode,
-                    ElementOfImplWasmOpcode,
-                    Domain<Simd128>,
-                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                    (*this).corpus_value,
-                ),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                *get_copy_1_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12141,20 +9742,10 @@ impl AggregateOfImplValidateCorpusValueClosureWasmOpcode {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            Domain::<Simd128>::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
+            Domain::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    ElementOfImplWasmOpcode,
-                    Domain<Simd128>,
-                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    Domain<Simd128>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_2_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                    (*this).corpus_value,
-                ),
+                get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>(&raw const (*(*this).this_).inner),
+                get_copy_2_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12172,18 +9763,10 @@ impl AggregateOfImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImplWasmOpcode,
-                    ElementOfImplWasmOpcode,
-                    Domain<Simd128>,
-                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-                    3,
-                    168,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>(
-                    (*this).corpus_value,
+                get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(
+                    &raw const (*(*this).this_).inner,
                 ),
+                get_copy_3_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12204,7 +9787,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_12_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -12226,20 +9809,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_9::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_9::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                >((*this).corpus_value),
+                get_copy_0_9(&raw const (*(*this).this_).inner),
+                *get_copy_0_9((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12257,20 +9828,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_9::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_9::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                >((*this).corpus_value),
+                get_copy_1_9(&raw const (*(*this).this_).inner),
+                *get_copy_1_9((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12288,26 +9847,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    ElementOfImplCorpusType,
-                    2,
-                    16,
-                >((*this).corpus_value),
+                get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                *get_copy_3::<2, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12325,26 +9866,12 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplSimd128DomainSimd128Domain::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    3,
-                    24,
-                >((*this).corpus_value),
+                get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                get_copy_3::<3, _, _, _, _, _, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, 24>(
+                    (*this).corpus_value,
+                ),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12362,26 +9889,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    4,
-                    328,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    4,
-                    88,
-                >((*this).corpus_value),
+                get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(&raw const (*(*this).this_).inner),
+                get_copy_3::<4, _, _, _, _, _, array<u8, 16>, 88>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12399,26 +9908,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    5,
-                    2560,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    5,
-                    104,
-                >((*this).corpus_value),
+                get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(&raw const (*(*this).this_).inner),
+                get_copy_3::<5, _, _, _, _, _, array<u8, 16>, 104>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12436,26 +9927,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    6,
-                    4792,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    6,
-                    120,
-                >((*this).corpus_value),
+                get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(&raw const (*(*this).this_).inner),
+                get_copy_3::<6, _, _, _, _, _, array<u8, 16>, 120>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12473,26 +9946,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    7,
-                    7024,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    7,
-                    136,
-                >((*this).corpus_value),
+                get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(&raw const (*(*this).this_).inner),
+                get_copy_3::<7, _, _, _, _, _, array<u8, 16>, 136>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12510,26 +9965,8 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    8,
-                    9256,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    8,
-                    152,
-                >((*this).corpus_value),
+                get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(&raw const (*(*this).this_).inner),
+                get_copy_3::<8, _, _, _, _, _, array<u8, 16>, 152>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12547,26 +9984,10 @@ impl
             let mut s = rt::room!(Status);
             AggregateOfImplU8InRangeImplU8::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplU8InRangeImplU8,
-                    9,
-                    11488,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    array<u8, 16>,
-                    9,
-                    168,
-                >((*this).corpus_value),
+                get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                get_copy_3::<9, _, _, _, _, _, array<u8, 16>, 168>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12584,26 +10005,8 @@ impl
             let mut s = rt::room!(Status);
             InRangeImpl::<i32>::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    10,
-                    13720,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    i32,
-                    10,
-                    184,
-                >((*this).corpus_value),
+                get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(&raw const (*(*this).this_).inner),
+                get_copy_3::<10, _, _, _, _, _, i32, 184>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12621,26 +10024,8 @@ impl
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy_3::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128DomainSimd128Domain,
-                    AggregateOfImplU8InRangeImplU8,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    11,
-                    13856,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3::<
-                    ElementOfImplCorpusType,
-                    tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                    array<u8, 16>,
-                    i32,
-                    bool,
-                    bool,
-                    11,
-                    188,
-                >((*this).corpus_value),
+                get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>(&raw const (*(*this).this_).inner),
+                get_copy_3::<11, _, _, _, _, _, bool, 188>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12661,7 +10046,7 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_9_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -12680,22 +10065,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_10::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_10::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                >((*this).corpus_value),
+                get_copy_0_10(&raw const (*(*this).this_).inner),
+                *get_copy_0_10((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12713,22 +10084,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_10::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_10::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                >((*this).corpus_value),
+                get_copy_1_10(&raw const (*(*this).this_).inner),
+                *get_copy_1_10((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12746,28 +10103,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    ElementOfImplCorpusType,
-                    2,
-                    16,
-                >((*this).corpus_value),
+                get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(&raw const (*(*this).this_).inner),
+                *get_copy_4::<2, _, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12785,28 +10122,8 @@ impl
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    ElementOfImplCorpusType,
-                    3,
-                    24,
-                >((*this).corpus_value),
+                get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(&raw const (*(*this).this_).inner),
+                *get_copy_4::<3, _, _, _, _, _, _, ElementOfImplCorpusType, 24>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12822,30 +10139,10 @@ impl
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            AggregateOfImplSimd128::validate_corpus_value_tuple::<CopyableAny, CopyableAny>(
+            AggregateOfImplSimd128::validate_corpus_value::<CopyableAny, CopyableAny>(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    AggregateOfImplSimd128,
-                    4,
-                    320,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    TupleCopyableAnyCopyableAny,
-                    4,
-                    32,
-                >((*this).corpus_value),
+                get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(&raw const (*(*this).this_).inner),
+                get_copy_4::<4, _, _, _, _, _, _, TupleCopyableAnyCopyableAny, 32>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12863,26 +10160,16 @@ impl
             let mut s = rt::room!(Status);
             OneOfImplI32::validate_corpus_value(
                 &raw mut s,
+                get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(&raw const (*(*this).this_).inner),
                 get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    OneOfImplI32,
                     5,
-                    392,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    5,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
                     64,
                 >((*this).corpus_value),
             );
@@ -12902,28 +10189,8 @@ impl
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<u8>,
-                    6,
-                    640,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    u8,
-                    6,
-                    80,
-                >((*this).corpus_value),
+                get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(&raw const (*(*this).this_).inner),
+                get_copy_4::<6, _, _, _, _, _, _, u8, 80>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12941,28 +10208,8 @@ impl
             let mut s = rt::room!(Status);
             InRangeImpl::<i32>::validate_corpus_value(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    InRangeImpl<i32>,
-                    7,
-                    776,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    i32,
-                    7,
-                    84,
-                >((*this).corpus_value),
+                get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(&raw const (*(*this).this_).inner),
+                get_copy_4::<7, _, _, _, _, _, _, i32, 84>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -12980,28 +10227,8 @@ impl
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy_4::<
-                    ElementOfImplWasmOpcode,
-                    AggregateOfImplSimd128,
-                    OneOfImplI32,
-                    InRangeImpl<u8>,
-                    InRangeImpl<i32>,
-                    ArbitraryImplBool,
-                    ArbitraryImplBool,
-                    8,
-                    912,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_4::<
-                    ElementOfImplCorpusType,
-                    TupleCopyableAnyCopyableAny,
-                    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                    u8,
-                    i32,
-                    bool,
-                    bool,
-                    8,
-                    88,
-                >((*this).corpus_value),
+                get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(&raw const (*(*this).this_).inner),
+                get_copy_4::<8, _, _, _, _, _, _, bool, 88>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13017,13 +10244,17 @@ impl
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn call_edge_spec(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+    pub unsafe fn call_with_2_args_edge_spec(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) {
         'at_once: {
             if !Status::ok((*this).result) {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<u8>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
                 get_copy_edge_kind_0(&raw const (*(*this).this_).inner),
                 get_copy_element_of_impl_corpus_type_0_u8((*this).corpus_value),
@@ -13042,7 +10273,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8, TupleU8Element
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<EdgeKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
                 get_copy_edge_kind_1(&raw const (*(*this).this_).inner),
                 *get_copy_element_of_impl_corpus_type_1_u8((*this).corpus_value),
@@ -13061,7 +10292,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8, TupleU8Element
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -13074,16 +10305,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, 
             let mut s = rt::room!(Status);
             ContainerOfImplBaseU8InRangeImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<
-                    SequenceContainerOfImplSourceModuleSpec,
-                    SequenceContainerOfImplSyntheticModuleKind,
-                    SequenceContainerOfImplDriverActionSpec,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8InRangeImpl,
-                get_copy_0_tuple_2::<
-                    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                    list<ElementOfImplCorpusType, allocator<usize>>,
-                    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-                >((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseU8InRangeImpl,
+                get_copy_0_tuple_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13101,16 +10324,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, 
             let mut s = rt::room!(Status);
             ContainerOfImplBaseSyntheticModuleKind::validate_corpus_value_synthetic_module_kind(
                 &raw mut s,
-                get_copy_1_tuple_2::<
-                    SequenceContainerOfImplSourceModuleSpec,
-                    SequenceContainerOfImplSyntheticModuleKind,
-                    SequenceContainerOfImplDriverActionSpec,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseSyntheticModuleKind,
-                get_copy_1_tuple_2::<
-                    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                    list<ElementOfImplCorpusType, allocator<usize>>,
-                    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-                >((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseSyntheticModuleKind,
+                get_copy_1_tuple_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13128,18 +10343,9 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, 
             let mut s = rt::room!(Status);
             ContainerOfImplBaseDriverActionSpec::validate_corpus_value(
                 &raw mut s,
-                get_copy_2_3::<
-                    SequenceContainerOfImplSourceModuleSpec,
-                    SequenceContainerOfImplSyntheticModuleKind,
-                    SequenceContainerOfImplDriverActionSpec,
-                    1880,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseDriverActionSpec,
-                get_copy_2_3::<
-                    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                    list<ElementOfImplCorpusType, allocator<usize>>,
-                    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-                    48,
-                >((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 1880>(&raw const (*(*this).this_).inner)
+                    as *const ContainerOfImplBaseDriverActionSpec,
+                get_copy_2_3::<_, _, _, 48>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13155,7 +10361,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, 
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8ListU8> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_5_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -13170,20 +10376,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
             let mut s = rt::room!(Status);
             ContainerOfImplBaseEdgeSpec::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_7::<
-                    SequenceContainerOfImplEdgeSpec,
-                    ElementOfImpl<DefaultExportKind>,
-                    InRangeImpl<u8>,
-                    AggregateOfImplU8ArbitraryImpl,
-                    SequenceContainerOfImplStmtSpec,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseEdgeSpec,
-                get_copy_0_7::<
-                    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                    ElementOfImplCorpusType,
-                    u8,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    ListElementOfImplCorpusType,
-                >((*this).corpus_value),
+                get_copy_0_7(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseEdgeSpec,
+                get_copy_0_7((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13199,22 +10393,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<DefaultExportKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_8::<
-                    SequenceContainerOfImplEdgeSpec,
-                    ElementOfImpl<DefaultExportKind>,
-                    InRangeImpl<u8>,
-                    AggregateOfImplU8ArbitraryImpl,
-                    SequenceContainerOfImplStmtSpec,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_8::<
-                    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                    ElementOfImplCorpusType,
-                    u8,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    ListElementOfImplCorpusType,
-                >((*this).corpus_value),
+                get_copy_1_8(&raw const (*(*this).this_).inner),
+                *get_copy_1_8((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13232,26 +10414,8 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy_tuple::<
-                    SequenceContainerOfImplEdgeSpec,
-                    ElementOfImpl<DefaultExportKind>,
-                    InRangeImpl<u8>,
-                    AggregateOfImplU8ArbitraryImpl,
-                    SequenceContainerOfImplStmtSpec,
-                    InRangeImpl<u8>,
-                    2,
-                    464,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_tuple::<
-                    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                    ElementOfImplCorpusType,
-                    u8,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    ListElementOfImplCorpusType,
-                    u8,
-                    2,
-                    32,
-                >((*this).corpus_value),
+                get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(&raw const (*(*this).this_).inner),
+                get_copy_tuple::<2, _, _, _, _, _, u8, 32>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13269,26 +10433,12 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
             let mut s = rt::room!(Status);
             AggregateOfImplU8ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_tuple::<
-                    SequenceContainerOfImplEdgeSpec,
-                    ElementOfImpl<DefaultExportKind>,
-                    InRangeImpl<u8>,
-                    AggregateOfImplU8ArbitraryImpl,
-                    SequenceContainerOfImplStmtSpec,
-                    AggregateOfImplU8ArbitraryImpl,
-                    3,
-                    600,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_tuple::<
-                    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                    ElementOfImplCorpusType,
-                    u8,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    ListElementOfImplCorpusType,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    3,
-                    40,
-                >((*this).corpus_value),
+                get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                get_copy_tuple::<3, _, _, _, _, _, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, 40>(
+                    (*this).corpus_value,
+                ),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13306,26 +10456,10 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
             let mut s = rt::room!(Status);
             ContainerOfImplBaseOpKind::validate_corpus_value(
                 &raw mut s,
-                get_copy_tuple::<
-                    SequenceContainerOfImplEdgeSpec,
-                    ElementOfImpl<DefaultExportKind>,
-                    InRangeImpl<u8>,
-                    AggregateOfImplU8ArbitraryImpl,
-                    SequenceContainerOfImplStmtSpec,
-                    SequenceContainerOfImplStmtSpec,
-                    4,
-                    928,
-                >(&raw const (*(*this).this_).inner) as *const ContainerOfImplBaseOpKind,
-                get_copy_tuple::<
-                    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                    ElementOfImplCorpusType,
-                    u8,
-                    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-                    ListElementOfImplCorpusType,
-                    ListElementOfImplCorpusType,
-                    4,
-                    64,
-                >((*this).corpus_value),
+                get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const ContainerOfImplBaseOpKind,
+                get_copy_tuple::<4, _, _, _, _, _, ListElementOfImplCorpusType, 64>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13341,7 +10475,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourc
 
 impl AggregateOfImplValidateCorpusValueClosureOpKind {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -13353,17 +10487,10 @@ impl AggregateOfImplValidateCorpusValueClosureOpKind {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<WrapperKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_0_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).corpus_value,
-                ),
+                get_copy_0_4(&raw const (*(*this).this_).inner),
+                *get_copy_0_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13379,17 +10506,10 @@ impl AggregateOfImplValidateCorpusValueClosureOpKind {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<OpKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_4::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_1_3::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).corpus_value,
-                ),
+                get_copy_1_4(&raw const (*(*this).this_).inner),
+                *get_copy_1_3((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13405,20 +10525,10 @@ impl AggregateOfImplValidateCorpusValueClosureOpKind {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<OpKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ElementOfImpl<OpKind>,
-                    2,
-                    160,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy_2_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).corpus_value,
-                ),
+                get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>(&raw const (*(*this).this_).inner),
+                *get_copy_2_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13434,20 +10544,10 @@ impl AggregateOfImplValidateCorpusValueClosureOpKind {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<u8>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2::<
-                    ElementOfImpl<WrapperKind>,
-                    ElementOfImpl<OpKind>,
-                    ElementOfImpl<OpKind>,
-                    ArbitraryImpl<u8>,
-                    ArbitraryImpl<u8>,
-                    3,
-                    240,
-                >(&raw const (*(*this).this_).inner),
-                get_copy_3_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>(
-                    (*this).corpus_value,
-                ),
+                get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>(&raw const (*(*this).this_).inner),
+                get_copy_3_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13463,7 +10563,7 @@ impl AggregateOfImplValidateCorpusValueClosureOpKind {
 
 impl AggregateOfImplValidateCorpusValueClosureU8 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -13474,12 +10574,10 @@ impl AggregateOfImplValidateCorpusValueClosureU8 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<ThenSettleKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13495,12 +10593,10 @@ impl AggregateOfImplValidateCorpusValueClosureU8 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<OpKind>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_tuple_2::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_tuple::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13516,12 +10612,10 @@ impl AggregateOfImplValidateCorpusValueClosureU8 {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ArbitraryImpl::<u8>::validate_corpus_value(
+            ArbitraryImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2_3::<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, 160>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_2_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -13537,13 +10631,13 @@ impl AggregateOfImplValidateCorpusValueClosureU8 {
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl_2, tuple_1_4> {
     #[inline]
-    pub unsafe fn call_yes(this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg_num_type(this: *const Self, i: integral_constant<usize>) {
         'at_once: {
             if !Status::ok((*this).result) {
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<ValueType>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
                 get_copy_value_type(&raw const (*(*this).this_).inner),
                 *get_copy_tuple_5((*this).corpus_value),
@@ -13562,7 +10656,11 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl_2, tuple_1_4> {
 
 impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplSubType, TupleVariant> {
     #[inline]
-    pub unsafe fn call_recursion_group(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+    pub unsafe fn call_with_2_args_recursion_group(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) {
         'at_once: {
             if !Status::ok((*this).result) {
                 break 'at_once;
@@ -13587,7 +10685,7 @@ impl AggregateOfImplValidateCorpusValueClosure<AggregateOfImplSubType, TupleVari
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            ElementOfImpl::<bool, VectorBool>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
                 get_copy_bool_element_of_impl_1(&raw const (*(*this).this_).inner),
                 *get_copy_element_of_impl_corpus_type_1_variant((*this).corpus_value),

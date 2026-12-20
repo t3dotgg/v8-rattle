@@ -33,7 +33,7 @@ unsafe extern "C" fn incremental_marking_task_vtable_run(p0: *mut IncrementalMar
 pub static INCREMENTAL_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingTaskVtable {
             destroy: incremental_marking_task_vtable_destroy,
             delete: incremental_marking_task_vtable_delete,
@@ -55,17 +55,13 @@ impl IncrementalMarkingTask {
         if non_nestable_tasks_enabled {
             TaskRunner::post_non_nestable_task(
                 runner,
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
-                    &raw mut task,
-                ),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_655_VALUE.p() }),
             );
         } else {
             TaskRunner::post_task(
                 runner,
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
-                    &raw mut task,
-                ),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_522_VALUE.p() }),
             );
         }
@@ -131,7 +127,7 @@ unsafe extern "C" fn weak_callback_job_task_vtable_get_max_concurrency(
 pub static WEAK_CALLBACK_JOB_TASK_VTABLE: rt::Const<(rt::VTable<WeakCallbackJobTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCallbackJobTaskVtable {
             destroy: weak_callback_job_task_vtable_destroy,
             delete: weak_callback_job_task_vtable_delete,
@@ -157,9 +153,9 @@ impl MarkerBase {
         // Launch the parallel job before anything else to provide the maximum time
         // slice for processing.
         let mut broker = LivenessBrokerFactory::create();
-        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(ptr::null_mut()));
         if matches!(HeapBase::marking_support(Self::heap(this)), HeapMarkingType::IncrementalAndConcurrent) {
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut job_handle,
                 &mut rt::scoped(rt::same_bytes::<_, unique_ptr<JobHandle, default_delete<JobHandle>>>(((**((*this)
                     .platform
@@ -167,12 +163,9 @@ impl MarkerBase {
                     .post_job)(
                     (*this).platform,
                     TaskPriority::UserBlocking as u8,
-                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                        unique_ptr<WeakCallbackJobTask, default_delete<WeakCallbackJobTask>>,
-                        WeakCallbackJobTask,
-                    >(
+                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
                         &mut rt::scoped(make_unique::<
-                            WeakCallbackJobTask,
+                            _,
                             unique_ptr<WeakCallbackJobTask, default_delete<WeakCallbackJobTask>>,
                         >(WeakCallbackJobTask::new(
                             this,
@@ -220,7 +213,7 @@ impl MarkerBase {
             let mut item = rt::room!(WeakCallbackItem);
             let collections_local =
                 BasicMarkingState::weak_container_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::<WeakCallbackItem, 64>::pop(collections_local, &raw mut item) {
+            while WorklistLocal::pop(collections_local, &raw mut item) {
                 rt::known(item.callback)(&raw const broker, item.parameter);
             }
         }
@@ -236,7 +229,7 @@ impl MarkerBase {
             let mut item = rt::room!(WeakCallbackItem);
             let custom_callbacks =
                 BasicMarkingState::weak_custom_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::<WeakCallbackItem, 16>::pop(custom_callbacks, &raw mut item) {
+            while WorklistLocal::pop(custom_callbacks, &raw mut item) {
                 rt::known(item.callback)(&raw const broker, item.parameter);
                 if HeapBase::generational_gc_supported(Self::heap(this)) {
                     OldToNewRememberedSet::add_weak_callback(HeapBase::remembered_set(Self::heap(this)), item);
@@ -249,7 +242,7 @@ impl MarkerBase {
         } else {
             let mut item = rt::room!(WeakCallbackItem);
             let local = BasicMarkingState::parallel_weak_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::<WeakCallbackItem, 64>::pop(local, &raw mut item) {
+            while WorklistLocal::pop(local, &raw mut item) {
                 rt::known(item.callback)(&raw const broker, item.parameter);
             }
         }

@@ -10,7 +10,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_internalized_string_heap_object;
 use crate::src::objects::name::{Name, is_unique_name_heap_object};
-use crate::src::objects::string::{ExternalString, InternalizedString, String};
+use crate::src::objects::string::{ExternalString, String};
 use crate::src::objects::string_table::StringTable;
 
 impl Factory {
@@ -31,9 +31,9 @@ impl Factory {
         // T should be a subtype of String, which is enforced by the second template
         // argument.
         if is_internalized_string_heap_object(string.deref().base) {
-            return Handle::from_handle::<ExternalString>(string);
+            return Handle::from_handle(string);
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
@@ -48,13 +48,13 @@ impl Factory {
         // T should be a subtype of Name, which is enforced by the second template
         // argument.
         if is_unique_name_heap_object(name.deref().base) {
-            return Handle::from_handle::<String>(name);
+            return Handle::from_handle(name);
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
-                DirectHandle::<String>::from_handle(cast::<Handle<String>, Handle<String>, String, String>(name)),
+                DirectHandle::from_handle(cast::<String, String, _, Handle<String>>(name)),
             ),
             Self::isolate(this),
         ))

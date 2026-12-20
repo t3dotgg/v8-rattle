@@ -7,8 +7,7 @@
 
 use super::*;
 use crate::include::v8_microtask_queue;
-use crate::include::cppgc::persistent;
-use crate::include::cppgc::liveness_broker::IsHeapObjectAlive;
+use crate::include::cppgc::trace_trait::GetTraceDescriptor;
 use crate::include::v8_inspector::ManagedChannel;
 use crate::src::debug::interface_types::ConsoleDelegate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
@@ -18,17 +17,11 @@ impl<K: Copy, V: Copy> EphemeronPair<K, V> {
     #[inline]
     pub unsafe fn clear_key_and_value_if_key_is_dead(this: *mut Self, broker: *const LivenessBroker)
     where
-        LivenessBroker: IsHeapObjectAlive<K>,
+        TraceTraitImpl<K>: GetTraceDescriptor,
     {
-        if !LivenessBroker::is_heap_object_alive_basic_member::<K>(broker, &raw const (*this).key) {
-            <BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_mutrtcvoid(
-                &raw mut (*this).key,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-            <BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_mutrtcvoid(
-                &raw mut (*this).value,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+        if !LivenessBroker::is_heap_object_alive_basic_member(broker, &raw const (*this).key) {
+            BasicMember::assign_mutrtcvoid(&raw mut (*this).key, ptr::null_mut());
+            BasicMember::assign_mutrtcvoid(&raw mut (*this).value, ptr::null_mut());
         }
     }
 }
@@ -44,7 +37,7 @@ impl Visitor {
     ) where
         Self: TraceImpl<T>,
     {
-        let value = <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(member);
+        let value = BasicMember::get_atomic(member);
         <Self as TraceImpl<T>>::trace_impl(this, value);
     }
 
@@ -58,7 +51,7 @@ impl Visitor {
     ) where
         Self: TraceImplMovableSampledGCed<T>,
     {
-        let value = BasicMember::<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>::get_atomic(member);
+        let value = BasicMember::get_atomic(member);
         <Self as TraceImplMovableSampledGCed<T>>::trace_impl(this, value);
     }
 
@@ -89,20 +82,8 @@ impl Visitor {
     ) where
         Self: TraceImpl<T>,
     {
-        let value = <BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(weak_member);
+        let value = BasicMember::get_atomic(weak_member);
         <Self as TraceImpl<T>>::trace_impl(this, value);
-    }
-
-    #[inline]
-    pub unsafe fn weak_callback_method_delegate_g_ced<T: Copy, U: Copy>(
-        info: *const LivenessBroker,
-        self_: *const rt::c_void,
-    ) where
-        LivenessBroker: IsHeapObjectAlive<T>,
-    {
-        // Callback is registered through a potential const Trace method but needs
-        // to be able to modify fields. See handle_weak.
-        EphemeronPair::<T, U>::clear_key_and_value_if_key_is_dead(self_ as *mut EphemeronPair<T, U>, info);
     }
 
     /// Registers a weak callback that is invoked during garbage collection.
@@ -360,7 +341,7 @@ unsafe extern "C" fn visitor_vtable_visit_multiple_compressed_member(
 
 pub static VISITOR_VTABLE: rt::Const<(rt::VTable<VisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorVtable {
         destroy: visitor_vtable_destroy,
         delete: visitor_vtable_delete,
@@ -401,7 +382,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<ConsoleDelegate, StrongPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<ConsoleDelegate, StrongPersistentPolicy>, ConsoleDelegate>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -409,7 +390,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<ConsoleDelegate>::get_trace_descriptor_void(object),
-            rt::same_bytes(Self::extract_location::<ConsoleDelegate, StrongPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -418,7 +399,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>, MicrotaskQueue>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -426,13 +407,13 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<MicrotaskQueue>::get_trace_descriptor(object),
-            rt::same_bytes(Self::extract_location::<MicrotaskQueue, StrongPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
     #[inline]
     pub unsafe fn trace_v8_console(this: *mut Self, p: *const BasicPersistent<V8Console, StrongPersistentPolicy>) {
-        let object = Self::extract::<BasicPersistent<V8Console, StrongPersistentPolicy>, V8Console>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -440,7 +421,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<V8Console>::get_trace_descriptor(object),
-            rt::same_bytes(Self::extract_location::<V8Console, StrongPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -449,10 +430,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy>,
     ) {
-        let object = Self::extract::<
-            BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy>,
-            CommandLineAPIScopeData,
-        >(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -460,7 +438,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<CommandLineAPIScopeData>::get_trace_descriptor(object),
-            rt::same_bytes(Self::extract_location::<CommandLineAPIScopeData, StrongPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -469,7 +447,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<ManagedChannel, StrongPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<ManagedChannel, StrongPersistentPolicy>, ManagedChannel>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -477,7 +455,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<ManagedChannel>::get_trace_descriptor(object),
-            rt::same_bytes(Self::extract_location::<ManagedChannel, StrongPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -486,10 +464,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
     ) {
-        let object = Self::extract::<
-            BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
-            v8_microtask_queue::MicrotaskQueue,
-        >(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -499,7 +474,7 @@ impl RootVisitor {
             TraceTraitBase::<v8_microtask_queue::MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_c_microtask_queue),
             p as *const rt::c_void,
-            rt::same_bytes(Self::extract_location::<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -508,7 +483,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>, MicrotaskQueue>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -518,7 +493,7 @@ impl RootVisitor {
             TraceTraitBase::<MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_c_microtask_queue_2),
             p as *const rt::c_void,
-            rt::same_bytes(Self::extract_location::<MicrotaskQueue, WeakPersistentPolicy>(p)),
+            rt::same_bytes(Self::extract_location(p)),
         );
     }
 
@@ -534,51 +509,27 @@ impl RootVisitor {
     }
 
     #[inline]
-    pub unsafe fn handle_weak_g_ced_basic_persistent<PointerType: Copy, T: Copy>(
-        info: *const LivenessBroker,
-        object: *const rt::c_void,
-    ) where
-        LivenessBroker: IsHeapObjectAlive<T>,
-        PointerType: GetFromGc_2<T> + ClearFromGc,
-    {
-        let weak = object as *const PointerType;
-        if !<LivenessBroker as IsHeapObjectAlive<T>>::is_heap_object_alive(
-            info,
-            <PointerType as GetFromGc_2<T>>::get_from_gc(weak),
-        ) {
-            <PointerType as ClearFromGc>::clear_from_gc(weak);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn handle_weak_g_ced_basic_persistent_3<PointerType: Copy, T: Copy>(
-        info: *const LivenessBroker,
-        object: *const rt::c_void,
-    ) where
-        LivenessBroker: IsHeapObjectAlive<T>,
-        PointerType: GetFromGc<T> + ClearFromGc,
-    {
-        let weak = object as *const PointerType;
-        if !<LivenessBroker as IsHeapObjectAlive<T>>::is_heap_object_alive(
-            info,
-            <PointerType as GetFromGc<T>>::get_from_gc(weak),
-        ) {
-            <PointerType as ClearFromGc>::clear_from_gc(weak);
+    pub unsafe fn handle_weak_microtask_queue(info: *const LivenessBroker, object: *const rt::c_void) {
+        let weak = object as *const BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>;
+        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
+            BasicPersistent::clear_from_gc(weak);
         }
     }
 
     pub unsafe extern "C" fn handle_weak_c_microtask_queue(p0: *const LivenessBroker, p1: *const rt::c_void) {
-        Self::handle_weak_g_ced_basic_persistent_3::<
-            BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
-            v8_microtask_queue::MicrotaskQueue,
-        >(p0, p1)
+        Self::handle_weak_microtask_queue(p0, p1)
+    }
+
+    #[inline]
+    pub unsafe fn handle_weak_microtask_queue_2(info: *const LivenessBroker, object: *const rt::c_void) {
+        let weak = object as *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>;
+        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
+            BasicPersistent::clear_from_gc(weak);
+        }
     }
 
     pub unsafe extern "C" fn handle_weak_c_microtask_queue_2(p0: *const LivenessBroker, p1: *const rt::c_void) {
-        Self::handle_weak_g_ced_basic_persistent_3::<
-            BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>,
-            MicrotaskQueue,
-        >(p0, p1)
+        Self::handle_weak_microtask_queue_2(p0, p1)
     }
 }
 
@@ -627,7 +578,7 @@ unsafe extern "C" fn root_visitor_vtable_visit_weak_root(
 
 pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootVisitorVtable {
         destroy: root_visitor_vtable_destroy,
         delete: root_visitor_vtable_delete,
@@ -635,21 +586,3 @@ pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt
         visit_weak_root: root_visitor_vtable_visit_weak_root,
     },
 },));
-
-rt::forward!(RootVisitor as persistent::Trace<ConsoleDelegate, StrongPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<ConsoleDelegate, StrongPersistentPolicy>) = Self::trace_console_delegate);
-
-rt::forward!(RootVisitor as persistent::Trace<MicrotaskQueue, StrongPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>) = Self::trace_microtask_queue_3);
-
-rt::forward!(RootVisitor as persistent::Trace<V8Console, StrongPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<V8Console, StrongPersistentPolicy>) = Self::trace_v8_console);
-
-rt::forward!(RootVisitor as persistent::Trace<CommandLineAPIScopeData, StrongPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy>) = Self::trace_command_line_api_scope_data);
-
-rt::forward!(RootVisitor as persistent::Trace<ManagedChannel, StrongPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<ManagedChannel, StrongPersistentPolicy>) = Self::trace_managed_channel);
-
-rt::forward!(RootVisitor as persistent::Trace<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>) = Self::trace_microtask_queue);
-
-rt::forward!(RootVisitor as persistent::Trace<MicrotaskQueue, WeakPersistentPolicy>: trace(this: *mut Self, p: *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>) = Self::trace_microtask_queue_2);
-
-pub trait ClearFromGc: Sized {
-    unsafe fn clear_from_gc(this: *const Self);
-}

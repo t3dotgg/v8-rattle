@@ -31,16 +31,12 @@
 
 use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::lib::bit_reference::__bit_reference;
-use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::memory::unique_ptr;
 use crate::lib::optional::optional;
-use crate::lib::string::string;
 use crate::src::base::flags::Flags;
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::strong_alias::HasGuardRegions;
-use crate::src::copies::lib::vector::VectorBool;
 use crate::src::flags::flags::FlagValue;
-use crate::src::objects::swiss_hash_table_helpers::BitMask;
 use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 
@@ -53,44 +49,23 @@ impl AssertionResult {
     /// the argument is implicitly convertible to AssertionResult. In that case
     /// we want AssertionResult's copy constructor to be used.
     #[inline]
-    pub unsafe fn from_bool_vector(success: __bit_reference<VectorBool>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
-    }
-
-    #[inline]
     pub unsafe fn from_memory_region(success: *mut optional<MemoryRegion>) -> Self {
-        Self {
-            success: optional::<MemoryRegion>::to_bool_3(success),
-            message: unique_ptr::<string, default_delete<string>>::new(),
-        }
+        Self { success: optional::to_bool_3(success), message: unique_ptr::new() }
     }
 
     #[inline]
     pub unsafe fn from_foo_enum(success: Flags<u32, u32, u32>) -> Self {
-        Self { success: success.to_u32() != 0, message: unique_ptr::<string, default_delete<string>>::new() }
+        Self { success: success.to_mask_type() != 0, message: unique_ptr::new() }
     }
 
     #[inline]
     pub unsafe fn from_has_guard_regions(success: *mut HasGuardRegions) -> Self {
-        Self {
-            success: *HasGuardRegions::to_bool(success),
-            message: unique_ptr::<string, default_delete<string>>::new(),
-        }
+        Self { success: *HasGuardRegions::to_ref(success), message: unique_ptr::new() }
     }
 
     #[inline]
-    pub unsafe fn from_bool_flag_value(success: FlagValue<bool>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
-    }
-
-    #[inline]
-    pub unsafe fn from_u32(success: BitMask<u32, 16>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
-    }
-
-    #[inline]
-    pub unsafe fn from_usize(success: BitMask<usize, 8, 3>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
+    pub unsafe fn from_bool(success: FlagValue<bool>) -> Self {
+        Self { success: success.to_value(), message: unique_ptr::new() }
     }
 
     /// Similar to the mutable overload, but for cases where mutability is
@@ -101,27 +76,21 @@ impl AssertionResult {
     ) -> Self {
         Self {
             success: BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_bool_g_ced_with_members(success),
-            message: unique_ptr::<string, default_delete<string>>::new(),
+            message: unique_ptr::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn from_i32(success: i32) -> Self {
-        Self { success: success != 0, message: unique_ptr::<string, default_delete<string>>::new() }
-    }
+    pub unsafe fn from_i32(success: i32) -> Self { Self { success: success != 0, message: unique_ptr::new() } }
 
     #[inline]
-    pub unsafe fn from_i8(success: i8) -> Self {
-        Self { success: success != 0, message: unique_ptr::<string, default_delete<string>>::new() }
-    }
+    pub unsafe fn from_i8(success: i8) -> Self { Self { success: success != 0, message: unique_ptr::new() } }
 
     #[inline]
-    pub unsafe fn from_usize_2(success: usize) -> Self {
-        Self { success: success != 0, message: unique_ptr::<string, default_delete<string>>::new() }
-    }
+    pub unsafe fn from_usize(success: usize) -> Self { Self { success: success != 0, message: unique_ptr::new() } }
 
     #[inline]
-    pub unsafe fn from_bool_flag_value_2(success: FlagValue<bool>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
+    pub unsafe fn from_bool_flag_value(success: FlagValue<bool>) -> Self {
+        Self { success: success.to_value(), message: unique_ptr::new() }
     }
 }

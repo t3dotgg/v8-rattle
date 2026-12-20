@@ -23,7 +23,9 @@ impl RegisteredSymbolTable {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
                 let mut k = TaggedObject::new();
-                if !HashTable::<Self, RegisteredSymbolTableShape>::to_key_read_only_roots::<
+                if !HashTable::to_key_read_only_roots::<
+                    { HashTable::<Self, RegisteredSymbolTableShape>::ENTRY_SIZE },
+                    { HashTable::<Self, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
                     BaseShape<DirectHandle<String>>,
                 >(this as *mut HashTable<Self, RegisteredSymbolTableShape>, roots, i, &raw mut k)
                 {

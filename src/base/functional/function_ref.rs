@@ -269,6 +269,20 @@ impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T) -> U> {
     pub unsafe fn call_2(self, args: T) -> U { self.wrapped_func_ref.call_4(args) }
 }
 
+impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T, T) -> U> {
+    #[inline]
+    pub unsafe fn call_3<V: Copy>(self, args: V, args_2: V) -> U
+    where
+        function_ref::FunctionRef<unsafe fn(usize, T, T) -> U>: Call<V, U>,
+    {
+        <function_ref::FunctionRef<unsafe fn(usize, T, T) -> U> as Call<V, U>>::call(
+            self.wrapped_func_ref,
+            args,
+            args_2,
+        )
+    }
+}
+
 impl<T: Copy>
     FunctionRef<
         unsafe fn(
@@ -285,7 +299,7 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_value_node_js_function_ref(
+    pub unsafe fn call_value_node(
         ret: *mut T,
         this: Self,
         args: JSFunctionRef,
@@ -296,19 +310,7 @@ impl<T: Copy>
         args_6: *mut ValueNode,
         args_7: *mut ValueNode,
     ) {
-        function_ref::FunctionRef::<
-            unsafe fn(
-                *mut T,
-                usize,
-                usize,
-                *mut ValueNode,
-                *mut ValueNode,
-                *mut ValueNode,
-                *mut ValueNode,
-                *mut ValueNode,
-                *mut ValueNode,
-            ),
-        >::call_value_node_js_function_ref(
+        function_ref::FunctionRef::call_value_node_js_function_ref(
             ret,
             this.wrapped_func_ref,
             args,
@@ -319,13 +321,6 @@ impl<T: Copy>
             args_6,
             args_7,
         );
-    }
-}
-
-impl FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> {
-    #[inline]
-    pub unsafe fn call_value_node_fn(self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult {
-        self.wrapped_func_ref.call_value_node_fn(args, args_2)
     }
 }
 
@@ -344,4 +339,8 @@ impl FunctionRef<unsafe fn(usize, u8, u8)> {
     pub unsafe fn call_register(self, args: Register, args_2: Register) {
         self.wrapped_func_ref.call_register(args, args_2);
     }
+}
+
+pub trait Call<T, U>: Sized {
+    unsafe fn call(this: Self, args: T, args_2: T) -> U;
 }

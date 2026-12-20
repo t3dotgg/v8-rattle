@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/value-numbering-reducer-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest,
     UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest,
@@ -85,7 +86,7 @@ pub struct TestOperatorVtable {
 
 pub static TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<TestOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestOperatorVtable {
         destroy: TestOperator::destroy,
         delete: |p0| unsafe {
@@ -175,7 +176,7 @@ pub struct ValueNumberingReducerTestVtable {
 pub static VALUE_NUMBERING_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<ValueNumberingReducerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueNumberingReducerTestVtable {
             destroy: ValueNumberingReducerTest::destroy,
             delete: |p0| unsafe {
@@ -205,12 +206,12 @@ impl ValueNumberingReducerTestAllInputsAreCheckedTest {
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
             OP0.p() as *const Operator,
         );
-        let n1 = TFGraph::new_node_operator_node(
+        let n1 = TFGraph::new_node_with_node(
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
             OP1.p() as *const Operator,
             na,
         );
-        let n2 = TFGraph::new_node_operator_node(
+        let n2 = TFGraph::new_node_with_node(
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
             OP1.p() as *const Operator,
             nb,
@@ -219,7 +220,7 @@ impl ValueNumberingReducerTestAllInputsAreCheckedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
                     ),
                     expected_result: false
@@ -237,7 +238,7 @@ impl ValueNumberingReducerTestAllInputsAreCheckedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         52,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -256,7 +257,7 @@ impl ValueNumberingReducerTestAllInputsAreCheckedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n2).changed()
                     ),
                     expected_result: false
@@ -274,7 +275,7 @@ impl ValueNumberingReducerTestAllInputsAreCheckedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -296,7 +297,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllInputsAreChecked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ValueNumberingReducerTestAllInputsAreCheckedTest>, UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest>(TestFactoryImpl::<ValueNumberingReducerTestAllInputsAreCheckedTest>::new_value_numbering_reducer_test_all_inputs_are_checked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllInputsAreChecked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest>(TestFactoryImpl::<ValueNumberingReducerTestAllInputsAreCheckedTest>::new_value_numbering_reducer_test_all_inputs_are_checked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -328,7 +329,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_ALL_INPUTS_ARE_CHECKED_TEST_VTABLE: rt::
     rt::VTable<ValueNumberingReducerTestAllInputsAreCheckedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestAllInputsAreCheckedTestVtable {
         destroy: ValueNumberingReducerTestAllInputsAreCheckedTest::destroy,
         delete: |p0| unsafe {
@@ -354,7 +355,7 @@ impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
             OP0.p() as *const Operator,
         );
-        let n1 = TFGraph::new_node_operator_node(
+        let n1 = TFGraph::new_node_with_node(
             ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
             OP1.p() as *const Operator,
             n0,
@@ -363,7 +364,7 @@ impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
                     ),
                     expected_result: false
@@ -381,7 +382,7 @@ impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -401,10 +402,10 @@ impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(
                             this as *mut ValueNumberingReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
                                 OP1.p() as *const Operator,
                                 n0
@@ -427,7 +428,7 @@ impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -450,40 +451,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_
 
 pub unsafe fn start_value_numbering_reducer_test_dead_nodes_are_never_returned_test_test_info() {
     *VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeadNodesAreNeverReturned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                57,
-            ))
-            .0,
-            get_type_id_value_numbering_reducer_test(),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                57,
-            ),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                57,
-            ),
-            UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ValueNumberingReducerTestDeadNodesAreNeverReturnedTest>,
-                    UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest,
-                >(TestFactoryImpl::<
-                    ValueNumberingReducerTestDeadNodesAreNeverReturnedTest,
-                >::new_value_numbering_reducer_test_dead_nodes_are_never_returned_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeadNodesAreNeverReturned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 57), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 57), UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest>(TestFactoryImpl::<ValueNumberingReducerTestDeadNodesAreNeverReturnedTest>::new_value_numbering_reducer_test_dead_nodes_are_never_returned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -517,7 +485,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_VTABL
     rt::VTable<ValueNumberingReducerTestDeadNodesAreNeverReturnedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestDeadNodesAreNeverReturnedTestVtable {
         destroy: ValueNumberingReducerTestDeadNodesAreNeverReturnedTest::destroy,
         delete: |p0| unsafe {
@@ -559,7 +527,7 @@ impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n0).changed()
                     ),
                     expected_result: false
@@ -577,7 +545,7 @@ impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -596,7 +564,7 @@ impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
                     ),
                     expected_result: false
@@ -614,7 +582,7 @@ impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -637,42 +605,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST
 
 pub unsafe fn start_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test_test_info() {
     *VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OnlyEliminatableNodesAreReduced".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                66,
-            ))
-            .0,
-            get_type_id_value_numbering_reducer_test(),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                66,
-            ),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                66,
-            ),
-            UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>,
-                        UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest,
-                    >(TestFactoryImpl::<
-                        ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest,
-                    >::new_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OnlyEliminatableNodesAreReduced".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 66), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 66), UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>(TestFactoryImpl::<ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>::new_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -707,7 +640,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST
     rt::VTable<ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTestVtable {
         destroy: ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::destroy,
         delete: |p0| unsafe {
@@ -759,9 +692,9 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
                                 83,
-                                Message::shl::<usize>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -799,7 +732,7 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r1.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r1.changed()),
                                             expected_result: false
                                         }
                                     );
@@ -810,7 +743,7 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 88, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 88, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_2.live()
                                             }));
@@ -840,7 +773,7 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r2.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r2.changed()),
                                             expected_result: true
                                         }
                                     );
@@ -851,7 +784,7 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 94, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 94, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -861,7 +794,7 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut Node, *mut Node>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"n1".as_ptr(),
                                         c"r2.replacement()".as_ptr(),
@@ -903,7 +836,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST
 
 pub unsafe fn start_value_numbering_reducer_test_operator_equality_not_identity_test_test_info() {
     *VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperatorEqualityNotIdentity".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ValueNumberingReducerTestOperatorEqualityNotIdentityTest>, UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest>(TestFactoryImpl::<ValueNumberingReducerTestOperatorEqualityNotIdentityTest>::new_value_numbering_reducer_test_operator_equality_not_identity_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperatorEqualityNotIdentity".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest>(TestFactoryImpl::<ValueNumberingReducerTestOperatorEqualityNotIdentityTest>::new_value_numbering_reducer_test_operator_equality_not_identity_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -939,7 +872,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_VTAB
     rt::VTable<ValueNumberingReducerTestOperatorEqualityNotIdentityTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestOperatorEqualityNotIdentityTestVtable {
         destroy: ValueNumberingReducerTestOperatorEqualityNotIdentityTest::destroy,
         delete: |p0| unsafe {
@@ -991,9 +924,9 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
                                 108,
-                                Message::shl::<usize>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -1032,7 +965,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
                                             expected_result: false
                                         }
                                     );
@@ -1043,7 +976,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 112, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 112, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_2.live()
                                             }));
@@ -1065,7 +998,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
                                             expected_result: true
                                         }
                                     );
@@ -1076,7 +1009,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 115, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 115, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -1087,7 +1020,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut Node, *mut Node>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"n".as_ptr(),
                                         c"r.replacement()".as_ptr(),
@@ -1127,7 +1060,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
                                             expected_result: true
                                         }
                                     );
@@ -1138,7 +1071,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 119, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 119, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -1149,7 +1082,7 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut Node, *mut Node>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"n".as_ptr(),
                                         c"r.replacement()".as_ptr(),
@@ -1192,7 +1125,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NOD
 
 pub unsafe fn start_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test_test_info() {
     *VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubsequentReductionsYieldTheSameNode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>, UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>(TestFactoryImpl::<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>::new_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubsequentReductionsYieldTheSameNode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>(TestFactoryImpl::<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>::new_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1229,7 +1162,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NOD
     rt::VTable<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTestVtable {
         destroy: ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::destroy,
         delete: |p0| unsafe {
@@ -1259,7 +1192,7 @@ impl ValueNumberingReducerTestWontReplaceNodeWithItselfTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n).changed()
                     ),
                     expected_result: false
@@ -1277,7 +1210,7 @@ impl ValueNumberingReducerTestWontReplaceNodeWithItselfTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1305,40 +1238,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_
 
 pub unsafe fn start_value_numbering_reducer_test_wont_replace_node_with_itself_test_test_info() {
     *VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WontReplaceNodeWithItself".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                125,
-            ))
-            .0,
-            get_type_id_value_numbering_reducer_test(),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                125,
-            ),
-            SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                125,
-            ),
-            UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ValueNumberingReducerTestWontReplaceNodeWithItselfTest>,
-                    UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest,
-                >(TestFactoryImpl::<
-                    ValueNumberingReducerTestWontReplaceNodeWithItselfTest,
-                >::new_value_numbering_reducer_test_wont_replace_node_with_itself_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WontReplaceNodeWithItself".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 125)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 125), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 125), UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest>(TestFactoryImpl::<ValueNumberingReducerTestWontReplaceNodeWithItselfTest>::new_value_numbering_reducer_test_wont_replace_node_with_itself_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1372,7 +1272,7 @@ pub static VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_VTABL
     rt::VTable<ValueNumberingReducerTestWontReplaceNodeWithItselfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueNumberingReducerTestWontReplaceNodeWithItselfTestVtable {
         destroy: ValueNumberingReducerTestWontReplaceNodeWithItselfTest::destroy,
         delete: |p0| unsafe {

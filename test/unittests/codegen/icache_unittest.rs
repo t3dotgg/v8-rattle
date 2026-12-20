@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/icache-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::include::v8_platform::PageAllocatorPermission;
 use crate::lib::memory::{
@@ -17,7 +18,7 @@ use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::flush_instruction_cache::flush_instruction_cache_void;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::codegen::x64::register_x64::{C_ARG_REGS, RAX, Register};
+use crate::src::codegen::x64::register_x64::{C_ARG_REGS, RAX};
 use crate::src::common::code_memory_access::RwxMemoryWriteScopeForTesting;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::GeneratedCode;
@@ -48,9 +49,9 @@ pub unsafe fn flood_with_inc(isolate: *mut Isolate, buffer: *mut TestingAssemble
             TestingAssemblerBuffer::create_view(buffer)
         )
     );
-    Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, (*C_ARG_REGS.p())[0]);
+    Assembler::movl(masm as *mut Assembler, RAX, (*C_ARG_REGS.p())[0]);
     for _ in 0..NUM_INSTR {
-        Assembler::addl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1));
+        Assembler::addl(masm as *mut Assembler, RAX, Immediate::new(1));
     }
     MacroAssembler::ret(masm);
     let mut desc = CodeDesc::new();
@@ -65,7 +66,7 @@ pub unsafe fn flood_with_nop(isolate: *mut Isolate, buffer: *mut TestingAssemble
             TestingAssemblerBuffer::create_view(buffer)
         )
     );
-    Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, (*C_ARG_REGS.p())[0]);
+    Assembler::movl(masm as *mut Assembler, RAX, (*C_ARG_REGS.p())[0]);
     for _ in 0..NUM_INSTR {
         Assembler::nop(masm as *mut Assembler);
     }
@@ -87,7 +88,7 @@ impl ICacheTestTestFlushICacheOfWritableTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handles = rt::scoped(HandleScope::new(isolate));
         for _ in 0..NUM_ITERATIONS {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             // Allow calling the function from C++.
             let mut f = GeneratedCode::<unsafe fn(i32) -> i32>::from_buffer_i32_i32_isolate(
                 isolate,
@@ -102,8 +103,10 @@ impl ICacheTestTestFlushICacheOfWritableTest {
                 );
             }
             // Call into generated code.
-            let _cmp =
-                cmp_eq_impl_i32(23 + NUM_INSTR, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(
+                23 + NUM_INSTR,
+                GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23),
+            );
             rt::check!(_cmp, v8_fatal, c"23 + kNumInstr == f.Call(23)");
             {
                 rt::object!(rw_buffer_scope = AssemblerBufferWriteScope::construct(buffer.deref()));
@@ -114,7 +117,7 @@ impl ICacheTestTestFlushICacheOfWritableTest {
                 );
             }
             // Call into generated code.
-            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23));
             rt::check!(_cmp, v8_fatal, c"23 == f.Call(23)");
         }
     }
@@ -124,7 +127,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFlushICacheOfWritable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 104), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 104), UniquePtrICacheTestTestFlushICacheOfWritableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ICacheTestTestFlushICacheOfWritableTest>, UniquePtrICacheTestTestFlushICacheOfWritableTest>(TestFactoryImpl::<ICacheTestTestFlushICacheOfWritableTest>::new_i_cache_test_test_flush_i_cache_of_writable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFlushICacheOfWritable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 104), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 104), UniquePtrICacheTestTestFlushICacheOfWritableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrICacheTestTestFlushICacheOfWritableTest>(TestFactoryImpl::<ICacheTestTestFlushICacheOfWritableTest>::new_i_cache_test_test_flush_i_cache_of_writable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -162,7 +165,7 @@ pub static I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_WRITABLE_TEST_VTABLE: rt::Const<(
     rt::VTable<ICacheTestTestFlushICacheOfWritableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ICacheTestTestFlushICacheOfWritableTestVtable {
         destroy: ICacheTestTestFlushICacheOfWritableTest::destroy,
         delete: |p0| unsafe {
@@ -200,7 +203,7 @@ impl ICacheTestTestFlushICacheOfExecutableTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handles = rt::scoped(HandleScope::new(isolate));
         for _ in 0..NUM_ITERATIONS {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             // Allow calling the function from C++.
             let mut f = GeneratedCode::<unsafe fn(i32) -> i32>::from_buffer_i32_i32_isolate(
                 isolate,
@@ -214,8 +217,10 @@ impl ICacheTestTestFlushICacheOfExecutableTest {
                 TestingAssemblerBuffer::size(buffer.arrow()) as usize,
             );
             // Call into generated code.
-            let _cmp =
-                cmp_eq_impl_i32(23 + NUM_INSTR, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(
+                23 + NUM_INSTR,
+                GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23),
+            );
             rt::check!(_cmp, v8_fatal, c"23 + kNumInstr == f.Call(23)");
             check!(set_permissions_void(get_platform_page_allocator(), TestingAssemblerBuffer::start(buffer.arrow()) as *mut rt::c_void, TestingAssemblerBuffer::size(buffer.arrow()) as usize, PageAllocatorPermission::ReadWrite), c"SetPermissions(GetPlatformPageAllocator(), buffer->start(), buffer->size(), v8::PageAllocator::kReadWrite)");
             flood_with_nop(isolate, buffer.get());
@@ -225,7 +230,7 @@ impl ICacheTestTestFlushICacheOfExecutableTest {
                 TestingAssemblerBuffer::size(buffer.arrow()) as usize,
             );
             // Call into generated code.
-            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23));
             rt::check!(_cmp, v8_fatal, c"23 == f.Call(23)");
         }
     }
@@ -235,7 +240,7 @@ pub static I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_EXECUTABLE_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_i_cache_test_test_flush_i_cache_of_executable_test_test_info() {
     *I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_EXECUTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFlushICacheOfExecutable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 148), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 148), UniquePtrICacheTestTestFlushICacheOfExecutableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ICacheTestTestFlushICacheOfExecutableTest>, UniquePtrICacheTestTestFlushICacheOfExecutableTest>(TestFactoryImpl::<ICacheTestTestFlushICacheOfExecutableTest>::new_i_cache_test_test_flush_i_cache_of_executable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFlushICacheOfExecutable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 148), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 148), UniquePtrICacheTestTestFlushICacheOfExecutableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrICacheTestTestFlushICacheOfExecutableTest>(TestFactoryImpl::<ICacheTestTestFlushICacheOfExecutableTest>::new_i_cache_test_test_flush_i_cache_of_executable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -284,7 +289,7 @@ pub static I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_EXECUTABLE_TEST_VTABLE: rt::Const<
     rt::VTable<ICacheTestTestFlushICacheOfExecutableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ICacheTestTestFlushICacheOfExecutableTestVtable {
         destroy: ICacheTestTestFlushICacheOfExecutableTest::destroy,
         delete: |p0| unsafe {
@@ -311,7 +316,7 @@ impl ICacheTestTestFlushICacheOfWritableAndExecutableTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handles = rt::scoped(HandleScope::new(isolate));
         for _ in 0..NUM_ITERATIONS {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             // Allow calling the function from C++.
             let mut f = GeneratedCode::<unsafe fn(i32) -> i32>::from_buffer_i32_i32_isolate(
                 isolate,
@@ -327,8 +332,10 @@ impl ICacheTestTestFlushICacheOfWritableAndExecutableTest {
                 );
             }
             // Call into generated code.
-            let _cmp =
-                cmp_eq_impl_i32(23 + NUM_INSTR, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(
+                23 + NUM_INSTR,
+                GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23),
+            );
             rt::check!(_cmp, v8_fatal, c"23 + kNumInstr == f.Call(23)");
             {
                 rt::object!(rw_scope = RwxMemoryWriteScopeForTesting::construct());
@@ -339,7 +346,7 @@ impl ICacheTestTestFlushICacheOfWritableAndExecutableTest {
                 );
             }
             // Call into generated code.
-            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32(&raw mut f, 23));
+            let _cmp = cmp_eq_impl_i32(23, GeneratedCode::<unsafe fn(i32) -> i32>::call_with_arg_i32(&raw mut f, 23));
             rt::check!(_cmp, v8_fatal, c"23 == f.Call(23)");
         }
     }
@@ -350,40 +357,7 @@ pub static I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_WRITABLE_AND_EXECUTABLE_TEST_TEST_
 
 pub unsafe fn start_i_cache_test_test_flush_i_cache_of_writable_and_executable_test_test_info() {
     *I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_WRITABLE_AND_EXECUTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TestFlushICacheOfWritableAndExecutable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                180,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(),
-                180,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(),
-                180,
-            ),
-            UniquePtrICacheTestTestFlushICacheOfWritableAndExecutableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ICacheTestTestFlushICacheOfWritableAndExecutableTest>,
-                    UniquePtrICacheTestTestFlushICacheOfWritableAndExecutableTest,
-                >(TestFactoryImpl::<
-                    ICacheTestTestFlushICacheOfWritableAndExecutableTest,
-                >::new_i_cache_test_test_flush_i_cache_of_writable_and_executable_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ICacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFlushICacheOfWritableAndExecutable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 180), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/icache-unittest.cc".as_ptr(), 180), UniquePtrICacheTestTestFlushICacheOfWritableAndExecutableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrICacheTestTestFlushICacheOfWritableAndExecutableTest>(TestFactoryImpl::<ICacheTestTestFlushICacheOfWritableAndExecutableTest>::new_i_cache_test_test_flush_i_cache_of_writable_and_executable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -423,7 +397,7 @@ pub static I_CACHE_TEST_TEST_FLUSH_I_CACHE_OF_WRITABLE_AND_EXECUTABLE_TEST_VTABL
     rt::VTable<ICacheTestTestFlushICacheOfWritableAndExecutableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ICacheTestTestFlushICacheOfWritableAndExecutableTestVtable {
         destroy: ICacheTestTestFlushICacheOfWritableAndExecutableTest::destroy,
         delete: |p0| unsafe {

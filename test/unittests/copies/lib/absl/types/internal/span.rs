@@ -20,5 +20,5 @@ use crate::lib::algorithm::equal_with_last2;
 
 #[inline]
 pub unsafe fn equal_impl(a: Span<i32>, b: Span<i32>) -> bool {
-    equal_with_last2::<*const i32, *const i32>(a.begin(), a.end(), b.begin(), b.end())
+    equal_with_last2(a.begin(), a.end(), b.begin(), b.end())
 }

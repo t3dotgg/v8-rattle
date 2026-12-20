@@ -4,11 +4,13 @@
 //
 // From src/heap/spaces-inl.h, src/heap/spaces.cc, src/heap/spaces.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::AllocationSpace;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{UnionPageIterator, __traits_2, get_mut_3, get_mut_4, variant_2};
+use crate::lib::variant::{get_mut_3, get_mut_4, variant_2};
 #[cfg(feature = "v8")]
 use crate::src::heap::base_page::BasePage;
 #[cfg(feature = "v8")]
@@ -62,8 +64,8 @@ impl Space {
         let _free_list = rt::guard(&raw mut free_list);
         let mut this = Self {
             base: BaseSpace::new(heap, id),
-            memory_chunk_list: List::<MutablePage>::new(),
-            free_list: unique_ptr::<FreeList, default_delete<FreeList>>::new_move(&raw mut free_list),
+            memory_chunk_list: List::new(),
+            free_list: unique_ptr::new_move(&raw mut free_list),
         };
         this.base.vptr = rt::table!(SPACE_VTABLE);
         this
@@ -75,7 +77,7 @@ impl Space {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SPACE_VTABLE);
-        unique_ptr::<FreeList, default_delete<FreeList>>::destroy_3(&raw mut (*this).free_list);
+        unique_ptr::destroy_3(&raw mut (*this).free_list);
         BaseSpace::destroy(this as *mut BaseSpace);
     }
 
@@ -108,12 +110,12 @@ impl Space {
 
     #[inline]
     pub unsafe fn first_page_mut(this: *mut Self) -> *mut MutablePage {
-        List::<MutablePage>::front_mut(&raw mut (*this).memory_chunk_list)
+        List::front_mut(&raw mut (*this).memory_chunk_list)
     }
 
     #[inline]
     pub unsafe fn last_page_mut(this: *mut Self) -> *mut MutablePage {
-        List::<MutablePage>::back_mut(&raw mut (*this).memory_chunk_list)
+        List::back_mut(&raw mut (*this).memory_chunk_list)
     }
 
     #[inline(always)]
@@ -162,6 +164,7 @@ impl Space {
     pub unsafe fn free_list(this: *mut Self) -> *mut FreeList { (*this).free_list.get() }
 
     #[inline]
+    // DCHECK_NOT_NULL(first_page());
     pub unsafe fn first_page_address(this: *const Self) -> usize {
         BasePage::chunk_address(Self::dyn_first_page(this) as *const BasePage)
     }
@@ -193,7 +196,7 @@ pub struct SpaceVtable {
 #[cfg(feature = "v8")]
 pub static SPACE_VTABLE: rt::Const<(rt::VTable<SpaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpaceVtable {
         committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
         committed_physical_memory: |p0| rt::pure_virtual(),
@@ -265,7 +268,7 @@ pub struct ObjectIteratorVtable {
 #[cfg(feature = "v8")]
 pub static OBJECT_ITERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIteratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectIteratorVtable {
         destroy: ObjectIterator::destroy,
         delete: |p0| unsafe {
@@ -283,7 +286,7 @@ rt::forward!(ObjectIterator as Delete<(), (), ()>: delete(this: *mut Self) = Sel
 #[derive(Clone, Copy)]
 pub struct PageIteratorImpl<PageType, T = *const PageType> {
     pub p: T,
-    pub _of: std::marker::PhantomData<PageType>,
+    pub _of: PhantomData<PageType>,
 }
 
 #[cfg(feature = "v8")]
@@ -300,7 +303,7 @@ pub type PageIterator = PageIteratorImpl<NormalPage, *mut NormalPage>;
 
 impl<PageType: Copy, T: Copy> PageIteratorImpl<PageType, T> {
     #[inline]
-    pub unsafe fn new(p: T) -> Self { Self { p, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p: T) -> Self { Self { p, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn deref(this: *mut Self) -> T { (*this).p }
@@ -423,7 +426,7 @@ pub struct SpaceWithLinearAreaVtable {
 pub static SPACE_WITH_LINEAR_AREA_VTABLE: rt::Const<(rt::VTable<SpaceWithLinearAreaVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpaceWithLinearAreaVtable {
             committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
             committed_physical_memory: |p0| rt::pure_virtual(),
@@ -475,7 +478,7 @@ impl rt::Destroy for SpaceIterator {
 #[cfg(feature = "v8")]
 pub static SPACE_ITERATOR_VTABLE: rt::Const<(rt::VTable<SpaceIteratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpaceIteratorVtable {
         destroy: SpaceIterator::destroy,
         delete: |p0| unsafe {
@@ -502,7 +505,7 @@ impl MemoryChunkIterator {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         SpaceIterator::construct(&raw mut (*this).space_iterator, heap);
-        (*this).current_chunk = std::ptr::null_mut::<MutablePage>();
+        (*this).current_chunk = ptr::null_mut();
     }
 }
 
@@ -523,10 +526,9 @@ impl OldGenerationMemoryChunkIterator {
         Self {
             heap,
             state: OldGenerationMemoryChunkIteratorState::OldSpace,
-            iterator: variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::from_0::<
-                PageIterator,
-                PageIterator,
-            >(PagedSpaceBase::begin_mut(Heap::old_space(heap) as *mut PagedSpaceBase)),
+            iterator: variant_2::from_0::<_, PageIterator>(PagedSpaceBase::begin_mut(
+                Heap::old_space(heap) as *mut PagedSpaceBase
+            )),
         }
     }
 
@@ -559,8 +561,7 @@ impl OldGenerationMemoryChunkIterator {
                                             }
                                             _ => break 'case,
                                         }
-                                        let iterator =
-                                            get_mut_3::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                                        let iterator = get_mut_3(&raw mut (*this).iterator);
                                         if (*iterator).ne(PagedSpaceBase::end_mut(
                                             Heap::old_space((*this).heap) as *mut PagedSpaceBase
                                         )) {
@@ -568,10 +569,14 @@ impl OldGenerationMemoryChunkIterator {
                                                 as *mut MutablePage;
                                         }
                                         (*this).state = OldGenerationMemoryChunkIteratorState::CodeSpace;
-                                        variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::assign::<PageIterator, 0, PageIterator>(&raw mut (*this).iterator, &mut PagedSpaceBase::begin_mut(Heap::code_space((*this).heap) as *mut PagedSpaceBase));
+                                        variant_2::assign::<PageIterator, _, 0>(
+                                            &raw mut (*this).iterator,
+                                            &mut PagedSpaceBase::begin_mut(
+                                                Heap::code_space((*this).heap) as *mut PagedSpaceBase
+                                            ),
+                                        );
                                     }
-                                    let iterator =
-                                        get_mut_3::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                                    let iterator = get_mut_3(&raw mut (*this).iterator);
                                     if (*iterator).ne(PagedSpaceBase::end_mut(
                                         Heap::code_space((*this).heap) as *mut PagedSpaceBase
                                     )) {
@@ -579,18 +584,14 @@ impl OldGenerationMemoryChunkIterator {
                                             as *mut MutablePage;
                                     }
                                     (*this).state = OldGenerationMemoryChunkIteratorState::LargeObjectSpace;
-                                    variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::assign::<
-                                        LargePageIterator,
-                                        1,
-                                        LargePageIterator,
-                                    >(
+                                    variant_2::assign::<LargePageIterator, _, 1>(
                                         &raw mut (*this).iterator,
                                         &mut LargeObjectSpace::begin_mut(
                                             Heap::lo_space((*this).heap) as *mut LargeObjectSpace
                                         ),
                                     );
                                 }
-                                let iterator = get_mut_4::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                                let iterator = get_mut_4(&raw mut (*this).iterator);
                                 if (*iterator).ne(LargeObjectSpace::end_mut(
                                     Heap::lo_space((*this).heap) as *mut LargeObjectSpace
                                 )) {
@@ -598,18 +599,14 @@ impl OldGenerationMemoryChunkIterator {
                                         as *mut MutablePage;
                                 }
                                 (*this).state = OldGenerationMemoryChunkIteratorState::CodeLargeObjectSpace;
-                                variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::assign::<
-                                    LargePageIterator,
-                                    1,
-                                    LargePageIterator,
-                                >(
+                                variant_2::assign::<LargePageIterator, _, 1>(
                                     &raw mut (*this).iterator,
                                     &mut LargeObjectSpace::begin_mut(
                                         Heap::code_lo_space((*this).heap) as *mut LargeObjectSpace
                                     ),
                                 );
                             }
-                            let iterator = get_mut_4::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                            let iterator = get_mut_4(&raw mut (*this).iterator);
                             if (*iterator).ne(LargeObjectSpace::end_mut(
                                 Heap::code_lo_space((*this).heap) as *mut LargeObjectSpace
                             )) {
@@ -617,34 +614,26 @@ impl OldGenerationMemoryChunkIterator {
                                     as *mut MutablePage;
                             }
                             (*this).state = OldGenerationMemoryChunkIteratorState::TrustedSpace;
-                            variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::assign::<
-                                PageIterator,
-                                0,
-                                PageIterator,
-                            >(
+                            variant_2::assign::<PageIterator, _, 0>(
                                 &raw mut (*this).iterator,
                                 &mut PagedSpaceBase::begin_mut(Heap::trusted_space((*this).heap) as *mut PagedSpaceBase),
                             );
                         }
-                        let iterator = get_mut_3::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                        let iterator = get_mut_3(&raw mut (*this).iterator);
                         if (*iterator)
                             .ne(PagedSpaceBase::end_mut(Heap::trusted_space((*this).heap) as *mut PagedSpaceBase))
                         {
                             return PageIterator::deref(&mut PageIterator::post_inc(iterator, 0)) as *mut MutablePage;
                         }
                         (*this).state = OldGenerationMemoryChunkIteratorState::TrustedLargeObjectSpace;
-                        variant_2::<__traits_2<PageIterator, LargePageIterator>, UnionPageIterator>::assign::<
-                            LargePageIterator,
-                            1,
-                            LargePageIterator,
-                        >(
+                        variant_2::assign::<LargePageIterator, _, 1>(
                             &raw mut (*this).iterator,
                             &mut LargeObjectSpace::begin_mut(
                                 Heap::trusted_lo_space((*this).heap) as *mut LargeObjectSpace
                             ),
                         );
                     }
-                    let iterator = get_mut_4::<PageIterator, LargePageIterator>(&raw mut (*this).iterator);
+                    let iterator = get_mut_4(&raw mut (*this).iterator);
                     if (*iterator)
                         .ne(LargeObjectSpace::end_mut(Heap::trusted_lo_space((*this).heap) as *mut LargeObjectSpace))
                     {
@@ -653,7 +642,7 @@ impl OldGenerationMemoryChunkIterator {
                     }
                     (*this).state = OldGenerationMemoryChunkIteratorState::Finished;
                 }
-                std::ptr::null_mut::<MutablePage>()
+                ptr::null_mut()
             }
         }
     }
@@ -679,7 +668,7 @@ impl MemoryChunkIterator {
     #[inline(always)]
     pub unsafe fn next(this: *mut Self) -> *mut MutablePage {
         let chunk = (*this).current_chunk;
-        (*this).current_chunk = ListNode::<MutablePage>::next_mut(MutablePage::list_node(chunk));
+        (*this).current_chunk = ListNode::next_mut(MutablePage::list_node(chunk));
         chunk
     }
 }
@@ -695,8 +684,7 @@ impl SpaceWithLinearArea {
         mut free_list: unique_ptr<FreeList, default_delete<FreeList>>,
     ) {
         let _free_list = rt::guard(&raw mut free_list);
-        *(this as *mut Space) =
-            Space::new(heap, id, unique_ptr::<FreeList, default_delete<FreeList>>::new_move(&raw mut free_list));
+        *(this as *mut Space) = Space::new(heap, id, unique_ptr::new_move(&raw mut free_list));
         (*this).base.base.vptr = rt::table!(SPACE_WITH_LINEAR_AREA_VTABLE);
     }
 }
@@ -724,11 +712,13 @@ impl SpaceIterator {
     }
 
     pub unsafe fn next(this: *mut Self) -> *mut Space {
+        rt::dcheck!((*this).current_space <= AllocationSpace::LAST_MUTABLE_SPACE as i32);
         let space = Heap::space((*this).heap, {
             let v = (*this).current_space;
             (*this).current_space = v.wrapping_add(1);
             v
         });
+        rt::dcheck!(!space.is_null());
         space
     }
 }

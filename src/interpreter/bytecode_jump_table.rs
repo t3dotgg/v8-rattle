@@ -39,6 +39,7 @@ impl BytecodeJumpTable {
     pub unsafe fn constant_pool_index(this: *const Self) -> usize { (*this).constant_pool_index }
 
     #[inline]
+    // DCHECK_NE(switch_bytecode_offset, INVALID_OFFSET);
     pub unsafe fn switch_bytecode_offset(this: *const Self) -> usize { (*this).switch_bytecode_offset }
 
     #[inline]
@@ -53,6 +54,7 @@ impl BytecodeJumpTable {
     pub unsafe fn size(this: *const Self) -> i32 { (*this).size }
 
     #[inline]
+    // DCHECK_GE(case_value, case_value_base);
     pub unsafe fn constant_pool_entry_for(this: *mut Self, case_value: i32) -> usize {
         (*this).constant_pool_index.wrapping_add(case_value as usize).wrapping_sub((*this).case_value_base as usize)
     }
@@ -64,6 +66,7 @@ impl BytecodeJumpTable {
 
     #[inline]
     pub unsafe fn set_switch_bytecode_offset(this: *mut Self, offset: usize, scale: OperandScale) {
+        rt::dcheck!((*this).switch_bytecode_offset == Self::INVALID_OFFSET);
         (*this).switch_bytecode_offset = offset;
         (*this).switch_bytecode_operand_scale = scale;
     }

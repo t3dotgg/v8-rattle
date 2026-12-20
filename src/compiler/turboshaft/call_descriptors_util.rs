@@ -5,6 +5,7 @@
 // From src/compiler/turboshaft/call-descriptors-util.h
 
 use crate::src::base::small_vector::SmallVector;
+use crate::src::compiler::turboshaft::assembler::ArgumentsToVector;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 
@@ -35,7 +36,7 @@ pub struct NoArguments {
 impl CallDescriptorBuilder {
     #[inline]
     pub unsafe fn arguments_to_vector_no_arguments(ret: *mut SmallVector<OpIndex, 8>, args: NoArguments) {
-        <SmallVector<OpIndex, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         core::mem::forget(_result);
     }
@@ -45,7 +46,7 @@ impl CallDescriptorBuilder {
     where
         A: CollectArguments,
     {
-        <SmallVector<OpIndex, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         <A as CollectArguments>::collect_arguments(args, ret, false, IndexTag0 { _empty: 0 });
         core::mem::forget(_result);
@@ -59,4 +60,16 @@ pub trait CollectArguments: Sized {
         must_be_nullopt: bool,
         tag: IndexTag0,
     );
+}
+
+rt::forward!(CallDescriptorBuilder as ArgumentsToVector<NoArguments, NoArguments>: arguments_to_vector(ret: *mut SmallVector<OpIndex, 8>, args: NoArguments) = Self::arguments_to_vector_no_arguments);
+
+impl<A: Copy> ArgumentsToVector<*const A, A> for CallDescriptorBuilder
+where
+    A: CollectArguments,
+{
+    #[inline(always)]
+    unsafe fn arguments_to_vector(ret: *mut SmallVector<OpIndex, 8>, args: *const A) {
+        CallDescriptorBuilder::arguments_to_vector::<A>(ret, args)
+    }
 }

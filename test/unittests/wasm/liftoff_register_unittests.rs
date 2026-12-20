@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/liftoff-register-unittests.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest,
@@ -18,9 +19,9 @@ use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::safepoint_table::{SafepointTableBuilder, SafepointTableBuilderSafepoint};
 use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::codegen::x64::register_x64::{R11, R8, R9, RAX, RBP, RCX, RDX, RSP, Register, XMM0};
+use crate::src::codegen::x64::register_x64::{R11, R8, R9, RAX, RBP, RCX, RDX, RSP, XMM0};
 use crate::src::common::globals::{SIMD128_SIZE, SYSTEM_POINTER_SIZE};
-use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::simulator::GeneratedCode;
 use crate::src::utils::allocation::JitPermission;
@@ -74,7 +75,7 @@ pub struct WasmRegisterTestVtable {
 
 pub static WASM_REGISTER_TEST_VTABLE: rt::Const<(rt::VTable<WasmRegisterTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmRegisterTestVtable {
         destroy: WasmRegisterTest::destroy,
         delete: |p0| unsafe {
@@ -105,14 +106,14 @@ impl WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest {
             LiftoffRegister::from_code(RegClass::FpReg, 1),
             LiftoffRegister::from_code(RegClass::FpReg, 4),
         );
-        let expected = input.bitor(LiftoffRegList::with_regs_3::<LiftoffRegister>(
+        let expected = input.bitor(LiftoffRegList::with_regs_3(
             LiftoffRegister::from_code(RegClass::FpReg, 0),
             LiftoffRegister::from_code(RegClass::FpReg, 5),
         ));
         let actual = input.spread_set_bits_to_adjacent_fp_regs();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LiftoffRegList, LiftoffRegList>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"actual".as_ptr(),
@@ -144,7 +145,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmRegisterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpreadSetBitsToAdjacentFpRegs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_wasm_register_test(), SuiteApiResolver::<WasmRegisterTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), SuiteApiResolver::<WasmRegisterTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>, UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>(TestFactoryImpl::<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>::new_wasm_register_test_spread_set_bits_to_adjacent_fp_regs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmRegisterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpreadSetBitsToAdjacentFpRegs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_wasm_register_test(), SuiteApiResolver::<WasmRegisterTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), SuiteApiResolver::<WasmRegisterTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>(TestFactoryImpl::<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>::new_wasm_register_test_spread_set_bits_to_adjacent_fp_regs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -174,7 +175,7 @@ pub static WASM_REGISTER_TEST_SPREAD_SET_BITS_TO_ADJACENT_FP_REGS_TEST_VTABLE: r
     rt::VTable<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTestVtable {
         destroy: WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::destroy,
         delete: |p0| unsafe {
@@ -197,7 +198,7 @@ pub struct LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest 
 impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
     pub unsafe fn test_body(this: *mut Self) {
         let check_frame_alignment = move |feedback_vector_slot: bool, used_spill_offset: i32| {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             rt::object!(
                 assm = LiftoffAssembler::construct(
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -231,12 +232,12 @@ impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
                 /* stack_param_slots= */ 0,
                 /* stack_return_slots= */ 0,
             );
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, RBP);
-            Assembler::subq_ps::<Register, Register>(assm as *mut Assembler, RAX, RSP);
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, RCX, RSP);
-            Assembler::andq_register::<Immediate>(assm as *mut Assembler, RCX, Immediate::new(0xF));
+            Assembler::movq(assm as *mut Assembler, RAX, RBP);
+            Assembler::subq_ps_register_register(assm as *mut Assembler, RAX, RSP);
+            Assembler::movq(assm as *mut Assembler, RCX, RSP);
+            Assembler::andq_register_immediate(assm as *mut Assembler, RCX, Immediate::new(0xF));
             Assembler::shlq_register(assm as *mut Assembler, RCX, Immediate::new(32));
-            Assembler::orq_register::<Register>(assm as *mut Assembler, RAX, RCX);
+            Assembler::orq_register_register(assm as *mut Assembler, RAX, RCX);
             MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
             Assembler::ret(assm as *mut Assembler, 0);
             let mut desc = CodeDesc::new();
@@ -254,7 +255,7 @@ impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
             let allocated_bytes_below_rbp = (result & 0xFFFFFFFF) as i32;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"allocated_bytes_below_rbp".as_ptr(),
                     c"assm.GetTotalFrameSize()".as_ptr(),
@@ -279,10 +280,10 @@ impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
                     }
                 }
             }
-            let expected_bytes = round_up_x_i32(used_spill_offset, SYSTEM_POINTER_SIZE as isize);
+            let expected_bytes = round_up_value_i32(used_spill_offset, SYSTEM_POINTER_SIZE as isize);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_bytes".as_ptr(),
                     c"assm.GetTotalFrameSize()".as_ptr(),
@@ -340,7 +341,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK
 
 pub unsafe fn start_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test_test_info() {
     *LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignFrameSizeAndPatchPrepareStackFrame".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>, UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>::new_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignFrameSizeAndPatchPrepareStackFrame".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>::new_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -373,7 +374,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK
     rt::VTable<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTestVtable {
         destroy: LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::destroy,
         delete: |p0| unsafe {
@@ -396,7 +397,7 @@ pub struct LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
 impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
     pub unsafe fn test_body(this: *mut Self) {
         let check_push_pop = move |regs: LiftoffRegList| {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             rt::object!(
                 assm = LiftoffAssembler::construct(
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -409,7 +410,7 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
                     SafepointTableBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
             );
             MacroAssembler::enter_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, R8, RSP);
+            Assembler::movq(assm as *mut Assembler, R8, RSP);
             LiftoffAssembler::push_registers(assm, regs);
             rt::object!(
                 SafepointTableBuilderSafepoint,
@@ -418,18 +419,18 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
             LiftoffAssembler::record_spills_in_safepoint(assm, safepoint, regs, LiftoffRegList::new(), 0);
             // Measure how many bytes push_registers allocated on the stack and check
             // {rsp & 15 == 0} while registers are pushed.
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, R9, R8);
-            Assembler::subq_ps::<Register, Register>(assm as *mut Assembler, R9, RSP);
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, R11, RSP);
-            Assembler::andq_register::<Immediate>(assm as *mut Assembler, R11, Immediate::new(0xF));
+            Assembler::movq(assm as *mut Assembler, R9, R8);
+            Assembler::subq_ps_register_register(assm as *mut Assembler, R9, RSP);
+            Assembler::movq(assm as *mut Assembler, R11, RSP);
+            Assembler::andq_register_immediate(assm as *mut Assembler, R11, Immediate::new(0xF));
             LiftoffAssembler::pop_registers(assm, regs);
             // Verify pop_registers restored rsp back to r8.
-            Assembler::subq_ps::<Register, Register>(assm as *mut Assembler, R8, RSP);
+            Assembler::subq_ps_register_register(assm as *mut Assembler, R8, RSP);
             Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(16));
-            Assembler::orq_register::<Register>(assm as *mut Assembler, R8, R11);
+            Assembler::orq_register_register(assm as *mut Assembler, R8, R11);
             Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(32));
-            Assembler::orq_register::<Register>(assm as *mut Assembler, R9, R8);
-            Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, R9);
+            Assembler::orq_register_register(assm as *mut Assembler, R9, R8);
+            Assembler::movq(assm as *mut Assembler, RAX, R9);
             MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
             Assembler::ret(assm as *mut Assembler, 0);
             let mut desc = CodeDesc::new();
@@ -448,7 +449,7 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
             let leftover_bytes = (result >> 48) as i32;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0".as_ptr(),
                     c"leftover_bytes".as_ptr(),
@@ -479,7 +480,7 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
             let expected_bytes = expected_gp_slots.wrapping_mul(SYSTEM_POINTER_SIZE).wrapping_add(expected_fp_bytes);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_bytes".as_ptr(),
                     c"pushed_bytes".as_ptr(),
@@ -506,7 +507,7 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_bytes / kSystemPointerSize".as_ptr(),
                     c"assm.OolSpillCount()".as_ptr(),
@@ -536,11 +537,11 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
         let gp1 = LiftoffRegister::new(RCX);
         let gp2 = LiftoffRegister::new(RDX);
         let fp0 = LiftoffRegister::from_xmm_register(XMM0);
-        check_push_pop(LiftoffRegList::with_regs::<LiftoffRegister>(gp0));
-        check_push_pop(LiftoffRegList::with_regs_3::<LiftoffRegister>(gp0, gp1));
-        check_push_pop(LiftoffRegList::with_regs_2::<LiftoffRegister>(gp0, gp1, gp2));
-        check_push_pop(LiftoffRegList::with_regs_3::<LiftoffRegister>(gp0, fp0));
-        check_push_pop(LiftoffRegList::with_regs_2::<LiftoffRegister>(gp0, gp1, fp0));
+        check_push_pop(LiftoffRegList::with_regs(gp0));
+        check_push_pop(LiftoffRegList::with_regs_3(gp0, gp1));
+        check_push_pop(LiftoffRegList::with_regs_2(gp0, gp1, gp2));
+        check_push_pop(LiftoffRegList::with_regs_3(gp0, fp0));
+        check_push_pop(LiftoffRegList::with_regs_2(gp0, gp1, fp0));
     }
 }
 
@@ -549,7 +550,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TE
 
 pub unsafe fn start_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test_test_info() {
     *LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PushAndPopRegistersAlignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>, UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>::new_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PushAndPopRegistersAlignment".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>::new_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -581,7 +582,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_VT
     rt::VTable<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTestVtable {
         destroy: LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::destroy,
         delete: |p0| unsafe {
@@ -610,7 +611,7 @@ impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
             *(&raw mut t as *mut u32).add(2) = 40;
             let range = initializer_list::<u32>::of(&raw mut t);
             for size in rt::values(range.begin(), range.end()) {
-                rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+                rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
                 rt::object!(
                     assm = LiftoffAssembler::construct(
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -619,18 +620,18 @@ impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
                 );
                 MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
                 MacroAssembler::enter_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-                Assembler::movq::<Register, Register>(assm as *mut Assembler, R8, RSP);
+                Assembler::movq(assm as *mut Assembler, R8, RSP);
                 LiftoffAssembler::allocate_stack_slot(assm, RCX, size);
-                Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, R8);
-                Assembler::subq_ps::<Register, Register>(assm as *mut Assembler, RAX, RSP);
-                Assembler::movq::<Register, Register>(assm as *mut Assembler, R9, RSP);
-                Assembler::andq_register::<Immediate>(assm as *mut Assembler, R9, Immediate::new(0xF));
+                Assembler::movq(assm as *mut Assembler, RAX, R8);
+                Assembler::subq_ps_register_register(assm as *mut Assembler, RAX, RSP);
+                Assembler::movq(assm as *mut Assembler, R9, RSP);
+                Assembler::andq_register_immediate(assm as *mut Assembler, R9, Immediate::new(0xF));
                 LiftoffAssembler::deallocate_stack_slot(assm, size);
-                Assembler::subq_ps::<Register, Register>(assm as *mut Assembler, R8, RSP);
+                Assembler::subq_ps_register_register(assm as *mut Assembler, R8, RSP);
                 Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(16));
-                Assembler::orq_register::<Register>(assm as *mut Assembler, R8, R9);
+                Assembler::orq_register_register(assm as *mut Assembler, R8, R9);
                 Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(32));
-                Assembler::orq_register::<Register>(assm as *mut Assembler, RAX, R8);
+                Assembler::orq_register_register(assm as *mut Assembler, RAX, R8);
                 MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
                 Assembler::ret(assm as *mut Assembler, 0);
                 let mut desc = CodeDesc::new();
@@ -649,7 +650,7 @@ impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
                 let leftover_bytes = (result >> 48) as i32;
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare::<i32, _>(
                         &raw mut gtest_ar,
                         c"0".as_ptr(),
                         c"leftover_bytes".as_ptr(),
@@ -676,7 +677,7 @@ impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"static_cast<int32_t>(size)".as_ptr(),
                         c"allocated_bytes".as_ptr(),
@@ -712,7 +713,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGN
 
 pub unsafe fn start_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test_test_info() {
     *LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateAndDeallocateStackSlotAlignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>, UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>::new_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateAndDeallocateStackSlotAlignment".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>::new_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -745,7 +746,7 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGN
     rt::VTable<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTestVtable {
         destroy: LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::destroy,
         delete: |p0| unsafe {

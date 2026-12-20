@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/liftoff-for-fuzzing-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrLiftoffForFuzzingTestMaxStepsTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -55,12 +56,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxSteps".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -78,10 +79,7 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrLiftoffForFuzzingTestMaxStepsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LiftoffForFuzzingTestMaxStepsTest>,
-                    UniquePtrLiftoffForFuzzingTestMaxStepsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLiftoffForFuzzingTestMaxStepsTest>(
                     TestFactoryImpl::<LiftoffForFuzzingTestMaxStepsTest>::new_liftoff_for_fuzzing_test_max_steps_test(),
                 ))
                 .0,
@@ -116,7 +114,7 @@ pub static LIFTOFF_FOR_FUZZING_TEST_MAX_STEPS_TEST_VTABLE: rt::Const<(
     rt::VTable<LiftoffForFuzzingTestMaxStepsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LiftoffForFuzzingTestMaxStepsTestVtable {
         destroy: LiftoffForFuzzingTestMaxStepsTest::destroy,
         delete: |p0| unsafe {

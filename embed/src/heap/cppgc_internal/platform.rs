@@ -57,7 +57,7 @@ pub unsafe fn shutdown_process_for_cxx() -> usize {
 /// Must be called after destroying the last used heap. Some process-global
 /// metadata may not be returned and reused upon a subsequent
 /// `initialize_process()` call.
-pub unsafe fn shutdown_process() { *G_PAGE_ALLOCATOR.p() = std::ptr::null_mut::<PageAllocator>(); }
+pub unsafe fn shutdown_process() { *G_PAGE_ALLOCATOR.p() = ptr::null_mut(); }
 
 pub unsafe fn stack_start_scope_construct_for_cxx(i0: usize, i1: usize) -> usize {
     StackStartScope::construct(i0 as *mut StackStartScope, i1 as *mut rt::c_void);

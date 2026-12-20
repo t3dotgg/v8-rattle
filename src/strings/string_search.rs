@@ -867,6 +867,7 @@ impl<PatternChar: Copy, SubjectChar: Copy> StringSearch<PatternChar, SubjectChar
             // Latin1 needle.
             StringSearchBase::LATIN1_ALPHABET_SIZE
         } else {
+            // DCHECK_EQ(sizeof(PatternChar), 2);
             // UC16 needle.
             StringSearchBase::UC16_ALPHABET_SIZE
         }
@@ -914,6 +915,7 @@ impl<PatternChar: Copy, SubjectChar: Copy> StringSearch<PatternChar, SubjectChar
         Self: ExceedsOneByte<PatternChar>,
         ConstVector<PatternChar>: FindFirstCharacter<SubjectChar>,
     {
+        // DCHECK_EQ(1, search->pattern.length());
         let pattern_first_char = *(*search).pattern.index(0);
         if size_of::<PatternChar>() > size_of::<SubjectChar>() {
             if <Self as ExceedsOneByte<PatternChar>>::exceeds_one_byte(pattern_first_char) {
@@ -966,10 +968,10 @@ impl<PatternChar: Copy> StringSearch<PatternChar, u16> {
     }
 }
 
-rt::forward!(StringSearch<u8, u8> as New<u8>: new(isolate: *mut Isolate, pattern: ConstVector<u8>) -> Self = StringSearch::<u8, u8>::new);
-rt::forward!(StringSearch<u8, u16> as New<u8>: new(isolate: *mut Isolate, pattern: ConstVector<u8>) -> Self = StringSearch::<u8, u16>::new);
-rt::forward!(StringSearch<u16, u8> as New<u16>: new(isolate: *mut Isolate, pattern: ConstVector<u16>) -> Self = StringSearch::<u16, u8>::new);
-rt::forward!(StringSearch<u16, u16> as New<u16>: new(isolate: *mut Isolate, pattern: ConstVector<u16>) -> Self = StringSearch::<u16, u16>::new);
+rt::forward!(StringSearch<u8, u8> as New<u8>: new(isolate: *mut Isolate, pattern: ConstVector<u8>) -> Self = Self::new);
+rt::forward!(StringSearch<u8, u16> as New<u8>: new(isolate: *mut Isolate, pattern: ConstVector<u8>) -> Self = Self::new);
+rt::forward!(StringSearch<u16, u8> as New<u16>: new(isolate: *mut Isolate, pattern: ConstVector<u16>) -> Self = Self::new);
+rt::forward!(StringSearch<u16, u16> as New<u16>: new(isolate: *mut Isolate, pattern: ConstVector<u16>) -> Self = Self::new);
 
 impl<PatternChar: Copy, SubjectChar: Copy> ExceedsOneByte<u8> for StringSearch<PatternChar, SubjectChar> {
     #[inline(always)]
@@ -1266,7 +1268,7 @@ where
     StringSearch<PatternChar, SubjectChar>: New<PatternChar>,
 {
     let mut search = <StringSearch<PatternChar, SubjectChar> as New<PatternChar>>::new(isolate, pattern);
-    StringSearch::<PatternChar, SubjectChar>::search(&raw mut search, subject, start_index)
+    StringSearch::search(&raw mut search, subject, start_index)
 }
 
 /// A wrapper function around search_string that wraps raw pointers to the subject
@@ -1280,9 +1282,9 @@ pub unsafe fn search_string_raw_u8_u8(
     pattern_length: i32,
     start_index: i32,
 ) -> isize {
-    let subject = ConstVector::<u8>::with_data(subject_ptr, subject_length as usize);
-    let pattern = ConstVector::<u8>::with_data(pattern_ptr, pattern_length as usize);
-    search_string::<u8, u8>(isolate, subject, pattern, start_index) as isize
+    let subject = ConstVector::with_data(subject_ptr, subject_length as usize);
+    let pattern = ConstVector::with_data(pattern_ptr, pattern_length as usize);
+    search_string(isolate, subject, pattern, start_index) as isize
 }
 
 pub unsafe fn search_string_raw_u8_u16(
@@ -1293,9 +1295,9 @@ pub unsafe fn search_string_raw_u8_u16(
     pattern_length: i32,
     start_index: i32,
 ) -> isize {
-    let subject = ConstVector::<u8>::with_data(subject_ptr, subject_length as usize);
-    let pattern = ConstVector::<u16>::with_data(pattern_ptr, pattern_length as usize);
-    search_string::<u8, u16>(isolate, subject, pattern, start_index) as isize
+    let subject = ConstVector::with_data(subject_ptr, subject_length as usize);
+    let pattern = ConstVector::with_data(pattern_ptr, pattern_length as usize);
+    search_string(isolate, subject, pattern, start_index) as isize
 }
 
 pub unsafe fn search_string_raw_u16_u8(
@@ -1306,9 +1308,9 @@ pub unsafe fn search_string_raw_u16_u8(
     pattern_length: i32,
     start_index: i32,
 ) -> isize {
-    let subject = ConstVector::<u16>::with_data(subject_ptr, subject_length as usize);
-    let pattern = ConstVector::<u8>::with_data(pattern_ptr, pattern_length as usize);
-    search_string::<u16, u8>(isolate, subject, pattern, start_index) as isize
+    let subject = ConstVector::with_data(subject_ptr, subject_length as usize);
+    let pattern = ConstVector::with_data(pattern_ptr, pattern_length as usize);
+    search_string(isolate, subject, pattern, start_index) as isize
 }
 
 pub unsafe fn search_string_raw_u16_u16(
@@ -1319,9 +1321,9 @@ pub unsafe fn search_string_raw_u16_u16(
     pattern_length: i32,
     start_index: i32,
 ) -> isize {
-    let subject = ConstVector::<u16>::with_data(subject_ptr, subject_length as usize);
-    let pattern = ConstVector::<u16>::with_data(pattern_ptr, pattern_length as usize);
-    search_string::<u16, u16>(isolate, subject, pattern, start_index) as isize
+    let subject = ConstVector::with_data(subject_ptr, subject_length as usize);
+    let pattern = ConstVector::with_data(pattern_ptr, pattern_length as usize);
+    search_string(isolate, subject, pattern, start_index) as isize
 }
 
 /// Behind all places.
