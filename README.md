@@ -38,8 +38,8 @@ Then:
 | `./build.py all` | all 44 programs of V8's build, one that only this build needs (`metagen`), and `libv8.so` | 50 minutes | 24 GB |
 | `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 3.5 minutes | 14 GB |
 
-Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes 48 s, since the programs that make the builtins and
-the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 13 s. An error of a type shows after 6 s. `./build.py --help` has the rest.
+Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes about a minute, since the programs that make the builtins and
+the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 15 s. An error of a type shows after 9 s. `./build.py --help` has the rest.
 
 The programs are in `out/release` and `out/dev`, each with the files that it reads (`snapshot_blob.bin`, `icudtl.dat`). All else is in `out/work`: 34 GB after `./build.py`. You may delete it at any time.
 
@@ -137,6 +137,8 @@ Some suites have data that isn't in V8's repository either. Without it their tes
 
 - **Build it with `--dev --dchecks` first.** V8's debug assertions then say where it began, and a failed one, an index out of bounds or an overflow ends the program with its file and line. All of V8's default suites pass with it:
   `./build.py --dev --dchecks`, eight minutes, then `tools/run-tests.py --outdir out/dev-dchecks`, one minute. So whatever fails there is yours. With `d8` alone take the suites that need nothing else, `mjsunit message webkit intl debugger`.
+  One check may fail though nothing is wrong: `self.interrupt_requested(..)` at the start of `handle_stack_overflow_and_termination_request` in `src/execution/isolate.rs`, if a recursion fills the stack just there. V8 asks a function where the
+  stack is, this code takes the address of a variable, which can be a little higher the second time.
 - **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-16::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. In an
   optimized program `bt` and `perf record --call-graph dwarf` find the callers, up to the first code that JavaScript made: `tools/layout` writes the tables for that (`--no-unwind`: without, 3 MB less). In a `--dev`
   program a list of calls ends after one or two.
@@ -197,6 +199,8 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 | `build.py`, `build.json` | the build, and what it has to know |
 | `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, and takes out the compiler's tests for the end of the stack and the room in frames that nobody uses |
 | `tools/frames/` | changes Rattle's compiler so that it says what lies in each frame |
+
+Some comments in `rt/` and `tools/` name files of the project in which this tree was made (`tools/port/`, `tools/cpp2rt/`, `tools/swap/`, `tests/rt/`, `docs/notes/`). They aren't here.
 
 The build runs programs of this tree to make more of its source, each time: `metagen` (where each field of a heap object is), `torque` (the builtins, from `.tq` to Rust),
 `gen-regexp-special-case`, and `mksnapshot` (the builtins' machine code and the first heap). What they write is in `out/work`.
