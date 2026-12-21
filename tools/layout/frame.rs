@@ -238,6 +238,10 @@ fn step(own: &[u8], it: &Instruction, state: &mut State) -> Result<(), Refusal> 
     if is_known && writes(it) && it.to == RBP {
         state.base = match it.memory {
             Some(memory) if it.kind == Kind::Address && memory.base == RSP && memory.index == NONE && it.width == 8 => Base::At(memory.offset - state.depth),
+            Some(memory) if it.kind == Kind::Address && memory.base == RBP && memory.index == NONE && it.width == 8 => match state.base {
+                Base::At(place) => Base::At(place + memory.offset),
+                old => old,
+            },
             _ => Base::Other,
         };
     } else if !is_known && names(own, RBP) && state.base != Base::Other {
@@ -415,10 +419,12 @@ pub fn walk(function: &Function, states: &[Option<State>], mut visit: impl FnMut
     Ok(())
 }
 
-/// As a number and not as the base of an address, `rbp` can only be the address of something.
-fn is_number(own: &[u8], it: &Instruction) -> bool {
-    let is_new = it.kind == Kind::Address && it.to == RBP || writes(it) && it.to == RBP && it.from != RBP;
-    lowers(it).is_none() && !is_new && it.kind != Kind::Vector && names(own, RBP)
+/// Whether it reads `rbp` as a number, and not only as the base of an address. Then that is the address of something, and gets out here: to another register, to memory, or changed in place,
+/// as `add rbp, 31; and rbp, -32` makes one at a multiple of 32.
+fn reads_number(own: &[u8], it: &Instruction) -> bool {
+    let is_changed = matches!(it.kind, Kind::Math(_) | Kind::Shift(_) | Kind::Single(_) | Kind::Choose) || it.kind == Kind::Multiply && !it.has_constant;
+    let is_new = it.to == RBP && (it.kind == Kind::Address || writes(it) && it.from != RBP && !is_changed);
+    it.memory.is_some_and(|it| it.index == RBP) || !is_new && it.kind != Kind::Vector && names(own, RBP)
 }
 
 pub fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) -> Result<Units<'a>, Refusal> {
@@ -427,18 +433,18 @@ pub fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) ->
     walk(function, states, |at, end, it, before, after| {
         let own = &function.code[at as usize..end as usize];
         deepest = deepest.max(after.depth);
+        match before.base {
+            Base::At(place) if reads_number(own, it) => units.take(place)?,
+            // On one of the ways it may be an address in the frame that gets out here.
+            Base::Either if reads_number(own, it) => return Err(Refusal::Base),
+            _ => {}
+        }
         if let Some(bytes) = lowers(it) {
             if matches!(it.kind, Kind::Push | Kind::Pop) {
                 let top = -before.depth.max(after.depth);
                 units.keep(top, top + bytes.abs());
             }
             return Ok(());
-        }
-        match before.base {
-            Base::At(place) if is_number(own, it) => units.take(place)?,
-            // On one of the ways it may be an address in the frame that gets out here.
-            Base::Either if is_number(own, it) => return Err(Refusal::Base),
-            _ => {}
         }
         let Some(memory) = it.memory.filter(|it| it.base == RSP || it.base == RBP && before.base != Base::Other) else {
             return Ok(());
@@ -521,6 +527,11 @@ pub fn effects(function: &Function, map: &Map, states: &[Option<State>]) -> Resu
             }
             Ok(())
         };
+        match before.base {
+            Base::At(place) if reads_number(own, it) => take(place, &mut effect)?,
+            Base::Either if reads_number(own, it) => return Err(Refusal::Base),
+            _ => {}
+        }
         if let Some(bytes) = lowers(it) {
             let top = -before.depth.max(after.depth);
             match it.kind {
@@ -529,11 +540,6 @@ pub fn effects(function: &Function, map: &Map, states: &[Option<State>]) -> Resu
                 _ => return Ok(()),
             }
         } else {
-            match before.base {
-                Base::At(place) if is_number(own, it) => take(place, &mut effect)?,
-                Base::Either if is_number(own, it) => return Err(Refusal::Base),
-                _ => {}
-            }
             if let Some(memory) = it.memory.filter(|it| it.base == RSP || it.base == RBP && before.base != Base::Other) {
                 let base = match before.base {
                     _ if memory.base == RSP => -before.depth,
