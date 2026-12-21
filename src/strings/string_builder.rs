@@ -877,7 +877,8 @@ unsafe fn write_short_pieces(
     sink_end: usize,
     subject: usize,
 ) -> (usize, usize) {
-    let cage = elements_end & CAGE;
+    // Not from the end: behind the last object of the cage begin the next 4 GB.
+    let cage = elements & CAGE;
     let last_start = sink_end.wrapping_sub(BLOCK);
     let mut element = elements;
     let mut sink = sink;

@@ -15115,7 +15115,8 @@ unsafe fn write_short_strings(
     separator: u64,
     separator_length: usize,
 ) {
-    let cage = elements_end & CAGE;
+    // Not from the end: behind the last object of the cage begin the next 4 GB.
+    let cage = (*place).element & CAGE;
     let last_start = sink_end.wrapping_sub(SHORT + BLOCK);
     let mut element = (*place).element;
     let mut sink = (*place).sink;
