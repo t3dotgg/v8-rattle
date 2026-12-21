@@ -2,8 +2,8 @@
 
 V8 15.9.128.73 for x64 Linux, with its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
 garbage collector, WebAssembly, regular expressions, Intl, the inspector, the snapshot, Torque, `d8`, V8's tests in C++ (cctest, unittests and the others), its fuzzers, samples
-and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. Functions that none of these programs can reach
-aren't here: about a tenth of V8's. Its API is here whole, and programs in C++ can use it: `libv8.so` takes the place of V8's own library.
+and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. About a tenth of the inline
+functions in V8's headers isn't here: nothing in V8 uses them, and a C++ compiler makes nothing of them either. V8's API is here whole, and programs in C++ can use it: `libv8.so` takes the place of V8's own library.
 
 It isn't V8 as Google ships it: changes that make the engine faster are in this source, and `CHANGES.md` lists them.
 
@@ -36,7 +36,7 @@ Then:
 | `./build.py d8` | `out/release/d8`: optimized | 3 minutes | 14 GB |
 | `./build.py` | `d8` and the 16 other programs that V8's tests run, optimized | 23 minutes | 24 GB |
 | `./build.py all` | all 44 programs of V8's build, one that only this build needs (`metagen`), and `libv8.so` | 50 minutes | 24 GB |
-| `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 3.5 minutes | 14 GB |
+| `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 4 minutes | 14 GB |
 
 Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes about a minute, since the programs that make the builtins and
 the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 15 s. An error of a type shows after 9 s. `./build.py --help` has the rest.
@@ -51,6 +51,16 @@ builds from nothing once more and writes down each file that any process of the 
 tree and the compilers, or a piece of the builtins or of the snapshot that wasn't made by this build. It ends with
 
     All of it is from this tree, by the compilers above.
+
+The same source gives the same bytes each time, on another computer and with another number of threads too, if the compilers and the C library are the same. So anybody can see whether a finished program
+is made from this source. The programs of the release are made with the clang above, with V8's own rustc, with V8's files of Debian 11 (for the libraries in C and C++, and for `libv8.so`), and on
+Ubuntu 24.04, whose C library is in each program: package `libc6-dev`, version 2.39-0ubuntu8.13. With another version of it the bytes are others.
+
+    mkdir ~/rust ~/debian11
+    curl -sSfL https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/rust-toolchain-96a18bf5ffa2b24f9cf3d1c731a9eb121c1acad9-4-llvmorg-24-init-17044-gc3223914.tar.xz | tar -xJ -C ~/rust
+    curl -sSfL https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e | tar -xJ -C ~/debian11
+    ./build.py d8 --out ~/again --rustc ~/rust/bin/rustc --sysroot ~/debian11
+    sha256sum ~/again/release/d8    # c78f5b9ee7c5fe24e961e3c12dedecf7334311ee383bef6423f77a4a0a7a7401
 
 ## How the code reads
 
@@ -110,6 +120,10 @@ To find something, write V8's name as Rust would: `EnsureCanContainElements` is 
 `tools/layout` also changes the machine code after the compiler. It takes out the compiler's tests for the end of the stack, for instance: a page without rights behind each stack stops the program in their place. What speaks
 for this program is that it passes V8's tests.
 
+**`malloc` is another one.** `malloc`, `free`, `new` and `delete` are those of `rt/heap.rs`, for the libraries in C and C++ too, where V8's `d8` has Chrome's PartitionAlloc. They stop at the same mistakes in nearly all
+cases, but they use freed memory of 8 KB to 2 MB again for blocks of any size, and PartitionAlloc only for blocks of the same one. glibc is linked into each program, so `LD_PRELOAD` does nothing.
+`libv8.so` takes the `malloc` of the program that loads it.
+
 ## Test
 
 V8's tests, expectations and runner are as they are in V8. A part of them needs `filecheck`, which V8's runner starts with `vpython3`, a program of Chrome's tools. Without those tools, once:
@@ -147,7 +161,8 @@ Some suites have data that isn't in V8's repository either. Without it their tes
   `--by thread` with ThreadSanitizer (races). They go to `out/rustc`, `out/address`, `out/thread`, aren't optimized, and take 4 to 5 minutes and 19 GB each. V8's C++ is clean under both sanitizers, so what one of them reports is a mistake of
   yours or ours. `RUSTC` in the environment, or `--rustc`, names the compiler; it was tried with 1.100.1. With a sanitizer each run of d8 needs `--flag-processing-mode=ignore-contradictions --no-sandbox-prohibit-insecure-mode`, since the
   sanitizer has the addresses that V8's sandbox asks for: `tools/run-tests.py --outdir out/address --extra-flags="--flag-processing-mode=ignore-contradictions --no-sandbox-prohibit-insecure-mode"`. Some ten tests of deep recursion then find that the
-  stack is too small.
+  stack is too small. With `--by thread` add `--no-memory-protection-keys`: the runtime of ThreadSanitizer doesn't give a thread its rights back that a signal handler has changed. So V8 turns these keys off in its own build for it
+  (`src/common/code-memory-access.cc`), and this source has them on.
 - **An editor:** build once, then open `out/work/crate` with rust-analyzer. That folder has links to the source here, and beside them what the generators write, which rust-analyzer doesn't find from here. All of `d8` is
   read in 15 seconds and 5 GB, without a false error. For that `build.py` writes `out/work/rust-project.json`, and Rust's own library has to be there as source: `rustup component add rust-src`.
 
@@ -155,6 +170,8 @@ Some suites have data that isn't in V8's repository either. Without it their tes
 
     ./build.py libv8.so
     tools/embed/pack.py ~/v8-embed
+
+The first one is needed also if `out/release/libv8.so` is there already: `pack.py` takes V8's libc++, which the program gets, from `out/work/`.
 
 `v8-embed/` has V8's headers, `libv8.so` and what else such a program needs, in 100 MB. It can go to each x64 Linux whose C library is as new as the one here. With `./build.py libv8.so --sysroot FOLDER`,
 the files of an old Linux, it is linked with that one's: with V8's own (Debian 11) it asks for glibc 2.27, as V8's library does. A program is compiled by a clang as new as V8's (24), for instance
@@ -197,7 +214,7 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 | `rt/` | what C++ has and Rust doesn't: vtables, exceptions, `memcpy` over anything, atomics on plain fields, signals, threads |
 | `third_party/` | libraries of others, and `libraries.json`: which files, with which options |
 | `build.py`, `build.json` | the build, and what it has to know |
-| `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, and takes out the compiler's tests for the end of the stack and the room in frames that nobody uses |
+| `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, makes a jump of a call with which a function ends, and takes out the compiler's tests for the end of the stack and the room in frames that nobody uses |
 | `tools/frames/` | changes Rattle's compiler so that it says what lies in each frame |
 
 Some comments in `rt/` and `tools/` name files of the project in which this tree was made (`tools/port/`, `tools/cpp2rt/`, `tools/swap/`, `tests/rt/`, `docs/notes/`). They aren't here.
@@ -264,9 +281,9 @@ An optimized build reads two profiles. Both are from runs of programs that count
 Two more are for the stack:
 
 - **`tools/profile/frames.txt` and `frames-library.txt`:** what lies in the frame of each function of `d8` and of `libv8.so`. The compiler leaves room in a frame also for variables that it then
-  keeps in registers, and a function's whole frame stays while another one runs. `tools/layout` takes out what nobody uses, and lets a function that is called run over what its caller doesn't
-  need any more, so that functions that call themselves come about as deep as V8's do in C++. Such a file is right for the machine code of one source only. After any change the build doesn't
-  read it, and its line `order` says so: the program then runs as fast, with larger frames. `./build.py d8 libv8.so --frames` writes both anew. That needs a second build of the compiler,
+  keeps in registers, and a function's whole frame stays while another one runs. `tools/layout` takes out what nobody uses, lets a function that is called run over what its caller doesn't
+  need any more, and makes a jump of a call with which a function ends, so that functions that call themselves come about as deep as V8's do in C++. Such a file is right for the machine code of one
+  source only. After any change the build doesn't read it, and its line `order` says so: the program then runs as fast, with larger frames and without these jumps. `./build.py d8 libv8.so --frames` writes both anew. That needs a second build of the compiler,
   which makes the same code and says what it does (`tools/profile/compiler.sh recording`).
 
 ## License
